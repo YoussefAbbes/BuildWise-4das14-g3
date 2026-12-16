@@ -98,10 +98,27 @@
             <version>${mapstruct.version}</version>
         </dependency>
 
+        <!-- Vérifie les jetons de Keycloak ; sans effet tant que buildwise.security.enabled=false -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+        <!-- RabbitMQ : publie et écoute les événements ; aucune connexion tant que buildwise.events.enabled=false -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
         <!-- Tests : JUnit, @SpringBootTest, MockMvc -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Tests : jwt() et les filtres de sécurité dans MockMvc -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

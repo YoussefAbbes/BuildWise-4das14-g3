@@ -12,7 +12,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * Traduit les exceptions levées par les services en réponses HTTP lisibles (JSON).
- * Les 404 et 503 de l'appel à workforce viennent de WorkforceFallbackFactory (ResponseStatusException).
+ * Les erreurs de l'appel à workforce viennent de WorkforceFallbackFactory : NotFoundException (404) ou
+ * UpstreamException (401, 403, 502, 503), au même format que les autres.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -25,6 +26,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(UpstreamException.class)
+    ProblemDetail upstream(UpstreamException e) {
+        return ProblemDetail.forStatusAndDetail(e.status(), e.getMessage());
     }
 
     // 400 avec la liste des champs invalides : { "errors": { "score": "..." } }

@@ -163,7 +163,7 @@
 .budget-bars li.over .bb-val { color: var(--danger-ink); }
 
 /* ---------- Connexion : formulaire à gauche (sans logo), panneau DesignWarehouse à droite ---------- */
-:root[data-version='C'] .login-form-col { background: var(--dots-y) right top / 1px 100% no-repeat, var(--bg); }
+:root[data-version='C'] .login-form-col { background-image: var(--dots-y), var(--login-photo); background-position: right top, center, center bottom; background-size: 1px 100%, 100% 100%, 100% auto; background-repeat: no-repeat; }
 :root[data-version='C'] .demo-accounts ul { gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 0; }
 :root[data-version='C'] .demo-accounts li + li { border-top: 1px solid var(--line); }
 :root[data-version='C'] .demo-accounts button { border: 0; border-radius: 0; }
@@ -195,5 +195,5 @@
   .site-strip a { scroll-snap-align: start; }
   :root[data-version='C'] .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .head-period { width: 100%; margin-left: 0; }
-  :root[data-version='C'] .login-form-col { background: var(--dots-x) left bottom / 100% 1px no-repeat, var(--bg); }
+  :root[data-version='C'] .login-form-col { background-image: var(--dots-x), var(--login-photo); background-position: left bottom, center, center bottom; background-size: 100% 1px, 100% 100%, 100% auto; background-repeat: no-repeat; }
 }

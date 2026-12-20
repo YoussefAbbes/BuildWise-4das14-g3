@@ -158,6 +158,8 @@ const assignmentFields = (a?: Assignment, taskId?: string | null): Field[] => [
 export function AssignmentsPage() {
   const { user, go, query, save, remove } = useMock()
   const [edit, setEdit] = useState<Assignment | null>(null)
+  const [worker, setWorker] = useState('')
+  const visibleAssignments = assignments.filter((a) => !worker || a.workerId === worker)
   const pm = user && canEdit(user.role, 'assignments')
   const label = (a: Assignment) => `l’affectation de ${workerById(a.workerId).fullName}`
   // venu d'une fiche chantier (?chantier=…) : la première tâche ouverte de ce chantier est proposée, pas celle d'un autre
@@ -171,13 +173,13 @@ export function AssignmentsPage() {
   ]
   // charge : tâches ouvertes de chaque ouvrier, jour après jour, sur quatre semaines ; une tâche en retard court jusqu'à aujourd'hui
   const from = monday(TODAY), span = Array.from({ length: 28 }, (_, i) => addDays(from, i))
-  const load = workers.map((w) => {
+  const load = workers.filter((w) => !worker || w.id === worker).map((w) => {
     const mine = assignments.filter((a) => a.workerId === w.id && taskById(a.taskId).status !== 'DONE')
     const days = span.map((d) => mine.filter((a) => a.from <= d && (a.to >= d || (a.to < TODAY && d <= TODAY))).length), twice = days.filter((n) => n > 1).length
     return { id: w.id, name: w.fullName, days, text: `${w.fullName} : ${days.filter(Boolean).length} jours pris sur 28${twice ? `, dont ${twice} avec deux tâches à la fois` : ''}` }
   }).sort((a, b) => b.days.reduce((x, y) => x + y, 0) - a.days.reduce((x, y) => x + y, 0))
   return (
-    <Page title="Affectations">
+    <Page title="Affectations" filters={<Select label="Ouvrier" icon="filter" value={worker} onChange={setWorker} options={[['', 'Tous les ouvriers'], ...workers.map((w): [string, string] => [w.id, w.fullName])]} />}>
       {pm ? (
         <Block title="Affecter un ouvrier">
           <FormPanel cols={4} submit="Affecter" done="Ouvrier affecté" fields={assignmentFields(undefined, query.get('tache') ?? fromSite)} onSubmit={(v) => save('assignment', v)} />
@@ -188,7 +190,7 @@ export function AssignmentsPage() {
           <Data rows={8}><Load rows={load} weeks={[0, 7, 14, 21].map((n) => shortDate(addDays(from, n)))} /></Data>
         </Block>
       )}
-      <Block title="Affectations" flush><DataTable label="Affectations" cols={cols} rows={assignments} rowTo={(a) => `/equipe/ouvriers/${a.workerId}`} empty="Aucune affectation pour le moment." /></Block>
+      <Block title="Affectations" flush><DataTable label="Affectations" cols={cols} rows={visibleAssignments} rowTo={(a) => `/equipe/ouvriers/${a.workerId}`} empty="Aucune affectation ne correspond au filtre." /></Block>
       <EditDrawer open={Boolean(edit)} title="Modifier l’affectation" onClose={() => setEdit(null)} fields={edit ? assignmentFields(edit) : []} onSubmit={(v) => save('assignment', v, edit!.id)} />
     </Page>
   )

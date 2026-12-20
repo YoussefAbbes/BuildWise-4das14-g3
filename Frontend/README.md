@@ -21,7 +21,7 @@ npm run build      # tsc-rs puis vite build -> dist/
 | Variable | Défaut | Sens |
 |---|---|---|
 | `VITE_API_BASE` | `/api` | Préfixe de toutes les requêtes. Chemin relatif : le serveur qui sert la page le relaie vers la Gateway (Vite en développement, nginx une fois déployé). Adresse complète : appel direct, la Gateway doit alors autoriser l'origine (CORS). |
-| `BW_GATEWAY` | `http://localhost:8080` | La Gateway vers laquelle Vite relaie `VITE_API_BASE`. Inutile une fois déployé. |
+| `BW_GATEWAY` | `http://10.66.0.10:18080` | La Gateway vers laquelle Vite relaie `VITE_API_BASE`. Inutile une fois déployé. |
 | `VITE_DEMO` | `false` | Laisser à `false` : seule la connexion par e-mail et mot de passe existe ici. (À `true`, l'écran de connexion propose des comptes de démonstration sur des données d'exemple.) |
 | `VITE_MAP_TILES` | OpenStreetMap Deutschland | Serveur des tuiles de la carte (modèle Leaflet `{z}/{x}/{y}`). À changer si le serveur ralentit ; d'autres adresses sans clé sont en commentaire dans `.env.development`. |
 | `VITE_MAP_CREDIT` | `© contributeurs OpenStreetMap, rendu OSM.de` | Crédit affiché sur la carte : celui que demande le serveur choisi. |
@@ -31,7 +31,7 @@ Changer de plateforme (Gateway d'un collègue par le tunnel, pile de test, produ
 
 ```
 # .env.development.local, exemples
-BW_GATEWAY=http://10.66.0.10:18080    # la Gateway de l'équipe, par le tunnel
+BW_GATEWAY=http://10.66.0.10:18080    # la Gateway de l'équipe, par le tunnel (déjà la valeur par défaut)
 BW_GATEWAY=http://localhost:18080     # la pile de test privée (infra/test-stack)
 ```
 

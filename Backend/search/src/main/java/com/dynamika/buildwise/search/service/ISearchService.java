@@ -11,6 +11,8 @@ public interface ISearchService {
 
     <T> T save(SearchType type, T doc);
 
+    void update(SearchType type, Map<String, Object> fields);
+
     Object find(SearchType type, UUID id);
 
     void delete(SearchType type, UUID id);

@@ -41,6 +41,13 @@ public class SearchService implements ISearchService {
         return doc;
     }
 
+    // updateDocuments merges supplied fields into the document with the same id.
+    @Override
+    public void update(SearchType type, Map<String, Object> fields) {
+        String body = json.writeValueAsString(List.of(fields));
+        client.waitForTask(client.index(type.index()).updateDocuments(body, "id").getTaskUid());
+    }
+
     @Override
     public Object find(SearchType type, UUID id) {
         try {

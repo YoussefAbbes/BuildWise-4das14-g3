@@ -38,8 +38,9 @@ const workerFields = (w?: Worker): Field[] => [
 export function WorkersPage() {
   const { user, go, save } = useMock()
   const [skill, setSkill] = useState('')
+  const [search, setSearch] = useState('')
   const [form, setForm] = useState(false)
-  const rows = workers.filter((w) => !skill || w.skills.includes(skill as Skill))
+  const rows = workers.filter((w) => (!skill || w.skills.includes(skill as Skill)) && w.fullName.toLocaleLowerCase('fr').includes(search.trim().toLocaleLowerCase('fr')))
   const rated = rows.filter((w) => w.reviews > 0)
   const cols: Col<Worker>[] = [
     { label: 'Ouvrier', head: true, cell: (w) => <span className="who"><Avatar name={w.fullName} size={26} />{w.fullName}</span> },
@@ -47,7 +48,7 @@ export function WorkersPage() {
     { label: 'Taux horaire', num: true, cell: (w) => `${fr(w.rate)} DT/h` },
     { label: 'Note', cell: (w) => (w.reviews ? <Stars value={w.score} /> : <span className="muted">Pas encore noté</span>) },
   ]
-  const filters = <Select label="Compétence" icon="filter" value={skill} onChange={setSkill} options={[['', 'Toutes les compétences'], ...options.skills]} />
+  const filters = <><input type="search" aria-label="Rechercher un ouvrier" placeholder="Rechercher un ouvrier" value={search} onChange={(e) => setSearch(e.target.value)} /><Select label="Compétence" icon="filter" value={skill} onChange={setSkill} options={[['', 'Toutes les compétences'], ...options.skills]} /></>
   const actions = user && canEdit(user.role, 'workers') && <Btn kind="primary" icon="plus" onClick={() => setForm(true)}>Nouvel ouvrier</Btn>
   return (
     <Page title="Ouvriers" filters={filters} actions={actions || undefined}>
@@ -56,7 +57,7 @@ export function WorkersPage() {
           <Data rows={5}><Faces points={rated.map(face)} x={rateScale(rated)} y={{ min: Math.min(3, Math.floor(Math.min(...rated.map((w) => w.score)))), max: 5, step: 0.5 }} xName="Taux horaire" yName="Note" zone={{ x: mean(rated, (w) => w.rate), y: mean(rated, (w) => w.score) }} onPick={(id) => go(`/equipe/ouvriers/${id}`)} /></Data>
         </Block>
       )}
-      <Block title="Tous les ouvriers" flush><DataTable label="Ouvriers" cols={cols} rows={rows} rowTo={(w) => `/equipe/ouvriers/${w.id}`} empty="Aucun ouvrier pour le moment." /></Block>
+      <Block title="Tous les ouvriers" flush><DataTable label="Ouvriers" cols={cols} rows={rows} rowTo={(w) => `/equipe/ouvriers/${w.id}`} empty="Aucun ouvrier ne correspond aux filtres." /></Block>
       <EditDrawer open={form} title="Nouvel ouvrier" onClose={() => setForm(false)} submit="Créer l’ouvrier" done="Ouvrier créé" fields={workerFields()} onSubmit={(v) => save('worker', v)} />
     </Page>
   )

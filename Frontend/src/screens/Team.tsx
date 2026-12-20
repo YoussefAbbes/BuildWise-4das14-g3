@@ -48,7 +48,7 @@ export function WorkersPage() {
     { label: 'Taux horaire', num: true, cell: (w) => `${fr(w.rate)} DT/h` },
     { label: 'Note', cell: (w) => (w.reviews ? <Stars value={w.score} /> : <span className="muted">Pas encore noté</span>) },
   ]
-  const filters = <><input type="search" aria-label="Rechercher un ouvrier" placeholder="Rechercher un ouvrier" value={search} onChange={(e) => setSearch(e.target.value)} /><Select label="Compétence" icon="filter" value={skill} onChange={setSkill} options={[['', 'Toutes les compétences'], ...options.skills]} /></>
+  const filters = <><input className="workforce-search" type="search" aria-label="Rechercher un ouvrier" placeholder="Rechercher un ouvrier" value={search} onChange={(e) => setSearch(e.target.value)} /><Select label="Compétence" icon="filter" value={skill} onChange={setSkill} options={[['', 'Toutes les compétences'], ...options.skills]} /></>
   const actions = user && canEdit(user.role, 'workers') && <Btn kind="primary" icon="plus" onClick={() => setForm(true)}>Nouvel ouvrier</Btn>
   return (
     <Page title="Ouvriers" filters={filters} actions={actions || undefined}>

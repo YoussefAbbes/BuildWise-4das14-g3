@@ -2,6 +2,8 @@ package com.dynamika.buildwise.workforce.service;
 
 import com.dynamika.buildwise.workforce.dto.AssignmentRequest;
 import com.dynamika.buildwise.workforce.dto.AssignmentResponse;
+import com.dynamika.buildwise.workforce.dto.TaskDto;
+import com.dynamika.buildwise.workforce.exception.ConflictException;
 import com.dynamika.buildwise.workforce.exception.NotFoundException;
 import com.dynamika.buildwise.workforce.mapper.WorkforceMapper;
 import com.dynamika.buildwise.workforce.model.Assignment;
@@ -18,11 +20,14 @@ public class AssignmentService implements IAssignmentService {
     private final AssignmentRepository assignments;
     private final WorkerRepository workers;
     private final WorkforceMapper mapper;
+    private final IPlanningService planning;
 
-    public AssignmentService(AssignmentRepository assignments, WorkerRepository workers, WorkforceMapper mapper) {
+    public AssignmentService(AssignmentRepository assignments, WorkerRepository workers, WorkforceMapper mapper,
+                             IPlanningService planning) {
         this.assignments = assignments;
         this.workers = workers;
         this.mapper = mapper;
+        this.planning = planning;
     }
 
     @Override
@@ -40,6 +45,7 @@ public class AssignmentService implements IAssignmentService {
     @Override
     public AssignmentResponse create(AssignmentRequest request) {
         check(request);
+        checkTaskOpen(request);
         return mapper.toResponse(assignments.save(mapper.toModel(request)));
     }
 
@@ -47,6 +53,7 @@ public class AssignmentService implements IAssignmentService {
     public AssignmentResponse update(UUID id, AssignmentRequest request) {
         findById(id);
         check(request);
+        checkTaskOpen(request);
         return mapper.toResponse(assignments.save(mapper.toModel(id, request)));
     }
 
@@ -63,5 +70,13 @@ public class AssignmentService implements IAssignmentService {
         if (request.to().isBefore(request.from())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "la date to est avant la date from");
         }
+    }
+
+    private void checkTaskOpen(AssignmentRequest request) {
+        planning.findTask(request.taskId()).ifPresent(task -> {
+            if ("DONE".equalsIgnoreCase(task.status())) {
+                throw new ConflictException("la tâche est terminée : " + request.taskId());
+            }
+        });
     }
 }

@@ -4,12 +4,15 @@ import com.dynamika.buildwise.workforce.dto.WorkerRequest;
 import com.dynamika.buildwise.workforce.dto.WorkerResponse;
 import com.dynamika.buildwise.workforce.exception.ConflictException;
 import com.dynamika.buildwise.workforce.exception.NotFoundException;
+import com.dynamika.buildwise.workforce.events.WorkerUpserted;
+import com.dynamika.buildwise.workforce.model.Worker;
 import com.dynamika.buildwise.workforce.mapper.WorkforceMapper;
 import com.dynamika.buildwise.workforce.repository.AssignmentRepository;
 import com.dynamika.buildwise.workforce.repository.TimesheetRepository;
 import com.dynamika.buildwise.workforce.repository.WorkerRepository;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,13 +21,15 @@ public class WorkerService implements IWorkerService {
     private final AssignmentRepository assignments;
     private final TimesheetRepository timesheets;
     private final WorkforceMapper mapper;
+    private final ApplicationEventPublisher events;
 
     public WorkerService(WorkerRepository workers, AssignmentRepository assignments,
-                         TimesheetRepository timesheets, WorkforceMapper mapper) {
+                         TimesheetRepository timesheets, WorkforceMapper mapper, ApplicationEventPublisher events) {
         this.workers = workers;
         this.assignments = assignments;
         this.timesheets = timesheets;
         this.mapper = mapper;
+        this.events = events;
     }
 
     @Override
@@ -40,13 +45,13 @@ public class WorkerService implements IWorkerService {
 
     @Override
     public WorkerResponse create(WorkerRequest request) {
-        return mapper.toResponse(workers.save(mapper.toModel(request)));
+        return mapper.toResponse(announce(workers.save(mapper.toModel(request))));
     }
 
     @Override
     public WorkerResponse update(UUID id, WorkerRequest request) {
         findById(id);
-        return mapper.toResponse(workers.save(mapper.toModel(id, request)));
+        return mapper.toResponse(announce(workers.save(mapper.toModel(id, request))));
     }
 
     @Override
@@ -56,5 +61,10 @@ public class WorkerService implements IWorkerService {
             throw new ConflictException("cet ouvrier a encore des affectations ou des pointages");
         }
         workers.deleteById(id);
+    }
+
+    private Worker announce(Worker worker) {
+        events.publishEvent(new WorkerUpserted(worker.id(), worker.fullName(), worker.skills()));
+        return worker;
     }
 }

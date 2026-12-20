@@ -1,0 +1,43 @@
+/* Tailwind 4, sans « preflight » (sa remise à zéro) : seuls le thème et les utilitaires, pour les composants copiés (px-select…).
+   Le CSS de la maquette reste inchangé : il n'est pas en couche, donc il passe avant les utilitaires en cas de conflit. */
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Noms shadcn branchés sur les jetons de la maquette (palette et thème choisis). `--muted` n'est PAS redéfini : ici c'est la couleur
+   du texte secondaire, chez shadcn un fond ; les composants n'en ont pas besoin. */
+:root {
+  --foreground: var(--ink);
+  --background: var(--canvas);
+  --card: var(--surface);
+  --border: var(--line);
+  --muted-foreground: var(--muted);
+  --destructive: var(--danger-ink);
+
+  /* Jetons du composant Pixel Select (LumeSec). Valeurs d'origine : #6219f3 (clair) / #8654fb (sombre) ; branchés ici sur l'accent
+     de la palette pour suivre les sélecteurs de palette et de thème. */
+  --lumesec: var(--action);
+  --lumesec-foreground: var(--on-action);
+  --lumesec-soft: color-mix(in srgb, var(--action) 55%, var(--surface));
+  --lumesec-shine: var(--action-ink);
+  --lumesec-glint: color-mix(in srgb, var(--action) 30%, var(--surface));
+  --lumesec-success: var(--ok-ink);
+  --lumesec-warning: var(--warn-ink);
+  --lumesec-info: var(--action-ink);
+}
+
+@theme inline {
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-lumesec: var(--lumesec);
+  --color-lumesec-foreground: var(--lumesec-foreground);
+  --color-lumesec-soft: var(--lumesec-soft);
+  --color-lumesec-shine: var(--lumesec-shine);
+  --color-lumesec-glint: var(--lumesec-glint);
+  --color-lumesec-success: var(--lumesec-success);
+  --color-lumesec-warning: var(--lumesec-warning);
+  --color-lumesec-info: var(--lumesec-info);
+}

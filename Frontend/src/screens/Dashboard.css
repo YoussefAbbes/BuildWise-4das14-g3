@@ -1,0 +1,89 @@
+/* Tableau de bord, version A (référence BMS) : trois indicateurs + carte à gauche, colonne d'alertes à droite (même hauteur,
+   défile à l'intérieur), journal du jour en carrousel dessous. */
+.bms { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: stretch; }
+.bms-main { display: grid; gap: 20px; min-width: 0; align-content: start; }
+.bms > .bms-main-block { min-width: 0; }
+/* La colonne d'alertes ne pèse rien dans la hauteur de la rangée : elle prend celle de la colonne de gauche et défile. */
+.alert-col { contain: size; display: flex; flex-direction: column; min-height: 0; }
+.alert-col .block-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.count-chip { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--danger-ink); color: var(--surface); font-size: 0.75rem; font-weight: 700; }
+
+
+/* ---------- Carte ---------- */
+.map { position: relative; isolation: isolate; /* les couches Leaflet (z-index jusqu'à 1000) restent sous la barre du haut */ height: 372px; border-radius: var(--r-card); overflow: hidden; }
+.map-card {
+  z-index: 1001; /* au-dessus des couches et contrôles Leaflet */
+  position: absolute; top: 14px; right: 14px; bottom: 14px; display: grid; align-content: start; gap: 8px; width: 268px; padding: 16px;
+  border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow); font-size: 0.875rem; overflow: auto;
+}
+.map-card p { display: flex; align-items: center; gap: 8px; }
+.map-card .icon { color: var(--muted); }
+.map-card-title { margin: 0 -16px 2px; padding: 0 16px 12px; border-bottom: 1px solid var(--line); font-size: 0.9375rem; font-weight: 600; }
+.map-k { margin-top: 2px; color: var(--muted); font-size: 0.75rem; }
+.map-card .b { margin-top: 6px; width: 100%; font-weight: 500; }
+
+/* ---------- Colonne d'alertes ---------- */
+.acards { display: grid; gap: 14px; }
+.acard { display: grid; border-radius: var(--r-card); background: var(--soft); }
+.acard > * { padding: 14px 16px; }
+.acard-top { display: flex; align-items: center; gap: 12px; }
+.acard-ic { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--r-ctl); background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--danger-ink); }
+.acard-ic.k-MATERIAL_SHORTAGE { color: var(--action-ink); }
+.acard-ic.k-TASK_DELAY { color: var(--warn-ink); }
+.acard-kind { font-size: 1rem; font-weight: 500; }
+.acard-by { color: var(--muted); font-size: 0.8125rem; }
+.acard-by u { text-underline-offset: 2px; }
+.acard-body { border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.acard-title { color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-decoration: none; }
+.acard-title:hover { color: var(--action-ink); text-decoration: underline; }
+.acard-text { color: var(--muted); font-size: 0.8125rem; }
+.acard-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); }
+.acard-foot .muted { display: inline-flex; align-items: center; gap: 6px; }
+.acard-foot .b { background: var(--surface); }
+
+/* ---------- Journal du jour : carrousel ---------- */
+.logs-wrap { display: grid; gap: 14px; }
+.logs { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 16px) / 2); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.logs::-webkit-scrollbar { display: none; }
+.log { display: grid; align-content: start; border-radius: var(--r-card); background: var(--soft); scroll-snap-align: start; }
+.log > * { padding: 14px 16px; }
+.log-head { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.log-head > div { flex: 1; min-width: 0; }
+.log-ic { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--r-ctl); background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--muted); }
+.log-phase { font-size: 1rem; font-weight: 500; }
+.log-site { color: var(--ink); font-weight: 600; text-decoration: none; text-align: right; }
+.log-site:hover, .log-task:hover { color: var(--action-ink); text-decoration: underline; }
+.log-body { display: flex; gap: 16px; justify-content: space-between; }
+.log-task { color: var(--ink); font-weight: 600; text-decoration: none; }
+.log-steps { display: grid; gap: 2px; margin-top: 6px; color: var(--muted); font-size: 0.8125rem; }
+.log-time { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; }
+.photos { position: relative; width: 112px; height: 96px; flex: none; align-self: center; }
+.photo { position: absolute; width: 76px; height: 76px; border-radius: var(--r-sm); box-shadow: 0 0 0 2px var(--surface), var(--shadow); }
+.photo:first-child { left: 0; bottom: 0; z-index: 1; }
+.photo:last-child { right: 0; top: 0; }
+.ph-sky { fill: color-mix(in srgb, var(--series-3) 30%, var(--surface)); }
+.ph-ground { fill: color-mix(in srgb, var(--muted) 45%, var(--surface)); }
+.ph-slab { fill: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
+.ph-line { fill: none; stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 2.4; }
+.ph-hat { fill: var(--warn); }
+.dots { display: flex; justify-content: center; gap: 5px; }
+.dots button { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--muted) 45%, transparent); cursor: pointer; transition: width 0.3s var(--ease), background-color 0.3s; }
+.dots button[aria-selected='true'] { width: 22px; background: var(--action); }
+.dots button:focus-visible { outline-offset: 3px; }
+
+@media (max-width: 1280px) {
+  .bms { grid-template-columns: minmax(0, 1fr); }
+  .alert-col { contain: none; max-height: 560px; }
+}
+@media (max-width: 860px) {
+  .logs { grid-auto-columns: 100%; }
+}
+@media (max-width: 640px) {
+  .map { height: auto; display: grid; }
+  .map .bw-map { height: 260px; }
+  .map-card { position: relative; inset: auto; width: auto; margin: 10px; }
+  .log-head { flex-wrap: wrap; }
+  .log-site { flex-basis: 100%; text-align: left; }
+  .log-body { flex-direction: column; }
+  .photos { align-self: flex-end; }
+}

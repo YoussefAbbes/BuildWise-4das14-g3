@@ -1,0 +1,199 @@
+/* v3 (data-version C) : cadre calme inspiré de Browserbase, couleurs BuildWise (palettes et thèmes de la maquette).
+   Chrome (barre latérale + barre du haut) sur le fond « sidebar » de la palette, feuille de contenu blanche,
+   coutures en pointillés dans la couleur de structure, filets au lieu d'ombres, couleur réservée aux données et à l'action.
+   Round 2 : conteneurs carrés (0 px), contrôles 4 px, pastilles rondes ; texture pixel en petits accents seulement. */
+:root[data-version='C'] {
+  --seam: color-mix(in srgb, var(--action) 34%, var(--line)); /* ligne de structure : teinte de la palette */
+  --tray: color-mix(in srgb, var(--side-line) 26%, var(--surface)); /* plateau nettement distinct des cartes blanches */
+  --hair: color-mix(in srgb, var(--ink) 16%, var(--surface)); /* bord des contrôles, plus marqué que --line */
+  --r-card: 0px; --r-ctl: 4px; --r-sm: 4px;
+  --btn-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent), 0 2px 3px -2px color-mix(in srgb, var(--ink) 22%, transparent);
+  --dots-y: repeating-linear-gradient(to bottom, var(--seam) 0 2px, transparent 2px 4px);
+  --dots-x: repeating-linear-gradient(to right, var(--seam) 0 2px, transparent 2px 4px);
+  /* amas de pixels en escalier (3 × 3), en masque : prend la couleur de fond de l'élément */
+  --px-stair: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M10 0h4v4h-4zM5 5h4v4H5zM10 5h4v4h-4zM0 10h4v4H0zM5 10h4v4H5zM10 10h4v4h-4z'/%3E%3C/svg%3E");
+}
+/* Marine Orange et Browserbase : coutures dans leur propre couleur de filet (l'étincelle vient de store.tsx) */
+:root[data-version='C'][data-palette='marine-orange'] { --seam: var(--side-line); }
+:root[data-version='C'][data-palette='browserbase'] { --seam: var(--side-line); }
+:root[data-version='C'] body { font-size: 0.9375rem; }
+
+/* ---------- Barre latérale ---------- */
+:root[data-version='C'] .shell { grid-template-columns: 272px minmax(0, 1fr); }
+:root[data-version='C'] .main { background: var(--bg); }
+:root[data-version='C'] .side {
+  gap: 4px; padding: 0 12px 12px;
+  background: var(--dots-y) right top / 1px 100% no-repeat, var(--side);
+}
+:root[data-version='C'] .side-top { min-height: 64px; margin: 0 -12px 8px; padding: 0 12px 0 20px; background: var(--dots-x) left bottom / 100% 1px no-repeat; }
+/* logo + entreprise : un lien sans fond, même au survol (seuls les éléments du menu prennent un fond) */
+.side-org { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--on-side); font-size: 0.9375rem; font-weight: 600; text-decoration: none; }
+.side-org img { flex: none; width: auto; height: 22px; }
+.side-org .nav-text { display: -webkit-box; overflow: hidden; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+:root[data-version='C'] .side .side-org, :root[data-version='C'] .side .side-org:hover { min-height: 0; padding: 0; background: none; color: var(--on-side); font-weight: 600; }
+:root[data-version='C'] .side-nav { gap: 2px; }
+:root[data-version='C'] .nav-label { padding: 14px 10px 4px; color: var(--side-muted); font-size: 0.8125rem; font-weight: 500; }
+:root[data-version='C'] .side-body a, :root[data-version='C'] .side-util button {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 38px; padding: 0 10px;
+  border: 0; border-radius: var(--r-ctl); background: none; color: var(--side-text);
+  font: inherit; font-size: 0.9375rem; font-weight: 400; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+:root[data-version='C'] .side-body a .icon, :root[data-version='C'] .side-util button .icon { color: var(--side-text); }
+:root[data-version='C'] .side-body a:hover, :root[data-version='C'] .side-util button:hover { background: color-mix(in srgb, var(--on-side) 6%, transparent); color: var(--on-side); }
+/* actif : fond neutre, libellé demi-gras, et un petit amas de pixels de l'étincelle au bout de la ligne */
+:root[data-version='C'] .side-body a[aria-current='page'] { background: color-mix(in srgb, var(--on-side) 9%, transparent); color: var(--on-side); font-weight: 600; }
+:root[data-version='C'] .side-body a[aria-current='page'] .icon { color: var(--on-side); }
+:root[data-version='C'] .side-nav a[aria-current='page']::after {
+  content: ''; width: 9px; height: 9px; margin-left: auto; flex: none;
+  background: var(--spark); mask: var(--px-stair) center / contain no-repeat;
+}
+@media (min-width: 861px) {
+  :root[data-version='C'] .side { overflow: hidden; }
+  /* le menu défile seul ; une ombre en bas dit qu'il reste des liens (elle disparaît en fin de liste : fond « local ») */
+  .side-scroll {
+    flex: 1; min-height: 0; margin: 0 -12px; padding: 0 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; /* l'ombre tient lieu de barre */
+    background:
+      linear-gradient(to top, var(--side) 30%, transparent) center bottom / 100% 28px no-repeat local,
+      linear-gradient(to top, color-mix(in srgb, var(--on-side) 14%, transparent), transparent) center bottom / 100% 18px no-repeat scroll,
+      var(--side);
+  }
+}
+.side-util { display: grid; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--side-line); }
+.side-util .badge { margin-left: auto; }
+:root[data-version='C'] .side-user { margin-top: 4px; padding-top: 4px; border-top: 0; }
+:root[data-version='C'] .side-user summary { padding: 8px 10px; }
+:root[data-version='C'] .side-user .nav-text { display: block; flex: 1; min-width: 0; font-size: 0.875rem; white-space: nowrap; }
+.role-pill { flex: none; padding: 2px 9px; border: 1px solid var(--side-line); border-radius: 99px; color: var(--side-text); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+:root[data-version='C'] .side .side-rail-btn { flex: none; margin-left: auto; border-radius: var(--r-ctl); background: none; }
+
+/* ---------- Barre du haut : le titre seul ---------- */
+:root[data-version='C'] .topbar {
+  position: sticky; top: 0; z-index: 5; min-height: 64px; padding: 0 28px;
+  background: var(--dots-x) left bottom / 100% 1px no-repeat, var(--side); color: var(--on-side);
+}
+:root[data-version='C'] .topbar h1 { font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; }
+:root[data-version='C'] .toolbar { padding: 20px 28px 0; }
+:root[data-version='C'] .page { padding: 20px 28px 96px; gap: 20px; }
+
+/* ---------- Surfaces : cartes plates et carrées, posées sur la page (v5 : plus de plateau autour) ---------- */
+:root[data-version='C'] .block { border-radius: 0; box-shadow: none; }
+:root[data-version='C'] .block-head { min-height: 52px; padding: 12px 12px 4px 18px; }
+:root[data-version='C'] .block-head h2 { font-size: 1rem; font-weight: 600; color: var(--ink); }
+:root[data-version='C'] .see-all { color: var(--ink); font-weight: 500; text-decoration: underline; }
+:root[data-version='C'] .see-all:hover { background: none; color: var(--action-ink); }
+/* titres de section : un petit amas de pixels devant */
+:root[data-version='C'] :is(.block-head h2, .head-row h2)::before {
+  content: ''; display: inline-block; flex: none; width: 9px; height: 9px; margin-right: 9px; vertical-align: 0.05em;
+  background: var(--spark); mask: var(--px-stair) center / contain no-repeat;
+}
+.pair-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; }
+/* champs de recherche : des contrôles (4 px), pas des conteneurs */
+:root[data-version='C'] :is(.top-search input, .search-big input, .bell) { border-radius: var(--r-ctl); }
+/* état vide : l'amas de pixels remplace l'icône */
+:root[data-version='C'] .state:not(.state-error) > .icon { display: none; }
+:root[data-version='C'] .state:not(.state-error)::before {
+  content: ''; width: 24px; height: 24px;
+  background: var(--spark); mask: var(--px-stair) center / contain no-repeat;
+}
+
+/* ---------- Boutons : secondaires blancs à filet et légère ombre basse ; un seul bouton plein par écran ---------- */
+:root[data-version='C'] .b-outline { border-color: var(--hair); background: var(--surface); color: var(--ink); box-shadow: var(--btn-shadow); }
+:root[data-version='C'] .b-outline:hover { border-color: color-mix(in srgb, var(--ink) 32%, var(--surface)); color: var(--ink); }
+:root[data-version='C'] .b-primary { box-shadow: var(--btn-shadow); }
+
+/* ---------- Bande des chantiers ---------- */
+.site-strip {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); overflow: hidden;
+  border: 1px solid var(--line); background: var(--tray);
+}
+.site-strip a { position: relative; display: grid; align-content: start; gap: 6px; min-width: 0; padding: 18px 40px 18px 20px; border-left: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.site-strip a:first-child { border-left: 0; }
+.site-strip a:hover { background: var(--surface); }
+.site-strip strong { font-size: 1rem; font-weight: 600; }
+.site-strip span { color: var(--muted); font-size: 0.875rem; }
+.site-strip .icon { position: absolute; top: 18px; right: 16px; color: var(--muted); }
+/* avancement en barre + le chiffre, sur une ligne */
+.px-bar { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.px-bar > span { flex: 1; height: 9px; max-width: 150px; background: color-mix(in srgb, var(--side-line) 45%, var(--surface)); }
+.px-bar i { display: block; height: 100%; background: var(--series); mask: var(--front); animation: grow-x 0.8s var(--ease) both; }
+.site-strip .px-bar em { color: var(--ink); font-size: 0.8125rem; font-style: normal; font-weight: 600; white-space: nowrap; }
+
+/* ---------- Rangée de titre : titre, méta grise, période à droite ---------- */
+.head-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 4px; }
+.head-row h2 { font-size: 1.25rem; font-weight: 600; }
+.head-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); font-size: 0.875rem; }
+.head-meta span + span { padding-left: 12px; border-left: 1px solid var(--line); }
+.head-period { width: 210px; margin-left: auto; }
+
+/* ---------- Indicateurs : une bande blanche, filets entre les cellules, sans icône ---------- */
+:root[data-version='C'] .stat { padding: 16px 20px 0; border-radius: 0; box-shadow: none; }
+:root[data-version='C'] .stat dt { color: color-mix(in srgb, var(--ink) 78%, var(--surface)); font-size: 0.9375rem; font-weight: 500; }
+:root[data-version='C'] .stat dd { margin: 6px 0 14px; font-size: 1.625rem; font-weight: 700; letter-spacing: -0.01em; }
+:root[data-version='C'] .stat-foot { margin: auto -20px 0; padding: 9px 20px; border-top: 1px solid var(--line); background: none; }
+
+/* ---------- Alertes en lignes, gravité en pixels ---------- */
+.alert-rows { contain: size; flex: 1; display: flex; flex-direction: column; min-height: 252px; }
+.alert-rows .block-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.alert-rows li { display: grid; gap: 4px; padding: 14px 18px; border-top: 1px solid var(--line); }
+.alert-kind { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; font-weight: 600; }
+.alert-kind .muted { font-weight: 400; }
+.alert-site { width: fit-content; color: var(--ink); font-weight: 600; text-decoration: none; }
+.alert-site:hover { color: var(--action-ink); text-decoration: underline; }
+/* action discrète : un lien souligné, pas un bouton */
+.alert-done {
+  justify-self: start; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--muted);
+  font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.alert-done:hover { color: var(--ink); }
+.alert-none { padding: 14px 18px; }
+/* gravité : dépassement = danger, pénurie = étincelle, retard = avertissement */
+.pxsev { flex: none; fill: var(--warn-ink); shape-rendering: crispEdges; }
+.pxsev.k-BUDGET_OVERRUN { fill: var(--danger-ink); }
+.pxsev.k-MATERIAL_SHORTAGE { fill: color-mix(in srgb, var(--spark) 80%, var(--ink)); }
+
+/* ---------- Budget par chantier : barres plates ---------- */
+.budget-bars { flex: none; }
+.budget-bars ul { display: grid; gap: 10px; padding: 4px 18px 16px; }
+.budget-bars li { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) 3rem; align-items: center; gap: 12px; font-size: 0.8125rem; }
+.bb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-track { height: 8px; background: color-mix(in srgb, var(--side-line) 55%, var(--surface)); }
+.bb-track i { display: block; height: 100%; background: var(--series); }
+.budget-bars li.over .bb-track i { background: var(--spark); }
+.bb-val { font-weight: 600; text-align: right; }
+.budget-bars li.over .bb-val { color: var(--danger-ink); }
+
+/* ---------- Connexion : formulaire à gauche (sans logo), panneau DesignWarehouse à droite ---------- */
+:root[data-version='C'] .login-form-col { background: var(--dots-y) right top / 1px 100% no-repeat, var(--bg); }
+:root[data-version='C'] .demo-accounts ul { gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 0; }
+:root[data-version='C'] .demo-accounts li + li { border-top: 1px solid var(--line); }
+:root[data-version='C'] .demo-accounts button { border: 0; border-radius: 0; }
+:root[data-version='C'] .demo-accounts button:hover { background: var(--tray); }
+:root[data-version='C'] .login .field input, :root[data-version='C'] .login .btn { border-radius: var(--r-ctl); }
+:root[data-version='C'] .login-error { border-radius: 0; }
+.login-art { position: sticky; top: 0; display: grid; height: 100dvh; min-height: 640px; }
+.login-art > .bw-panel { min-height: 0; }
+
+/* ---------- Écrans moyens et étroits ---------- */
+@media (max-width: 1180px) {
+  .alert-rows { contain: none; }
+  .alert-rows .block-body { max-height: 420px; }
+  :root[data-version='C'] .stats { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .login-art { position: static; height: auto; min-height: 0; }
+  .login-art > .bw-panel { min-height: 640px; }
+}
+@media (max-width: 860px) {
+  :root[data-version='C'] .shell { grid-template-columns: minmax(0, 1fr); }
+  :root[data-version='C'] .side { padding: 0 12px; background: var(--dots-x) left bottom / 100% 1px no-repeat, var(--side); }
+  :root[data-version='C'] .side-top { min-height: 56px; margin-bottom: 0; background: none; }
+  :root[data-version='C'] .side-body { padding: 4px 0 12px; }
+  :root[data-version='C'] .topbar { position: static; min-height: 52px; padding: 0 16px; }
+  :root[data-version='C'] .toolbar { padding: 16px 16px 0; }
+  :root[data-version='C'] .page { padding: 16px 16px 96px; gap: 16px; }
+  .site-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(230px, 78%); overflow-x: auto; scroll-snap-type: x mandatory; }
+  .site-strip a { scroll-snap-align: start; }
+  :root[data-version='C'] .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .head-period { width: 100%; margin-left: 0; }
+  :root[data-version='C'] .login-form-col { background: var(--dots-x) left bottom / 100% 1px no-repeat, var(--bg); }
+}

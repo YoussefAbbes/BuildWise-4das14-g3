@@ -220,6 +220,9 @@ export function TimesheetsPage() {
   const { user, query, save, remove } = useMock()
   const [edit, setEdit] = useState<Timesheet | null>(null)
   const site = user && canEdit(user.role, 'timesheets'), [all, setAll] = useState(false)
+  const [worker, setWorker] = useState('')
+  const visibleTimesheets = timesheets.filter((t) => !worker || t.workerId === worker)
+  const totalHours = visibleTimesheets.reduce((sum, t) => sum + t.hours, 0)
   const cols: Col<Timesheet>[] = [
     { label: 'Date', cell: (t) => frDate(t.date) },
     { label: 'Ouvrier', head: true, cell: (t) => who(t.workerId) },
@@ -228,9 +231,9 @@ export function TimesheetsPage() {
     ...(site ? [{ label: 'Actions', cell: (t: Timesheet) => <RowActions name={`le pointage de ${workerById(t.workerId).fullName} du ${frDate(t.date)}`} onEdit={() => setEdit(t)} onDelete={() => remove('timesheet', t.id, `le pointage de ${workerById(t.workerId).fullName} du ${frDate(t.date)} sur « ${taskById(t.taskId).name} » (${t.hours.toLocaleString('fr-FR')} h)`)} /> }] : []),
   ]
   const from = addDays(TODAY, -15), dates = Array.from({ length: 16 }, (_, i) => addDays(from, i)) // seize jours qui finissent aujourd'hui
-  const heat = workers.map((w) => ({ id: w.id, name: w.fullName, hours: dates.map((d) => timesheets.filter((t) => t.workerId === w.id && t.date === d).reduce((a, t) => a + t.hours, 0)) })).filter((r) => r.hours.some(Boolean))
+  const heat = workers.map((w) => ({ id: w.id, name: w.fullName, hours: dates.map((d) => visibleTimesheets.filter((t) => t.workerId === w.id && t.date === d).reduce((a, t) => a + t.hours, 0)) })).filter((r) => r.hours.some(Boolean))
   return (
-    <Page title="Pointage">
+    <Page title="Pointage" filters={<Select label="Ouvrier" icon="filter" value={worker} onChange={(v) => { setWorker(v); setAll(false) }} options={[['', 'Tous les ouvriers'], ...workers.map((w): [string, string] => [w.id, w.fullName])]} />}>
       {site ? (
         <Block title="Pointer des heures">
           <FormPanel cols={4} submit="Pointer" done="Heures pointées" fields={timesheetFields(undefined, query.get('tache'))} onSubmit={(v) => save('timesheet', v)} />
@@ -243,8 +246,9 @@ export function TimesheetsPage() {
         </Block>
       )}
       <Block title="Heures pointées" flush>
-        <DataTable label="Heures pointées" cols={cols} rows={all ? timesheets : timesheets.slice(0, 8)} empty="Aucune heure pointée pour le moment." />
-        {!all && timesheets.length > 8 && <p className="rows-more"><Btn small onClick={() => setAll(true)}>Voir les {timesheets.length} pointages</Btn></p>}
+        <p className="rows-more muted">Total du filtre : {totalHours.toLocaleString('fr-FR')} h</p>
+        <DataTable label="Heures pointées" cols={cols} rows={all ? visibleTimesheets : visibleTimesheets.slice(0, 8)} empty="Aucun pointage ne correspond au filtre." />
+        {!all && visibleTimesheets.length > 8 && <p className="rows-more"><Btn small onClick={() => setAll(true)}>Voir les {visibleTimesheets.length} pointages</Btn></p>}
       </Block>
       <EditDrawer open={Boolean(edit)} title="Modifier le pointage" onClose={() => setEdit(null)} fields={edit ? timesheetFields(edit) : []} onSubmit={(v) => save('timesheet', v, edit!.id)} />
     </Page>

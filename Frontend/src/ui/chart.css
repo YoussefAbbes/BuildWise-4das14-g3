@@ -1,0 +1,31 @@
+/* ---------- Graphiques ---------- */
+.chart { padding: 6px 14px 0 8px; container-type: inline-size; }
+.chart svg { display: block; overflow: visible; }
+.chart text { fill: var(--muted); font-size: 12px; }
+.chart .on text, .chart text.on { fill: var(--ink); font-weight: 600; }
+.lbl-narrow { display: none; }
+@container (width < 440px) {
+  .lbl-wide { display: none; }
+  .lbl-narrow { display: inline; }
+  .chart text { font-size: 11px; }
+}
+.grid { stroke: var(--line); stroke-dasharray: 2 3; }
+.grid.base { stroke: var(--field-line); stroke-dasharray: none; }
+.band { fill: color-mix(in srgb, var(--series) 15%, transparent); }
+.curve { fill: none; stroke: var(--series); stroke-width: 2; stroke-linecap: round; }
+.bar { fill: var(--series); }
+.hatch-bg { fill: var(--canvas); }
+.hatch-line { stroke: var(--field-line); stroke-width: 2.5; opacity: 0.55; }
+.pt { outline: none; cursor: default; }
+.hit { fill: transparent; }
+.dot { fill: var(--surface); stroke: var(--series); stroke-width: 2; }
+.pt:hover .dot, .pt:focus-visible .dot { fill: var(--series); r: 5px; }
+.pt:focus-visible .dot, .pt:focus-visible .bar { stroke: var(--ink); stroke-width: 2; }
+.tip { pointer-events: none; }
+.tip line { stroke: var(--ink); stroke-width: 1.5; }
+.tip rect { fill: var(--ink); }
+.chart .tip text { fill: var(--bg); font-size: 12.5px; font-weight: 600; }
+.legend { display: flex; align-items: center; gap: 6px; padding: 0 16px 12px; color: var(--muted); font-size: 0.75rem; }
+.key { width: 12px; height: 12px; border-radius: 3px; }
+.key-bar { background: var(--series); }
+.legend svg { margin-left: 10px; }

@@ -1,0 +1,28 @@
+/* Carte : jetons de la maquette (palette, police) au lieu des styles en ligne du composant d'origine. */
+.bw-map { width: 100%; height: 100%; background: var(--soft); font: inherit; }
+.bw-map-light .leaflet-tile-pane { filter: grayscale(0.55) saturate(0.8) contrast(0.92) brightness(1.04); }
+.bw-map-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(0.5) brightness(0.85) contrast(0.9); }
+.bw-map .leaflet-control-zoom { border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; box-shadow: var(--shadow); }
+.bw-map .leaflet-control-zoom a { width: 34px; height: 34px; line-height: 32px; background: var(--surface); color: var(--ink); border-color: var(--line); }
+.bw-map .leaflet-control-zoom a:hover { background: var(--soft); }
+.bw-map .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--muted); font-size: 0.6875rem; }
+.bw-map .leaflet-control-attribution a { color: var(--action-ink); }
+/* carte étroite : le crédit occupe toute la largeur du bas, les boutons de zoom passent au-dessus */
+@media (max-width: 640px) { .bw-map .leaflet-bottom.leaflet-left .leaflet-control-zoom { margin-bottom: 26px; } }
+
+/* Épingle : point plein + halo, étiquette à droite (référence BMS) */
+.bw-pin { display: flex; align-items: center; gap: 8px; width: auto !important; white-space: nowrap; }
+.bw-pin-dot { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 4px var(--surface), 0 0 0 14px color-mix(in srgb, var(--action) 22%, transparent); }
+.bw-pin-tag { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: var(--r-sm); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); font-size: 0.8125rem; font-weight: 500; line-height: 1.25; }
+.bw-pin-txt { display: grid; }
+.bw-pin-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--ink); }
+.bw-pin-tag small { color: var(--muted); font-size: 0.625rem; font-weight: 500; }
+.bw-pin.on { z-index: 1000 !important; }
+.bw-pin.on .bw-pin-tag { background: var(--action); color: var(--on-action); }
+.bw-pin.on .bw-pin-tag small { color: var(--on-action); }
+.bw-pin.on .bw-pin-ic { box-shadow: none; color: var(--action-ink); }
+.bw-pin.on .bw-pin-tag { padding: 8px 14px 8px 8px; font-size: 0.9375rem; }
+.bw-pin:focus-visible { outline: none; }
+.bw-pin:focus-visible .bw-pin-tag { outline: 2px solid var(--action); outline-offset: 2px; }
+
+.bw-cluster { display: grid; place-items: center; border-radius: 50%; background: var(--action); color: var(--on-action); font-weight: 700; box-shadow: 0 0 0 4px var(--surface), 0 0 0 12px color-mix(in srgb, var(--action) 22%, transparent); }

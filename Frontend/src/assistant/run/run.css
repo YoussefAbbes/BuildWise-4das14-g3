@@ -1,0 +1,230 @@
+/* The conversation inside the assistant (src/run), on its light tint (--side). Tokens only, square containers, hairlines, logical
+   properties. What has to stand off the tint is a white block with a hairline, like the app's blocks on its page. */
+.ai-run { display: grid; gap: 28px; min-inline-size: 0; container-type: inline-size; color: var(--ink); }
+.ai-run-turn { display: grid; gap: 14px; min-inline-size: 0; }
+/* where a jump from the message scroller lands: it takes focus but is not a control, so no box around a whole answer */
+.ai-run-turn:focus { outline: none; }
+/* turns are parted by the app's dotted seam, like the top bar's edge */
+.ai-run-turn + .ai-run-turn { padding-block-start: 28px; background: var(--dots-x) center top / 100% 1px no-repeat; }
+/* a box that follows the height of its content (calm.tsx); the margin lets focus rings out */
+.ai-run-calm { min-inline-size: 0; overflow: clip; overflow-clip-margin: 4px; transition: block-size 0.36s var(--ease), visibility 0.36s; }
+.ai-run-calm[inert] { block-size: 0 !important; visibility: hidden; overflow-clip-margin: 0; }
+
+/* The question: on the inline-end side, a square block rather than a bubble. */
+.ai-run-q {
+  justify-self: end; max-inline-size: 86%; padding: 9px 13px; border: 1px solid var(--line); background: var(--surface);
+  line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+/* ---------- Steps: one row per step, the orbs threaded on a dotted line ---------- */
+.ai-run-steps { display: grid; }
+.ai-run-step {
+  position: relative; display: flex; align-items: flex-start; gap: 10px; padding-block: 5px;
+  color: var(--muted); font-size: 0.875rem; line-height: 20px;
+}
+.ai-run-step[data-new] { animation: ai-run-in 0.32s calc(var(--i) * 60ms) var(--ease) both; }
+.ai-run-step > svg { flex: none; }
+.ai-run-step:not(:last-child)::after {
+  content: ''; position: absolute; inset-inline-start: 9.5px; inset-block: 27px -3px; inline-size: 1px; background: var(--dots-y);
+}
+.ai-run-step-label { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.ai-run-step-n { white-space: nowrap; }
+.ai-run-step-meta { display: flex; flex: none; align-items: center; gap: 8px; font-size: 0.8125rem; white-space: nowrap; }
+.ai-run-step .pill { padding-block: 1px; line-height: 18px; }
+/* the kit puts the pill's square on a physical side; keep it before the text in right-to-left too */
+:root[data-version] .ai-run .pill::before { margin-inline: 0 6px; }
+/* the step in progress is the one thing in colour; the orange spark only when it waits for the user */
+.ai-run-step[data-status='active'] { color: var(--ink); font-weight: 500; }
+.ai-run-step[data-status='active'] > svg { color: var(--action-ink); }
+.ai-run-step[data-status='active'][data-kind='waiting'] > svg { color: var(--spark); }
+.ai-run-step[data-status='failed'] { color: var(--danger-ink); }
+
+/* Steps folded into one quiet line: the earlier ones while it works, all of them once it is over. */
+.ai-run-sum {
+  display: flex; align-items: center; gap: 10px; padding-block: 5px; border-radius: var(--r-ctl);
+  color: var(--muted); font-size: 0.875rem; line-height: 20px; list-style: none; cursor: pointer;
+}
+.ai-run-sum::-webkit-details-marker { display: none; }
+.ai-run-sum > svg { flex: none; }
+.ai-run-sum-text { flex: 1; min-inline-size: 0; }
+.ai-run-time { font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+/* a chevron that points down when folded and up when open: vertical, so it needs no mirroring */
+.ai-run-sum::after, button.ai-run-plan-head::after, .ai-run-words summary::after {
+  content: ''; flex: none; inline-size: 6px; block-size: 6px; margin-inline: 4px 6px; margin-block-start: -3px;
+  border-block-end: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor; rotate: 45deg;
+}
+[open] > .ai-run-sum::after, button.ai-run-plan-head[aria-expanded='true']::after, .ai-run-words[open] summary::after { rotate: 225deg; margin-block-start: 3px; }
+:dir(rtl) > .ai-run-sum::after, button.ai-run-plan-head:dir(rtl)::after, .ai-run-words summary:dir(rtl)::after { rotate: -45deg; }
+:dir(rtl)[open] > .ai-run-sum::after, button.ai-run-plan-head[aria-expanded='true']:dir(rtl)::after, .ai-run-words[open] summary:dir(rtl)::after { rotate: -225deg; }
+.ai-run-sum:hover { color: var(--ink); }
+
+/* ---------- The plan: one block through all its states ---------- */
+.ai-run-plan { min-inline-size: 0; border: 1px solid var(--side-line); background: var(--surface); animation: ai-run-in 0.32s var(--ease) both; }
+/* it takes focus only to bring the reader to it; it is not a control, so no ring */
+.ai-run-plan:focus { outline: none; }
+.ai-run-plan h3 { font: inherit; }
+.ai-run-plan-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; inline-size: 100%; padding: 12px 16px; border: 0; background: none;
+  color: inherit; font: inherit; line-height: 20px; text-align: start;
+}
+button.ai-run-plan-head { cursor: pointer; }
+button.ai-run-plan-head:hover :is(.ai-run-plan-counts, .ai-run-plan-title) { color: var(--action-ink); }
+button.ai-run-plan-head:focus-visible { outline-offset: -3px; }
+.ai-run-plan-title { font-weight: 600; }
+/* the app's section mark: a small stair of pixels in the spark colour */
+.ai-run-plan-title::before {
+  content: ''; display: inline-block; inline-size: 9px; block-size: 9px; margin-inline-end: 9px; vertical-align: 0.05em;
+  background: var(--spark); mask: var(--px-stair) center / contain no-repeat;
+}
+.ai-run-plan-state { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: 0.8125rem; font-weight: 600; }
+.ai-run-plan-state:is([data-state='drafting'], [data-state='running']) { color: var(--muted); }
+.ai-run-plan-state svg { flex: none; }
+.ai-run-plan-state[data-state='done'] { color: var(--warn-ink); }
+.ai-run-plan-counts { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 0 14px; padding-inline-start: 18px; color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+/* the chevron closes the first row, the counts come under it; folded with nothing to say at the end of that row: one line */
+button.ai-run-plan-head::after { margin-inline-start: -2px; }
+.ai-run-plan-counts { order: 1; }
+.ai-run-plan-state:empty { display: none; }
+.ai-run-plan-state:empty + .ai-run-plan-counts { order: 0; flex: 1 1 0; justify-content: flex-end; padding: 0; white-space: nowrap; }
+
+.ai-run-plan-sum { padding: 0 16px 12px; font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.ai-run-plan[data-state='waiting'] .ai-run-plan-sum { transition: opacity 0.3s var(--ease); @starting-style { opacity: 0; } }
+.ai-run-plan-body > .ai-run-note { padding: 0 16px 12px; }
+
+/* the lines: capped, so that head, lines and buttons are on screen together */
+.ai-run-list { position: relative; border-block-start: 1px solid var(--line); }
+.ai-run-list > div { max-block-size: clamp(7rem, 100dvh - 530px, 22rem); overflow-y: auto; overscroll-behavior-y: auto; }
+.ai-run-list > div:focus-visible { outline-offset: -2px; }
+/* over, with something to check: no buttons left to keep in view, so no problem may stay hidden below the cap */
+.ai-run-plan[data-state='done'] .ai-run-list > div { max-block-size: none; }
+/* the sentences open beside it share the room */
+.ai-run-plan:has(.ai-run-words[open]) .ai-run-list > div { max-block-size: min(16rem, 26dvh); }
+/* "more below": a solid strip over the cut, so the list is never taken for complete */
+.ai-run-more {
+  position: absolute; inset-inline: 0; inset-block-end: 0; padding-block: 3px; border-block-start: 1px solid var(--line);
+  background: var(--tray); color: var(--muted); font-size: 0.75rem; font-weight: 600; line-height: 18px; text-align: center; pointer-events: none;
+}
+.ai-run-more[hidden] { display: none; }
+.ai-run-more::after { content: ''; display: inline-block; inline-size: 5px; block-size: 5px; margin-inline-start: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; vertical-align: 2px; }
+.ai-run-list h4 { margin: 0; padding: 10px 16px 4px; color: var(--muted); font-size: 0.8125rem; font-weight: 600; line-height: 18px; }
+.ai-run-list [data-part] + [data-part], .ai-run-said + [data-part] { border-block-start: 1px solid var(--line); }
+.ai-run-list :is([data-part='made'], [data-part='open']) h4 { color: var(--ink); }
+
+.ai-run-line, .ai-run-said li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 16px; font-size: 0.875rem; line-height: 20px; overflow-wrap: anywhere; }
+.ai-run-line { transition: background-color 0.15s; }
+.ai-run-line[data-outcome='current'] { background: color-mix(in srgb, var(--series) 14%, var(--surface)); }
+/* A new line is written in, from its first letter to its last, in steps as coarse as pixels; lines of one batch follow each other. */
+.ai-run-plan :is(.ai-run-line, .ai-run-said li)[data-new] { --shut: inset(0 100% 0 0); animation: ai-run-write 0.42s calc(var(--i) * 110ms) steps(24) both; }
+.ai-run-plan :is(.ai-run-line, .ai-run-said li)[data-new]:dir(rtl) { --shut: inset(0 0 0 100%); }
+/* the writing mark stays on the last line while more can come */
+.ai-run-plan[data-state='drafting'] [data-part]:last-child li:last-child .ai-run-line-what > span::after {
+  content: ''; display: inline-block; inline-size: 7px; block-size: 7px; margin-inline-start: 6px; background: var(--series);
+}
+/* it opens from its head when the first line lands (where heights to `auto` can move; elsewhere it is simply there) */
+.ai-run-plan[data-state='drafting'] .ai-run-calm { interpolate-size: allow-keywords; @starting-style { block-size: 0; } }
+
+.ai-run-mark {
+  display: grid; place-items: center; block-size: 20px;
+  color: var(--muted); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.ai-run-mark > i { inline-size: 10px; block-size: 10px; border: 1.5px solid var(--side-line); }
+.ai-run-mark > svg:not(.icon) path { fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 1; }
+[data-ended] > .ai-run-mark > svg:not(.icon) path { animation: ai-run-draw 0.26s calc(var(--e) * 90ms + 40ms) var(--ease) both; }
+[data-ended] > .ai-run-mark > .icon { animation: ai-run-in 0.26s calc(var(--e) * 90ms) var(--ease) both; }
+[data-outcome='current'] > .ai-run-mark { color: var(--action-ink); }
+[data-outcome='done'] > :is(.ai-run-mark, .ai-run-line-end) { color: var(--ok-ink); }
+[data-outcome='failed'] > :is(.ai-run-mark, .ai-run-line-end) { color: var(--danger-ink); }
+:is([data-outcome='different'], [data-outcome='unconfirmed']) > :is(.ai-run-mark, .ai-run-line-end) { color: var(--warn-ink); }
+
+.ai-run-line > :is(dl, .ai-run-note) { grid-column: 2 / -1; }
+.ai-run-line-what { display: flex; flex-wrap: wrap; column-gap: 8px; }
+.ai-run-line-what strong { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.ai-run-line-what strong[data-danger] { color: var(--danger-ink); }
+.ai-run-line-what strong .icon { flex: none; }
+.ai-run-line-anon { color: var(--muted); font-style: italic; }
+.ai-run-line dl { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0; font-size: 0.8125rem; }
+.ai-run-line dl > div { display: flex; gap: 5px; min-inline-size: 0; }
+.ai-run-line dt { flex: none; color: var(--muted); }
+.ai-run-line dd { margin: 0; min-inline-size: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ai-run-line-end { font-size: 0.8125rem; font-weight: 600; }
+.ai-run-line[data-outcome='current'] .ai-run-line-end { color: var(--action-ink); }
+.ai-run-note { display: flex; gap: 7px; color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
+.ai-run-note .icon { flex: none; margin-block-start: 2px; }
+.ai-run-note[data-tone='warn'] { color: var(--warn-ink); }
+.ai-run-note[data-tone='danger'] { color: var(--danger-ink); }
+
+.ai-run-words { border-block-start: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; }
+.ai-run-words summary { display: flex; align-items: center; padding: 8px 12px 8px 16px; padding-inline: 16px 12px; list-style: none; cursor: pointer; }
+.ai-run-words summary::-webkit-details-marker { display: none; }
+.ai-run-words summary::after { margin-inline-start: 10px; }
+.ai-run-words summary:hover { color: var(--ink); }
+.ai-run-words summary:focus-visible { outline-offset: -3px; }
+.ai-run-words ul { display: grid; gap: 5px; max-block-size: min(10rem, 18dvh); overflow-y: auto; padding: 0 16px 12px; line-height: 1.45; }
+.ai-run-words li { padding-inline-start: 12px; background: linear-gradient(var(--side-line) 0 0) 0 0.55em / 5px 5px no-repeat; overflow-wrap: anywhere; }
+.ai-run-words li:dir(rtl) { background-position-x: 100%; }
+
+.ai-run-plan-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-block-size: 64px; padding: 11px 16px; border-block-start: 1px solid var(--line); }
+.ai-run-plan-foot > p { flex: 1 1 24ch; color: var(--muted); font-size: 0.8125rem; line-height: 1.4; }
+.ai-run-plan-btns { display: flex; gap: 8px; margin-inline-start: auto; }
+.ai-run-plan-foot > .ai-run-plan-sent { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 0.875rem; font-weight: 500; }
+.ai-run-plan-sent[data-yes='true'] .icon { color: var(--ok-ink); }
+
+/* ---------- The answer: Markdown in the app's body style ---------- */
+.ai-run-answer { display: grid; gap: 10px; min-inline-size: 0; line-height: 1.55; overflow-wrap: anywhere; animation: ai-run-in 0.32s var(--ease) both; }
+.ai-run-answer > * { min-inline-size: 0; }
+.ai-run-answer p { white-space: pre-line; }
+.ai-run-answer :is(h4, h5) { margin-block: 6px -2px; font-size: 1rem; font-weight: 600; line-height: 1.4; }
+.ai-run-answer h5 { font-size: 0.9375rem; }
+.ai-run-answer strong { font-weight: 600; }
+.ai-run-answer :is(ul, ol) { display: grid; gap: 4px; margin: 0; padding-inline-start: 22px; }
+.ai-run-answer ul { list-style: square; }
+.ai-run-answer ol { list-style: decimal; }
+.ai-run-answer li > :is(ul, ol) { margin-block-start: 4px; }
+.ai-run-answer li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ai-run-answer ul > li::marker { font-size: 0.8em; }
+.ai-run-answer a { color: var(--action-ink); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+.ai-run-answer code { padding: 1px 5px; background: var(--tray); font-size: 0.875em; }
+.ai-run-answer pre { overflow-x: auto; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); }
+.ai-run-answer pre code { padding: 0; background: none; }
+.ai-run-answer blockquote { margin: 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--side-line); color: var(--muted); }
+.ai-run-answer hr { inline-size: 100%; margin: 4px 0; border: 0; border-block-start: 1px solid var(--line); }
+/* the app's table, sideways scrolling kept inside its own box */
+.ai-run-table { overflow-x: auto; border: 1px solid var(--line); background: var(--surface); overflow-wrap: normal; }
+.ai-run-table:focus-visible { outline-offset: 0; }
+.ai-run-table table { inline-size: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ai-run-table :is(th, td) { padding: 8px 12px; text-align: start; vertical-align: top; }
+.ai-run-table thead tr { background: color-mix(in srgb, var(--series) 13%, var(--surface)); }
+.ai-run-table thead th { font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.ai-run-table tbody tr { border-block-start: 1px solid var(--line); }
+.ai-run-table td { min-inline-size: 8ch; }
+.ai-run-table td:first-child { min-inline-size: 14ch; font-weight: 500; }
+/* docked or on a phone: four columns fit */
+@container (max-width: 480px) {
+  .ai-run-table :is(th, td) { padding-inline: 8px; }
+  .ai-run-table thead th { white-space: normal; }
+  .ai-run-table td:first-child { min-inline-size: 10ch; }
+}
+/* More columns than fit: the edge fades while there is more on that side. The box's own scroll drives it, so a table that fits has no
+   fade, and a browser without scroll-driven animations shows the table as before. The mask would cut the focus ring: none then. */
+@property --ai-more { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.ai-run-table:not(:focus-visible) {
+  --ai-to: right;
+  mask-image: linear-gradient(to var(--ai-to), #000 calc(100% - var(--ai-more)), transparent);
+  animation: ai-run-more linear both; animation-timeline: scroll(self inline);
+}
+.ai-run-table:dir(rtl) { --ai-to: left; }
+@keyframes ai-run-more { 0%, 85% { --ai-more: 40px; } 100% { --ai-more: 0px; } }
+.ai-run-err { animation: ai-run-in 0.32s var(--ease) both; }
+
+@keyframes ai-run-in { from { opacity: 0; translate: 0 4px; } }
+@keyframes ai-run-write { from { clip-path: var(--shut); } to { clip-path: inset(0); } }
+@keyframes ai-run-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ai-run :not(.ai-run-table), .ai-run { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Bench only (?view=run): a stand-in for the assistant's column ---------- */
+:root:has(.ai-run-bench), :root:has(.ai-run-bench) body { background: var(--side); }
+.ai-run-bench { box-sizing: border-box; margin-inline: auto; padding: 18px 20px 24px; }
+.ai-run-bench-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 24px 8px; }
+.ai-run-bench-foot select { inline-size: 100%; }

@@ -1,0 +1,126 @@
+/* The composer: a white pill on the assistant's tint, a rounded field with its controls below while it is used. The one round thing
+   in the assistant, as in the original. Tokens only, logical properties only. Its height is set by index.tsx (a spring). */
+.ai-cp { --ctl: 40px; --round: 30px; container-type: inline-size; position: relative; margin: 0; }
+.ai-cp[data-open] { --round: 26px; }
+
+/* a little narrower at rest, so that opening is also a breath outward */
+.ai-cp-pill { position: relative; margin-inline: auto; max-inline-size: calc(100% - 20px); border-radius: var(--round); transition: max-inline-size 0.45s var(--ease), border-radius 0.3s var(--ease); }
+.ai-cp:is([data-open], :has([data-locked])) .ai-cp-pill { max-inline-size: 100%; }
+@container (min-width: 600px) {
+  .ai-cp-pill { max-inline-size: 560px; }
+  .ai-cp[data-open] .ai-cp-pill { max-inline-size: 660px; }
+}
+.ai-cp-box {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: clip;
+  border: 1px solid var(--side-line); border-radius: inherit; background: var(--surface); color: var(--ink); cursor: text;
+}
+.ai-cp-box:has(textarea:focus-visible, :popover-open) { border-color: var(--action); outline: 1px solid var(--action); }
+.ai-cp-box[data-locked] { background: color-mix(in srgb, var(--surface) 55%, var(--side)); cursor: default; }
+.ai-cp-in { flex: none; padding: 8px; }
+.ai-cp[data-open] .ai-cp-in { padding: 12px; }
+.ai-cp button { cursor: pointer; transition: scale 0.2s var(--ease); }
+.ai-cp button:disabled { opacity: 0.45; cursor: default; }
+.ai-cp-grid button:not(:disabled):active, .ai-cp-files button:active { scale: 0.95; }
+
+/* ---------- The two shapes ---------- */
+.ai-cp-grid { position: relative; display: grid; grid-template: 'add field field go' auto / auto auto 1fr auto; align-items: center; column-gap: 8px; }
+.ai-cp[data-open] .ai-cp-grid { grid-template: 'field field field field' auto 'note note note note' auto 'add mode . go' auto / auto auto 1fr auto; }
+.ai-cp-field { grid-area: field; position: relative; min-width: 0; }
+.ai-cp-add { grid-area: add; }
+.ai-cp-go { grid-area: go; }
+.ai-cp-mode { position: absolute; pointer-events: none; }
+.ai-cp[data-open] .ai-cp-mode { position: relative; grid-area: mode; pointer-events: auto; }
+.ai-cp-note { grid-area: note; }
+.ai-cp:not([data-open]) .ai-cp-note { position: absolute; }
+
+/* ---------- The field ---------- */
+.ai-cp textarea {
+  position: relative; z-index: 1; display: block; width: 100%; field-sizing: content;
+  min-block-size: var(--ctl); max-block-size: calc(6lh + 12px); padding: calc((var(--ctl) - 22px) / 2) 8px;
+  border: 0; background: none; color: inherit; font: inherit; line-height: 22px; resize: none; outline: none;
+}
+/* field-sizing counts the placeholder: a long translation would make the empty field two lines high */
+.ai-cp textarea:placeholder-shown { field-sizing: fixed; block-size: var(--ctl); }
+/* kept for screen readers; the eye gets .ai-cp-line, which can roll */
+.ai-cp textarea::placeholder { opacity: 0; }
+.ai-cp[data-open] .ai-cp-field { padding-block-end: 8px; }
+.ai-cp-box[data-locked] textarea { position: absolute; visibility: hidden; } /* the draft waits in it, unseen */
+.ai-cp-line { position: absolute; inset-block-start: 0; inset-inline: 8px 4px; height: var(--ctl); display: flex; align-items: center; overflow: hidden; pointer-events: none; }
+.ai-cp-line span { max-width: 100%; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.ai-cp-lock { display: flex; align-items: center; gap: 8px; padding-inline: 2px; color: var(--ink); font-size: 0.875rem; line-height: 1.35; }
+.ai-cp-lock .icon { color: var(--warn-ink); }
+.ai-cp-sent {
+  position: absolute; z-index: 2; inset-block-start: 22px; inset-inline-start: 22px; max-width: 80%;
+  overflow: hidden; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+}
+
+/* ---------- One line of explanation ---------- */
+.ai-cp-note p { display: flex; gap: 7px; padding: 2px 8px 8px; color: var(--muted); font-size: 0.8125rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ai-cp-note .icon { margin-block-start: 1px; }
+.ai-cp-note .is-refusal { color: var(--ink); }
+.ai-cp-note .is-refusal .icon { color: var(--danger-ink); }
+
+/* ---------- Controls ---------- */
+.ai-cp-round {
+  display: grid; place-items: center; width: var(--ctl); height: var(--ctl); padding: 0; border: 0; border-radius: 50%;
+  background: var(--action); color: var(--on-action);
+}
+.ai-cp-go button[aria-disabled='true'] { cursor: default; }
+.ai-cp-go span { display: grid; place-items: center; }
+.ai-cp-go .icon { rotate: -90deg; } /* up, whatever the direction of the text */
+.ai-cp-pick {
+  display: flex; align-items: center; gap: 6px; height: var(--ctl); padding-inline: 10px; border: 0; border-radius: 99px;
+  background: none; color: var(--ink); font-size: 0.875rem; font-weight: 500;
+}
+.ai-cp-pick svg { color: var(--muted); }
+.ai-cp-pick:is(:hover, [aria-expanded='true']) { background: var(--soft); }
+.ai-cp-grid button:focus-visible { outline-offset: 0; }
+
+/* ---------- Mode list: the app's popover (date-picker.css), opening upward ----------
+   `self-`: without it the sides follow the direction of the window, not of the assistant. */
+.ai-cp-list {
+  width: max-content; max-width: min(340px, 100% - 8px); padding: 6px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 14px 30px -12px color-mix(in srgb, #000 40%, transparent);
+  opacity: 1; scale: 1; translate: 0 0; transform-origin: 0 100%;
+  transition: opacity 0.2s var(--ease), scale 0.2s var(--ease), translate 0.2s var(--ease), filter 0.2s var(--ease), display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+}
+.ai-cp-list:dir(rtl) { transform-origin: 100% 100%; }
+.ai-cp-list:not(:popover-open) { opacity: 0; scale: 0.96; translate: 0 8px; filter: blur(6px); }
+@starting-style { .ai-cp-list:popover-open { opacity: 0; scale: 0.96; translate: 0 8px; filter: blur(6px); } }
+@supports (position-area: block-start) {
+  .ai-cp-list { inset: auto; margin: 0; margin-block-end: 8px; position-area: self-block-start span-self-inline-end; position-try-fallbacks: flip-inline, flip-block; }
+}
+.ai-cp-list button {
+  display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; width: 100%; padding: 9px 12px; border: 0; border-radius: 14px;
+  background: none; color: inherit; text-align: start; animation: ai-cp-opt 0.3s var(--ease) both;
+}
+.ai-cp-list button + button { animation-delay: 0.03s; }
+@keyframes ai-cp-opt { from { opacity: 0; translate: 0 6px; } }
+.ai-cp-list button:is(:hover, :focus-visible) { background: var(--soft); }
+.ai-cp-list button:focus-visible { outline-offset: -2px; }
+.ai-cp-list .icon { align-self: center; }
+.ai-cp-list strong { grid-column: 1; font-size: 0.875rem; font-weight: 600; }
+.ai-cp-list small { grid-column: 1 / -1; color: var(--muted); font-size: 0.8125rem; line-height: 1.4; }
+
+/* ---------- Attached files ---------- */
+.ai-cp-files { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; padding: 4px 4px 6px; }
+.ai-cp-files li {
+  display: flex; align-items: center; gap: 8px; min-width: 0; height: 44px; padding: 5px;
+  border: 0; border-radius: 16px; background: var(--soft); cursor: default;
+}
+.ai-cp-thumb { display: grid; place-items: center; flex: none; width: 34px; height: 34px; overflow: hidden; border-radius: 11px; background: var(--surface); color: var(--muted); }
+.ai-cp-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ai-cp-file { flex: 1; min-width: 0; display: grid; font-size: 0.8125rem; font-weight: 500; line-height: 1.3; }
+.ai-cp-file > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-cp-file small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
+.ai-cp li .icon-btn { width: 26px; height: 26px; }
+@media (pointer: coarse) { .ai-cp li .icon-btn { width: 32px; height: 32px; } }
+.ai-cp-drop {
+  position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--surface); font-size: 0.875rem; font-weight: 500; pointer-events: none;
+}
+.ai-cp .ai-cp-box[data-drop] { border: 1px dashed var(--action); outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-cp button, .ai-cp-pill, .ai-cp-list, .ai-cp-list button { transition: none; animation: none; }
+}

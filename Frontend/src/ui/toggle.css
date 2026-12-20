@@ -1,0 +1,7 @@
+/* Outils et bascule d'affichage partagés (historiquement en fin de chart.css, après kit.css et v4.css). */
+.tools { display: flex; gap: 6px; }
+.tools .icon-btn, .toggle { height: 30px; border: 1px solid var(--line); border-radius: var(--radius); }
+.tools .icon-btn { width: 30px; }
+.toggle { display: flex; padding: 2px; gap: 2px; }
+.toggle button { display: grid; place-items: center; width: 26px; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
+.toggle button[aria-pressed='true'] { background: var(--canvas); color: var(--ink); }

@@ -1,0 +1,3 @@
+/* One canvas pixel per 3 px square; CSS scales it up. */
+.px-halo { display: block; image-rendering: pixelated; }
+.px-halo { --px-second: var(--side-line); position: absolute; inset-block-start: calc(-1 * var(--px-margin)); inset-inline-start: calc(-1 * var(--px-margin)); color: color-mix(in srgb, var(--series) 60%, var(--side)); pointer-events: none; }

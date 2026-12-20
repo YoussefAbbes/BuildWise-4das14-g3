@@ -1,0 +1,76 @@
+/* Champ date : même gabarit que les autres champs, le calendrier s'ouvre dessous. */
+.date-field { display: block; min-width: 0; }
+.date-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-width: 132px; height: 42px; padding: 0 12px;
+  border: 1px solid var(--field-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.date-btn .icon { flex: none; color: var(--muted); }
+.date-btn:hover { border-color: var(--action); }
+.date-btn:focus-visible { outline-offset: 0; border-color: var(--action); }
+.date-btn[aria-invalid='true'] { border-color: var(--danger); }
+.date-none { color: var(--muted); }
+td > .date-field + .field-err { display: block; margin-top: 4px; }
+
+/* Calendrier (proportions du composant d'origine : carte de 310 px, cases de 36 px) */
+.cal {
+  width: 310px; max-width: calc(100vw - 16px); padding: 18px; border: 1px solid var(--line); border-radius: var(--r-card, 8px);
+  background: var(--surface); color: var(--ink); box-shadow: 0 18px 48px -12px color-mix(in srgb, var(--ink) 35%, transparent); font-size: 0.9375rem;
+  opacity: 1; scale: 1; transition: opacity 0.16s var(--ease, ease), scale 0.16s var(--ease, ease), display 0.16s allow-discrete, overlay 0.16s allow-discrete;
+}
+.cal:not(:popover-open) { opacity: 0; scale: 0.96; }
+@starting-style { .cal:popover-open { opacity: 0; scale: 0.96; } }
+.cal::backdrop { background: transparent; }
+/* accroché au champ quand le navigateur sait le faire ; sinon le popover reste centré (réglage du navigateur) */
+@supports (position-area: block-end) {
+  .cal { inset: auto; margin: 6px 0; position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
+}
+.cal button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cal button:disabled { opacity: 0.32; cursor: default; }
+.cal button:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.cal-title { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px; margin-left: -6px; border-radius: var(--r-ctl); color: var(--action-ink, var(--action)); font-size: 1.0625rem; font-weight: 600; }
+.cal-title svg { width: 11px; height: 11px; transition: rotate 0.2s var(--ease, ease); }
+.cal-title[aria-expanded='true'] svg { rotate: 180deg; }
+.cal-nav { display: inline-flex; gap: 4px; }
+.cal-nav button, .cal-year button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--action-ink, var(--action)); }
+.cal :is(.cal-title, .cal-nav button, .cal-year button, .cal-foot button):not(:disabled):hover { background: var(--soft); }
+
+.cal-week, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
+.cal-week { margin-bottom: 6px; color: var(--muted); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.cal-body { position: relative; height: 236px; }
+.cal-days { row-gap: 4px; justify-items: stretch; --band: color-mix(in srgb, var(--action) 14%, var(--surface)); }
+/* le bouton occupe toute sa case (la bande d'une période est continue) ; le rond du jour est dessiné derrière le chiffre */
+.cal-days button { position: relative; z-index: 0; height: 36px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.cal-days button::before { content: ''; position: absolute; inset: 0; z-index: -1; width: 36px; height: 36px; margin: auto; border-radius: 50%; transition: background 0.12s, scale 0.12s; }
+.cal-days button:not(.off, .on, .end):hover::before { background: var(--soft); }
+.cal-days button[aria-current='date']:not(.on, .end)::before { box-shadow: inset 0 0 0 1.5px var(--spark, var(--action)); }
+.cal-days button:is(.on, .end) { color: var(--on-action); font-weight: 600; }
+.cal-days button:is(.on, .end)::before { background: var(--action); }
+.cal-days button.on::before { scale: 1.05; box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--action) 60%, transparent); }
+.cal-days button.off { opacity: 0.32; cursor: default; }
+.cal-days button:focus-visible { outline: none; }
+.cal-days button:focus-visible::before { outline: 2px solid var(--action); outline-offset: 2px; }
+/* période : bande entre les deux bouts, qui part du milieu de chacun */
+.cal-days button.in { background: var(--band); }
+.cal-days button.rs { background: linear-gradient(to right, transparent 50%, var(--band) 50%); }
+.cal-days button.re { background: linear-gradient(to right, var(--band) 50%, transparent 50%); }
+/* jour déjà pris : un point sous le chiffre */
+.cal-days button.busy::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--spark, var(--danger)); }
+.cal-month-grid button.on { background: var(--action); color: var(--on-action); font-weight: 600; }
+.cal-note { display: grid; align-content: start; gap: 2px; min-height: 3.9em; margin: 8px 0 0; color: var(--ink); font-size: 0.75rem; font-weight: 500; line-height: 1.3; }
+.cal-note:not(:has(small)) { min-height: 1.3em; }
+.cal-note small { color: var(--muted); font-size: inherit; font-weight: 400; }
+.cal-note span:empty { display: none; }
+
+.cal-months { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; background: var(--surface); }
+.cal-year { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.cal-year strong { font-size: 1rem; }
+.cal-month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex: 1; }
+.cal-month-grid button { border-radius: var(--r-ctl); font-size: 0.8125rem; font-weight: 600; }
+.cal-month-grid button:not(:disabled, .on):hover { background: var(--soft); }
+
+.cal-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.cal-foot button { padding: 6px 10px; margin-left: -10px; border-radius: var(--r-ctl); color: var(--action-ink, var(--action)); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .cal, .cal-title svg, .cal-days button::before { transition: none; } }

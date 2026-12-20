@@ -1,0 +1,73 @@
+/* Reviews: one card at a time on a native scroll-snap track (swipe, wheel or keys move it), markers under it.
+   A quiet white sheet: the card is the ground's own white, held by a hairline whose corners are cut in steps
+   like the picture's pixels; the quote mark, the markers and the pause sign are drawn in squares. One accent.
+   Colours come from the panel's tokens (LoginPanel.css). */
+.bw-reviews { min-width: 0; }
+.bw-track {
+  display: flex; gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+.bw-track::-webkit-scrollbar { display: none; }
+.bw-track:focus-visible { outline: 2px solid var(--ink); outline-offset: 0.25rem; }
+@media (prefers-reduced-motion: no-preference) { .bw-track { scroll-behavior: smooth; } }
+
+/* The card. Its outline is its own background showing 1 px around a white inner shape; both are cut to the same
+   stepped corners (two steps of --step), so the line follows the steps. */
+.bw-card {
+  --step: 4px;
+  --a: var(--step);
+  --b: calc(2 * var(--step));
+  --corners: polygon(
+    0 var(--b), var(--a) var(--b), var(--a) var(--a), var(--b) var(--a), var(--b) 0,
+    calc(100% - var(--b)) 0, calc(100% - var(--b)) var(--a), calc(100% - var(--a)) var(--a), calc(100% - var(--a)) var(--b), 100% var(--b),
+    100% calc(100% - var(--b)), calc(100% - var(--a)) calc(100% - var(--b)), calc(100% - var(--a)) calc(100% - var(--a)), calc(100% - var(--b)) calc(100% - var(--a)), calc(100% - var(--b)) 100%,
+    var(--b) 100%, var(--b) calc(100% - var(--a)), var(--a) calc(100% - var(--a)), var(--a) calc(100% - var(--b)), 0 calc(100% - var(--b)));
+  position: relative;
+  flex: 0 0 100%; min-width: 0; scroll-snap-align: center;
+  display: flex; flex-direction: column; gap: 0.875rem;
+  padding: clamp(1.125rem, 4cqi, 1.5rem);
+  background: var(--edge);
+  clip-path: var(--corners);
+}
+.bw-card::before { content: ""; position: absolute; inset: 1px; background: var(--card); clip-path: var(--corners); }
+.bw-card > * { position: relative; }
+
+.bw-quote { color: var(--red); }
+.bw-card blockquote { margin: 0; font-size: clamp(0.9375rem, 2.6cqi, 1rem); line-height: 1.6; text-wrap: pretty; }
+.bw-card footer { display: flex; align-items: center; gap: 0.75rem; }
+.bw-avatar {
+  flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; display: grid; place-items: center;
+  background: var(--red); color: var(--ground); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em;
+}
+.bw-card footer b { display: block; font-size: 0.875rem; font-weight: 600; line-height: 1.35; }
+.bw-card footer span:not(.bw-avatar) { display: block; font-size: 0.8125rem; color: var(--soft); }
+
+.bw-controls { position: relative; display: flex; justify-content: center; align-items: center; min-height: 2.25rem; margin-top: 0.75rem; }
+.bw-count { position: absolute; left: 0; font: 400 1.0625rem/1 var(--label); letter-spacing: 0.04em; color: var(--soft); }
+.bw-markers { display: flex; }
+.bw-controls button {
+  appearance: none; border: 0; background: none; padding: 0; cursor: pointer; color: inherit;
+  display: grid; place-items: center; touch-action: manipulation;
+}
+.bw-markers button { width: 1.5rem; height: 1.5rem; }      /* the target; the visible squares are the ::before */
+/* One 4 px square; the active marker is a row of five, 2 px apart, in the accent. */
+.bw-markers button::before {
+  content: ""; width: 4px; height: 4px;
+  background: repeating-linear-gradient(90deg, var(--marker) 0 4px, transparent 4px 6px);
+  transition: width 0.3s steps(4);
+}
+.bw-markers button[aria-current="true"]::before {
+  width: 28px;
+  background-image: repeating-linear-gradient(90deg, var(--red) 0 4px, transparent 4px 6px);   /* longer, not only coloured */
+}
+.bw-markers button[aria-current="true"] { width: 2.5rem; }
+@media (prefers-reduced-motion: reduce) { .bw-markers button::before { transition: none; } }
+.bw-pause { position: absolute; right: 0; width: 2.25rem; height: 2.25rem; color: var(--soft); }
+.bw-pause:hover { color: var(--ink); }
+.bw-controls button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.bw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

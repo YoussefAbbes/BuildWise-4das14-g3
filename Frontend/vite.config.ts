@@ -1,10 +1,10 @@
-import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 
-// Panneau de connexion v3 : vit dans DesignWarehouse (dépôt voisin), importé tel quel par l'alias « @panel/ ».
-const panelDir = fileURLToPath(new URL('../../../../DesignWarehouse/concepts/buildwise/login-panel/src', import.meta.url))
+// Panneau de connexion, importé par l'alias « @panel/ ».
+const panelDir = fileURLToPath(new URL('./src/login-panel', import.meta.url))
 
 // Phosphor embarque 6 graisses par icône ; BuildWise n'utilise jamais thin ni light (ni en A, ni en B, ni en C).
 function stripUnusedPhosphorWeights(): Plugin {
@@ -28,10 +28,9 @@ export default defineConfig(({ mode }) => {
   const proxy = base.startsWith('/') ? { [base]: { target: env.BW_GATEWAY || 'http://localhost:8080', changeOrigin: true, rewrite: (p: string) => p.slice(base.length) } } : undefined
   return {
     plugins: [stripUnusedPhosphorWeights(), react(), tailwindcss()],
-    // alias shadcn « @/ » (composants copiés depuis 21st.dev / shadcn) ; un seul React même pour les fichiers du panneau
+    // alias shadcn « @/ » (composants copiés depuis 21st.dev / shadcn)
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)), '@panel': panelDir },
-      dedupe: ['react', 'react-dom'],
     },
     build: {
       rolldownOptions: {
@@ -40,9 +39,9 @@ export default defineConfig(({ mode }) => {
             includeDependenciesRecursively: false,
             groups: [
               { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
-              { name: 'login', test: /login-panel[\\/]src[\\/](?!pixel-logo[\\/]maths\.ts)|src[\\/]screens[\\/]Login(View)?\.(tsx|css)$/, priority: 20 },
+              { name: 'login', test: /login-panel[\\/](?!pixel-logo[\\/](?:maths|logo-data)\.ts)|src[\\/]screens[\\/]Login(View)?\.(tsx|css)$/, priority: 20 },
               { name: 'app-ui', test: /src[\\/](ui[\\/](kit\.tsx|dither\.(tsx|css)|Flip\.tsx|Dissolve\.tsx|dissolve-math\.ts)|screens[\\/](Icons|common|routes)\.tsx?|mock[\\/]flow\.ts|components[\\/]ui[\\/](px-select\.tsx|px-select-utils[\\/](?!motion\.ts).+\.tsx?))$|@phosphor-icons[\\/]react[\\/]dist[\\/](?:csr|defs)[\\/](?!(?:Check|Warning|X|Envelope|Eye|EyeSlash|Lock|Palette)\.es\.js)/, priority: 15 },
-              { name: 'core', test: /src[\\/](mock[\\/](data|default-palette|store|dates)\.tsx?|api[\\/]http\.ts|screens[\\/]icon-context\.ts|ui[\\/](Avatar|ConfirmDialog|Toasts|Brand)\.tsx|lib[\\/]utils\.ts|config\.ts|components[\\/]ui[\\/]px-select-utils[\\/]motion\.ts)$|preload-helper|login-panel[\\/]src[\\/]pixel-logo[\\/]maths\.ts|@phosphor-icons[\\/]react[\\/]dist[\\/](?:lib[\\/](?:IconBase|context)\.es\.js|(?:csr|defs)[\\/](?:Check|Warning|X|Palette)\.es\.js)/, priority: 10 },
+              { name: 'core', test: /src[\\/](mock[\\/](data|default-palette|store|dates)\.tsx?|api[\\/]http\.ts|screens[\\/]icon-context\.ts|ui[\\/](Avatar|ConfirmDialog|Toasts|Brand)\.tsx|lib[\\/]utils\.ts|config\.ts|components[\\/]ui[\\/]px-select-utils[\\/]motion\.ts)$|preload-helper|login-panel[\\/]pixel-logo[\\/]maths\.ts|@phosphor-icons[\\/]react[\\/]dist[\\/](?:lib[\\/](?:IconBase|context)\.es\.js|(?:csr|defs)[\\/](?:Check|Warning|X|Palette)\.es\.js)/, priority: 10 },
             ],
           },
         },
@@ -50,7 +49,6 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5174, strictPort: true, proxy, // maquette : 5174, à côté de Frontend (5173)
-      fs: { allow: [searchForWorkspaceRoot(process.cwd()), panelDir] },
     },
   }
 })

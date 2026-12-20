@@ -31,7 +31,7 @@ Changer de plateforme (Gateway d'un collègue par le tunnel, pile de test, produ
 
 ```
 # .env.development.local, exemples
-BW_GATEWAY=http://10.66.0.2:8080      # la Gateway de l'équipe, par le tunnel
+BW_GATEWAY=http://10.66.0.10:18080    # la Gateway de l'équipe, par le tunnel
 BW_GATEWAY=http://localhost:18080     # la pile de test privée (infra/test-stack)
 ```
 
@@ -52,4 +52,6 @@ La session reste dans `sessionStorage` : recharger la page ne déconnecte pas, f
 - `src/api/actions.ts` : créer, modifier, supprimer, une description par type d'élément.
 - `src/mock/store.tsx` : session, réglages, messages, confirmation.
 - `src/mock/flow.ts` : écrans et droits par rôle, les mêmes que ceux que vérifient les services.
+- `src/assistant/` : l'assistant (bouton dans la barre, panneau, conversation). Une couche à part : `shell/Shell.tsx` la monte à côté de la page et la charge à la demande, `service.ts` est son seul lien avec le service, par la Gateway (`/assistant/**`). Il n'existe que pour une session réelle. Sans le service derrière la Gateway, le panneau s'ouvre et chaque question affiche une erreur.
+- `src/login-panel/` : le panneau de l'écran de connexion (alias `@panel/`).
 - `src/screens/` : les écrans. `src/ui/` : composants partagés et graphiques.

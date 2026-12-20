@@ -1,5 +1,6 @@
 // Structure commune : barre latérale (A = BMS claire, B = BuildIQ sombre), zone principale, routage avec droits par rôle.
-import { lazy, Suspense, useEffect, useId, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
+import type { View } from '../assistant/contract'
 import { Brand, Icon, type IconName } from '../screens/Icons'
 import { useMock } from '../mock/store'
 import { can, match, nav, screenById, type ScreenId } from '../mock/flow'
@@ -15,11 +16,23 @@ const ErrorPage = lazy(() => import('../ui/ErrorPage').then((m) => ({ default: m
 const SideA = lazy(() => import('./LegacySides').then((m) => ({ default: m.SideA })))
 const SideB = lazy(() => import('./LegacySides').then((m) => ({ default: m.SideB })))
 
+const Assistant = lazy(() => import('../assistant/Assistant').then((m) => ({ default: m.Assistant })))
+
+// Sous cette largeur, l'assistant ouvert à côté de la page et la barre dépliée laisseraient moins d'environ 880 px à la page.
+const TIGHT = '(max-width: 1631px)'
+const onTight = (changed: () => void) => { const m = matchMedia(TIGHT); m.addEventListener('change', changed); return () => m.removeEventListener('change', changed) }
+
 export default function Shell() {
-  const { user, path, settings, set, down, reload } = useMock()
+  const { user, path, settings, set, down, reload, live } = useMock()
   const found = match(path)
   const [navOpen, setNavOpen] = useState(() => matchMedia('(min-width: 861px)').matches)
-  const [rail, setRail] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  // Assistant ouvert dans une fenêtre étroite : la barre se replie d'elle-même, et revient à sa fermeture. Un clic sur son bouton l'emporte.
+  const [aside, setAside] = useState(false), [choice, setChoice] = useState<boolean | null>(null)
+  const tight = useSyncExternalStore(onTight, () => matchMedia(TIGHT).matches)
+  const rail = choice ?? (pinned || (aside && tight))
+  const onAssistant = useCallback((view: View) => { setAside(view !== 'closed'); if (view === 'closed') setChoice(null) }, [])
+  const [row, setRow] = useState<Element | null>(null), [icon, setIcon] = useState<Element | null>(null) // les deux places de son bouton
   const navId = useId()
   // Sur petit écran, le menu se referme après un choix
   useEffect(() => { if (!matchMedia('(min-width: 861px)').matches) setNavOpen(false) }, [path])
@@ -41,24 +54,26 @@ export default function Shell() {
   const activeId: ScreenId | undefined = current === 'project' || current === 'projectNew' ? 'projects' : current === 'task' ? 'tasks' : current === 'worker' ? 'workers' : current
 
   return (
+    <>
     <div className="shell" data-nav={navOpen ? 'open' : 'closed'} data-rail={rail || undefined} data-loading={settings.data === 'loading' || undefined}>
       <aside className="side">
         <div className="side-top">
           {settings.version === 'C'
             ? <a href="#/" className="side-brand side-org" aria-label="BuildWise, tableau de bord" onPointerEnter={() => preloadRoute('dashboard')} onFocus={() => preloadRoute('dashboard')}><Logo /><span className="nav-text">{user.companyId ? companyName(user.companyId) : 'BuildWise'}</span></a>
             : <a href="#/" className="side-brand" aria-label="BuildWise, tableau de bord"><Brand /></a>}
+          <span ref={setIcon} style={{ display: 'contents' }} />
           <button type="button" className="icon-btn side-menu-btn" aria-label="Menu de navigation" aria-expanded={navOpen} aria-controls={navId} onClick={() => setNavOpen((o) => !o)}>
             <Icon name="panel" />
           </button>
           {settings.version !== 'A' && ( // B et v3 : la barre se replie en icônes seules
-            <button type="button" className="icon-btn side-rail-btn" aria-label={rail ? 'Déplier la barre latérale' : 'Replier la barre latérale'} aria-pressed={rail} onClick={() => setRail((r) => !r)}>
+            <button type="button" className="icon-btn side-rail-btn" aria-label={rail ? 'Déplier la barre latérale' : 'Replier la barre latérale'} aria-pressed={rail} onClick={() => { setPinned(!rail); setChoice(aside ? !rail : null) }}>
               <Icon name="collapse" size={14} weight="bold" />
             </button>
           )}
         </div>
         <div className="side-body" id={navId} hidden={!navOpen}>
           {settings.version === 'C'
-            ? <SideC activeId={activeId} />
+            ? <SideC activeId={activeId} assistant={live ? <li ref={setRow} /> : null} />
             : (
               <Suspense fallback={null}>
                 {settings.version === 'A'
@@ -83,6 +98,9 @@ export default function Shell() {
         <Suspense fallback={null}>{body}</Suspense>
       </main>
     </div>
+    {/* à côté de la page et non dedans : en plein écran, elle est rendue inerte. Il parle aux services avec la session : pas pour un compte de démonstration. */}
+    {live && <Suspense fallback={null}><Assistant name={user.fullName.split(' ')[0]} slots={{ row, icon }} onView={onAssistant} /></Suspense>}
+    </>
   )
 }
 
@@ -127,7 +145,7 @@ const mainAction: Partial<Record<Role, [string, string, IconName, ScreenId]>> = 
   PURCHASING_MANAGER: ['Passer commande', '/materiaux/commandes', 'truck', 'orders'],
   ADMIN: ['Ajouter un utilisateur', '/admin/utilisateurs', 'assign', 'users'],
 }
-function SideC({ activeId }: { activeId?: ScreenId }) {
+function SideC({ activeId, assistant }: { activeId?: ScreenId; assistant: ReactNode }) {
   const { user, signOut } = useMock()
   const notif = useNotificationPanel()
   const unread = notifications.filter((n) => !n.read).length
@@ -146,6 +164,7 @@ function SideC({ activeId }: { activeId?: ScreenId }) {
       </div>
       {main && <a className="side-cta" href={`#${main[1]}`} title={main[0]} onClick={() => window.scrollTo(0, 0)} onPointerEnter={() => preloadRoute(main[3])} onFocus={() => preloadRoute(main[3])}>{cta}<Flip to="orange">{cta}</Flip></a>}
       <ul className="side-util">
+        {assistant}
         {util('search', '#/recherche', 'search', 'Recherche')}
         <li><button type="button" onClick={notif.show} title="Notifications"><Icon name="bell" size={21} weight="duotone" /><span className="nav-text">Notifications</span>{unread > 0 && <span className="badge">{unread}</span>}</button></li>
         {util('help', '#/aide', 'help', 'Aide')}

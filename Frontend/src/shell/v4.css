@@ -52,6 +52,7 @@
 :root[data-version='C'][data-palette='marine-orange'][data-theme='light'] .side-body .side-cta .icon { color: var(--spark); }
 :root[data-version='C'] .side-body .side-cta .flip .icon { color: var(--on-spark) !important; }
 :root[data-version='C'] .side-util { padding-top: 6px; margin-top: 4px; gap: 0; }
+.side-util li:empty { min-height: 35px; } /* la place du bouton de l'assistant, le temps que son code arrive */
 :root[data-version='C'] .side-body a[aria-current='page'] { animation: side-on 0.28s var(--ease); }
 @keyframes side-on {
   from { background: linear-gradient(var(--spark), var(--spark)) 0 0 / 70% 100% no-repeat transparent; }

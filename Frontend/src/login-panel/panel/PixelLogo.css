@@ -1,0 +1,17 @@
+/* The stage covers the panel, behind its content; the effect puts its canvases in it. It must not make a
+   stacking context of its own: the lens inside it has to come out above the panel's content. */
+.bw-stage { position: absolute; inset: 0; pointer-events: none; }
+
+/* The part of the panel the picture fills: the rows above the lower half. Its bottom edge is where the picture
+   has fully dissolved into the white; the margin leaves a little white above whatever comes next. */
+.bw-sky { grid-row: 1 / 4; grid-column: 1; margin-bottom: 0.875rem; pointer-events: none; }
+
+/* Where the name rests. This box is the effect's anchor and where the lens works. */
+.bw-logo {
+  grid-row: 1;
+  grid-column: 1;
+  aspect-ratio: 5042.3 / 800;
+  border-radius: 0.375rem;
+  touch-action: pan-y;
+}
+.bw-logo:focus-visible { outline: 2px solid var(--ink); outline-offset: 0.5rem; }

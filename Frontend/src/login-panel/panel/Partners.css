@@ -1,0 +1,17 @@
+/* The partners: a small label in the pixel face over a fixed row of logos (six across; three across when the panel
+   is narrow). Every logo fits one box and is shown in grey, whatever its own colours (so it needs a transparent
+   ground: _checks/logos.py). A partner without a logo is its name in the same grey. Colours come from the panel's
+   tokens (LoginPanel.css). */
+.bw-partners { padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+.bw-partners p { margin: 0 0 0.875rem; font: 400 1.0625rem/1.2 var(--label); letter-spacing: 0.04em; color: var(--soft); }
+.bw-partners ul {
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, auto);
+  justify-content: space-between; justify-items: center; align-items: center; gap: 1rem 0.75rem;
+  font-size: 1rem; font-weight: 600; color: var(--quiet);
+}
+/* Grey with its own lights and darks kept (a flat shape would close up a mark like SBF's), all pulled toward one middle grey. */
+.bw-partners img { display: block; height: 2.5rem; width: auto; max-width: 5.5rem; object-fit: contain; filter: grayscale(1) contrast(0.5) brightness(0.8) opacity(0.9); }
+@container (width < 30rem) {
+  .bw-partners ul { grid-template-columns: repeat(3, auto); }
+  .bw-partners img { max-width: 6rem; }
+}

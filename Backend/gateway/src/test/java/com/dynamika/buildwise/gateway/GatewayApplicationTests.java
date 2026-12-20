@@ -28,7 +28,7 @@ import org.springframework.test.context.DynamicPropertySource;
 class GatewayApplicationTests {
 
     static final List<String> SERVICES = List.of("identity", "budget", "materials", "planning", "workforce",
-            "evaluation", "search");   // notification : volontairement aucune instance
+            "evaluation", "search", "assistant");   // notification : volontairement aucune instance
     static final Map<String, Integer> PORTS = new LinkedHashMap<>();
     static final AtomicInteger BOOMS = new AtomicInteger();
     static final int DEAD_PORT;
@@ -68,6 +68,7 @@ class GatewayApplicationTests {
     @DynamicPropertySource
     static void instances(DynamicPropertyRegistry registry) {
         registry.add("eureka.client.enabled", () -> "false");
+        registry.add("buildwise.assistant.url", () -> "http://127.0.0.1:" + PORTS.get("assistant"));   // adresse fixe, hors Eureka
         String prefix = "spring.cloud.discovery.client.simple.instances.";
         PORTS.forEach((name, port) -> registry.add(prefix + name + "[0].uri", () -> "http://127.0.0.1:" + port));
         // evaluation a deux instances : la vraie, et une morte
@@ -125,6 +126,7 @@ class GatewayApplicationTests {
         assertRoutedTo("workforce", "/workers/a0000000-0000-0000-0000-000000000001");
         assertRoutedTo("workforce", "/assignments");
         assertRoutedTo("workforce", "/timesheets");
+        assertRoutedTo("assistant", "/assistant/conversations");
         assertRoutedTo("search", "/search");
         assertRoutedTo("search", "/search/projects/" + D1);
         // la méthode, le chemin et la chaîne de requête passent tels quels

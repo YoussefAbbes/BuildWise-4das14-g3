@@ -11,6 +11,6 @@ public record ReviewRequest(
         @Schema(example = "a0000000-0000-0000-0000-000000000001") @NotNull UUID workerId,
         @Schema(example = "e0000000-0000-0000-0000-000000000001") @NotNull UUID taskId,
         @Schema(example = "d0000000-0000-0000-0000-000000000001") @NotNull UUID projectId,
-        @Schema(example = "4") @Min(1) @Max(5) int score,
+        @Schema(example = "4") @Min(1) @Max(5) Integer score,
         @Schema(example = "Travail propre et dans les délais") String comment,
         @Schema(example = "f0000000-0000-0000-0000-000000000001") @NotNull UUID authorId) {}

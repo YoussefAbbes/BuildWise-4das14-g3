@@ -2,7 +2,9 @@ package com.dynamika.buildwise.search.service;
 
 import com.dynamika.buildwise.search.enums.SearchType;
 import com.dynamika.buildwise.search.exception.NotFoundException;
+import com.dynamika.buildwise.search.config.CompanyFilterConfig;
 import com.meilisearch.sdk.Client;
+import com.meilisearch.sdk.SearchRequest;
 import com.meilisearch.sdk.exceptions.MeilisearchApiException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,7 +30,9 @@ public class SearchService implements ISearchService {
     public Map<String, List<Map<String, Object>>> search(String q, SearchType type) {
         Map<String, List<Map<String, Object>>> result = new LinkedHashMap<>();
         for (SearchType t : type == null ? SearchType.values() : new SearchType[] {type}) {
-            result.put(t.index(), List.copyOf(client.index(t.index()).search(q).getHits()));
+            SearchRequest request = new SearchRequest(q);
+            CompanyFilterConfig.filterFor(t).ifPresent(filter -> request.setFilter(new String[] {filter}));
+            result.put(t.index(), List.copyOf(client.index(t.index()).search(request).getHits()));
         }
         return result;
     }
@@ -58,6 +62,19 @@ public class SearchService implements ISearchService {
             }
             throw e;
         }
+    }
+
+    public Object find(SearchType type, UUID id, String companyId) {
+        String companyFilter = CompanyFilterConfig.filterFor(type, companyId)
+                .orElseThrow(() -> new IllegalArgumentException("L'index n'est pas cloisonné par entreprise."));
+        SearchRequest request = new SearchRequest("")
+                .setFilter(new String[] {"id = \"" + id + "\"", companyFilter})
+                .setLimit(1);
+        var hits = client.index(type.index()).search(request).getHits();
+        if (hits.isEmpty()) {
+            throw new NotFoundException("document introuvable dans " + type.index() + " : " + id);
+        }
+        return json.readValue(json.writeValueAsString(hits.get(0)), type.docClass());
     }
 
     // Meilisearch accepte de supprimer un id absent : pas de 404 ici.

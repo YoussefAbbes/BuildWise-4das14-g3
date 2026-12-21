@@ -15,11 +15,11 @@ public class SeedData {
     // Meilisearch doit tourner avant le service, sinon le démarrage échoue ici.
     private static final String PROJECTS = """
             [
-              {"id": "d0000000-0000-0000-0000-000000000001", "name": "Résidence Les Jasmins", "status": "IN_PROGRESS"},
-              {"id": "d0000000-0000-0000-0000-000000000002", "name": "Pont de Radès, réfection", "status": "IN_PROGRESS"},
-              {"id": "d0000000-0000-0000-0000-000000000003", "name": "École primaire El Menzah", "status": "PLANNED"},
-              {"id": "d0000000-0000-0000-0000-000000000004", "name": "Entrepôt logistique Sfax Sud", "status": "DONE"},
-              {"id": "d0000000-0000-0000-0000-000000000005", "name": "Clinique Les Oliviers", "status": "PLANNED"}
+              {"id": "d0000000-0000-0000-0000-000000000001", "companyId": "c0000000-0000-0000-0000-000000000001", "name": "Résidence Les Jasmins", "status": "IN_PROGRESS"},
+              {"id": "d0000000-0000-0000-0000-000000000002", "companyId": "c0000000-0000-0000-0000-000000000001", "name": "Pont de Radès, réfection", "status": "IN_PROGRESS"},
+              {"id": "d0000000-0000-0000-0000-000000000003", "companyId": "c0000000-0000-0000-0000-000000000001", "name": "École primaire El Menzah", "status": "PLANNED"},
+              {"id": "d0000000-0000-0000-0000-000000000004", "companyId": "c0000000-0000-0000-0000-000000000001", "name": "Entrepôt logistique Sfax Sud", "status": "DONE"},
+              {"id": "d0000000-0000-0000-0000-000000000005", "companyId": "c0000000-0000-0000-0000-000000000001", "name": "Clinique Les Oliviers", "status": "PLANNED"}
             ]
             """;
 
@@ -30,6 +30,10 @@ public class SeedData {
         return args -> {
             for (SearchType t : SearchType.values()) {
                 client.createIndex(t.index(), "id");
+            }
+            for (SearchType t : new SearchType[] {SearchType.PROJECTS, SearchType.WORKERS}) {
+                client.waitForTask(client.index(t.index())
+                        .updateFilterableAttributesSettings(new String[] {"companyId", "id"}).getTaskUid());
             }
             client.waitForTask(client.index(SearchType.PROJECTS.index()).addDocuments(PROJECTS, "id").getTaskUid());
         };

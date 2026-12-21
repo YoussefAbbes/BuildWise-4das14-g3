@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
@@ -34,7 +35,7 @@ public class SecurityConfig {
 
     @Bean
     @ConditionalOnProperty(name = SWITCH, havingValue = "true")
-    SecurityFilterChain tokenRequired(HttpSecurity http) throws Exception {
+    SecurityFilterChain tokenRequired(HttpSecurity http, AccessDeniedHandler forbiddenHandler) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -42,6 +43,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .anyRequest().authenticated())
+                .exceptionHandling(e -> e.accessDeniedHandler(forbiddenHandler))
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();
     }

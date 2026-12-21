@@ -32,16 +32,16 @@ public class SearchEventListener {
 
     @RabbitListener(queues = EventsConfig.PROJECT_UPSERTED_QUEUE)
     public void onProjectUpserted(ProjectUpserted e) {
-        if (e.projectId() == null) {
+        if (e.projectId() == null || e.companyId() == null || e.companyId().isBlank()) {
             ignored(e);
             return;
         }
-        search.save(SearchType.PROJECTS, new ProjectDoc(e.projectId(), e.name(), e.status()));
+        search.save(SearchType.PROJECTS, new ProjectDoc(e.projectId(), e.companyId(), e.name(), e.status()));
     }
 
     @RabbitListener(queues = EventsConfig.WORKER_UPSERTED_QUEUE)
     public void onWorkerUpserted(WorkerUpserted e) {
-        if (e.workerId() == null) {
+        if (e.workerId() == null || e.companyId() == null || e.companyId().isBlank()) {
             ignored(e);
             return;
         }
@@ -49,6 +49,7 @@ public class SearchEventListener {
         fields.put("id", e.workerId());
         fields.put("fullName", e.fullName());
         fields.put("skills", e.skills());
+        fields.put("companyId", e.companyId());
         search.update(SearchType.WORKERS, fields);
     }
 

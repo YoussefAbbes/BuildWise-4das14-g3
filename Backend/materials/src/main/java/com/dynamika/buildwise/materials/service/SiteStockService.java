@@ -1,5 +1,6 @@
 package com.dynamika.buildwise.materials.service;
 
+import com.dynamika.buildwise.materials.client.ProjectCheck;
 import com.dynamika.buildwise.materials.dto.SiteStockRequest;
 import com.dynamika.buildwise.materials.dto.SiteStockResponse;
 import com.dynamika.buildwise.materials.exception.ConflictException;
@@ -19,13 +20,15 @@ public class SiteStockService implements ISiteStockService {
     private final MaterialRepository materials;
     private final ShortageReportRepository shortages;
     private final MaterialsMapper mapper;
+    private final ProjectCheck projects;
 
     public SiteStockService(SiteStockRepository stocks, MaterialRepository materials,
-                            ShortageReportRepository shortages, MaterialsMapper mapper) {
+                            ShortageReportRepository shortages, MaterialsMapper mapper,  ProjectCheck projects) {
         this.stocks = stocks;
         this.materials = materials;
         this.shortages = shortages;
         this.mapper = mapper;
+        this.projects = projects;
     }
 
     @Override
@@ -46,6 +49,7 @@ public class SiteStockService implements ISiteStockService {
     @Override
     public SiteStockResponse create(UUID materialId, SiteStockRequest request) {
         checkMaterial(materialId);
+        projects.exists(request.projectId());
         SiteStock stock = mapper.toModel(materialId, request);
         checkUnique(stock.id(), request.projectId(), materialId);
         return mapper.toResponse(stocks.save(stock));
@@ -53,7 +57,10 @@ public class SiteStockService implements ISiteStockService {
 
     @Override
     public SiteStockResponse update(UUID materialId, UUID id, SiteStockRequest request) {
-        findById(materialId, id);
+        SiteStockResponse old = findById(materialId, id);
+        if (!request.projectId().equals(old.projectId())) {
+            projects.exists(request.projectId());
+        }
         checkUnique(id, request.projectId(), materialId);
         return mapper.toResponse(stocks.save(mapper.toModel(id, materialId, request)));
     }

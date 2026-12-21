@@ -26,6 +26,12 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    // Appel à planning en échec (buildwise.sync.enabled=true) : 401, 403, 502 ou 503 avec la raison.
+    @ExceptionHandler(UpstreamException.class)
+    ProblemDetail remote(UpstreamException e) {
+        return ProblemDetail.forStatusAndDetail(e.status(), e.getMessage());
+    }
+
     // 400 avec la liste des champs invalides : { "errors": { "name": "...", "unitPrice": "..." } }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail invalid(MethodArgumentNotValidException e) {

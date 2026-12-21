@@ -2,6 +2,7 @@ package com.dynamika.buildwise.materials.service;
 
 import com.dynamika.buildwise.materials.dto.ShortageReportRequest;
 import com.dynamika.buildwise.materials.dto.ShortageReportResponse;
+import com.dynamika.buildwise.materials.events.MaterialShortage;
 import com.dynamika.buildwise.materials.exception.NotFoundException;
 import com.dynamika.buildwise.materials.mapper.MaterialsMapper;
 import com.dynamika.buildwise.materials.model.ShortageReport;
@@ -9,6 +10,7 @@ import com.dynamika.buildwise.materials.repository.ShortageReportRepository;
 import com.dynamika.buildwise.materials.repository.SiteStockRepository;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -16,12 +18,14 @@ public class ShortageReportService implements IShortageReportService {
     private final ShortageReportRepository shortages;
     private final SiteStockRepository stocks;
     private final MaterialsMapper mapper;
+    private final ApplicationEventPublisher events;
 
     public ShortageReportService(ShortageReportRepository shortages, SiteStockRepository stocks,
-                                 MaterialsMapper mapper) {
+                                 MaterialsMapper mapper, ApplicationEventPublisher events) {
         this.shortages = shortages;
         this.stocks = stocks;
         this.mapper = mapper;
+        this.events = events;
     }
 
     @Override
@@ -39,7 +43,10 @@ public class ShortageReportService implements IShortageReportService {
     @Override
     public ShortageReportResponse create(ShortageReportRequest request) {
         checkSiteStock(request.siteStockId());
-        return mapper.toResponse(shortages.save(mapper.toModel(request)));
+        ShortageReportResponse saved = mapper.toResponse(shortages.save(mapper.toModel(request)));
+        stocks.findById(request.siteStockId()).ifPresent(stock -> events.publishEvent(
+                new MaterialShortage(stock.projectId(), stock.materialId(), request.missingQty())));
+        return saved;
     }
 
     // La date du signalement ne change pas à la modification.

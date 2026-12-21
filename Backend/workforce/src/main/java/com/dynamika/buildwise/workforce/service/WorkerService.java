@@ -64,7 +64,7 @@ public class WorkerService implements IWorkerService {
     }
 
     private Worker announce(Worker worker) {
-        events.publishEvent(new WorkerUpserted(worker.id(), worker.fullName(), worker.skills()));
+        events.publishEvent(new WorkerUpserted(worker.id(), worker.fullName(), worker.skills(), worker.companyId()));
         return worker;
     }
 }

@@ -1,6 +1,7 @@
 package com.dynamika.buildwise.workforce;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
@@ -35,6 +36,29 @@ class KeycloakEnabledTests {
 
     @Test
     void acceptsAValidJwt() throws Exception {
-        mockMvc.perform(get("/workers").with(jwt())).andExpect(status().isOk());
+        mockMvc.perform(get("/workers").with(jwt().jwt(token -> token.claim("realm_access",
+                        java.util.Map.of("roles", java.util.List.of("PROJECT_MANAGER")))
+                .claim("companyId", "c0000000-0000-0000-0000-000000000001"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void rejectsJwtWithoutBuildwiseRole() throws Exception {
+        mockMvc.perform(get("/workers").with(jwt())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejectsJwtWithoutCompany() throws Exception {
+        mockMvc.perform(get("/workers").with(jwt().jwt(token -> token.claim("realm_access",
+                        java.util.Map.of("roles", java.util.List.of("PROJECT_MANAGER"))))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void siteManagerCannotCreateWorkers() throws Exception {
+        mockMvc.perform(post("/workers").with(jwt().jwt(token -> token.claim("realm_access",
+                        java.util.Map.of("roles", java.util.List.of("SITE_MANAGER")))
+                .claim("companyId", "c0000000-0000-0000-0000-000000000001"))))
+                .andExpect(status().isForbidden());
     }
 }

@@ -31,7 +31,7 @@ class ReviewCriteriaServiceTest {
 
     @BeforeEach
     void anExistingReview() {
-        when(reviews.findById(REVIEW)).thenReturn(
+        when(reviews.findForWrite(REVIEW)).thenReturn(
                 new ReviewResponse(REVIEW, ALI, UUID.randomUUID(), PROJECT, 4, "", UUID.randomUUID(), Instant.now()));
         when(known.find(ALI)).thenReturn(Optional.of(new KnownWorker(ALI, "Ali", COMPANY)));
         when(criteria.save(any())).thenAnswer(call -> call.getArgument(0));

@@ -113,10 +113,15 @@ public class CompanyScope {
 
     /** Avant une écriture : workforce doit répondre, la copie locale ne suffit pas. 404 pour une autre entreprise. */
     public void requireWorker(UUID workerId) {
-        UUID mine = companyId();
-        if (mine != null && !askWorkforce(workerId, mine)) {
+        if (!mayWriteOn(workerId)) {
             throw new NotFoundException("ouvrier inconnu : " + workerId);
         }
+    }
+
+    /** Comme seesWorker, sans la copie locale : elle peut être périmée. workforce éteint : 503. */
+    public boolean mayWriteOn(UUID workerId) {
+        UUID mine = companyId();
+        return mine == null || askWorkforce(workerId, mine);
     }
 
     // L'entreprise est comparée ici aussi : un workforce qui ne contrôle pas le jeton répond pour toutes les entreprises.

@@ -41,7 +41,7 @@ public class ReviewCriteriaService {
 
     /** Crée ou remplace. NotFoundException si l'avis n'existe pas ou est celui d'une autre entreprise. */
     public ReviewCriteriaResponse save(UUID reviewId, List<Integer> marks) {
-        ReviewResponse review = reviews.findById(reviewId);
+        ReviewResponse review = reviews.findForWrite(reviewId);
         boolean alreadyLow = criteria.findById(reviewId).filter(before -> isLow(before.marks())).isPresent();
         ReviewCriteria saved = criteria.save(new ReviewCriteria(reviewId, marks));
         events.publishEvent(new ReviewCriteriaSaved(reviewId, review.workerId()));

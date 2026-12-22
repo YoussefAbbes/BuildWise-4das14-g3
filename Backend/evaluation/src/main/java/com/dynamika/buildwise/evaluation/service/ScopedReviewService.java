@@ -44,6 +44,16 @@ public class ScopedReviewService implements IReviewService {
         return review;
     }
 
+    /** Pour modifier ou supprimer : workforce doit confirmer l'entreprise de l'ouvrier, la copie locale ne suffit pas. */
+    @Override
+    public ReviewResponse findForWrite(UUID id) {
+        ReviewResponse review = delegate.findById(id);
+        if (!scope.mayWriteOn(review.workerId())) {
+            throw new NotFoundException("avis introuvable : " + id);
+        }
+        return review;
+    }
+
     // Le délégué redemande l'ouvrier à workforce : deux appels, mais il reste utilisable sans la sécurité.
     @Override
     public ReviewResponse create(ReviewRequest request) {
@@ -53,14 +63,14 @@ public class ScopedReviewService implements IReviewService {
 
     @Override
     public ReviewResponse update(UUID id, ReviewUpdateRequest request) {
-        findById(id);
+        findForWrite(id);
         return delegate.update(id, request);
     }
 
     // L'avis d'abord : si la suite échoue, il reste des critères sans avis, que GET /reviews/criteria ne montre pas.
     @Override
     public void delete(UUID id) {
-        findById(id);
+        findForWrite(id);
         delegate.delete(id);
         criteria.deleteById(id);
     }

@@ -40,6 +40,7 @@ export function ReviewAssistant({ onDraft }: { onDraft: (d: Draft) => void }) {
     finally { if (!mine.signal.aborted) setStep('idle') }
   }
   const analyse = async (sentence: string, signal: AbortSignal) => {
+    if (!workers.length) throw new ApiError(422, 'Aucun ouvrier n’est chargé : l’avis ne peut pas être proposé. Votre phrase est gardée.')
     setStep('analysing')
     const draft = live ? await analyseReview(sentence, workers.slice(0, MAX_WORKERS).map(({ id, fullName }) => ({ id, fullName })), signal) : example(sentence)
     if (signal.aborted) return

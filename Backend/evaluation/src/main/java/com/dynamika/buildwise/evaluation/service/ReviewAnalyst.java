@@ -1,13 +1,15 @@
 package com.dynamika.buildwise.evaluation.service;
 
-import com.dynamika.buildwise.evaluation.client.ClaudeClient;
+import com.dynamika.buildwise.evaluation.client.AiClient;
 import com.dynamika.buildwise.evaluation.dto.ReviewAnalysisRequest;
 import com.dynamika.buildwise.evaluation.dto.ReviewAnalysisRequest.Candidate;
 import com.dynamika.buildwise.evaluation.dto.ReviewDraft;
+import com.dynamika.buildwise.evaluation.exception.UpstreamException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 
@@ -36,15 +38,22 @@ public class ReviewAnalyst {
 
     private static final Map<String, Object> SCHEMA = schema();
 
-    private final ClaudeClient claude;
+    private final List<AiClient> clients;
 
-    public ReviewAnalyst(ClaudeClient claude) {
-        this.claude = claude;
+    /** Dans l'ordre de préférence (@Order) : le premier qui a une clé répond. */
+    public ReviewAnalyst(List<AiClient> clients) {
+        this.clients = clients;
     }
 
-    /** UpstreamException si l'IA n'est pas configurée. */
+    /** UpstreamException 503 sans clé : à appeler avant de commencer une réponse. */
     public void requireReady() {
-        claude.requireKey();
+        ai();
+    }
+
+    private AiClient ai() {
+        return clients.stream().filter(AiClient::hasKey).findFirst()
+                .orElseThrow(() -> new UpstreamException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "analyse par IA non configurée : la clé GROQ_API_KEY (ou ANTHROPIC_API_KEY) manque sur le serveur"));
     }
 
     public ReviewDraft analyse(ReviewAnalysisRequest request) {
@@ -55,7 +64,7 @@ public class ReviewAnalyst {
         }
         message.append("</ouvriers>\n<phrase>\n").append(request.text()).append("\n</phrase>");
 
-        JsonNode found = claude.ask(INSTRUCTIONS, message.toString(), SCHEMA);
+        JsonNode found = ai().ask(INSTRUCTIONS, message.toString(), SCHEMA);
         int number = found.path("ouvrier").asInt(0);
         String comment = found.path("commentaire").asString("").strip();
         return new ReviewDraft(

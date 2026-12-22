@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.json.JsonMapper;
 
 // Un faux serveur répond à la place de l'API Claude : aucun appel payant, aucune clé.
-@SpringBootTest(properties = {"buildwise.security.enabled=true", "ANTHROPIC_API_KEY=cle-de-test"})
+@SpringBootTest(properties = {"buildwise.security.enabled=true", "GROQ_API_KEY=", "ANTHROPIC_API_KEY=cle-de-test"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ReviewAnalysisControllerTest {

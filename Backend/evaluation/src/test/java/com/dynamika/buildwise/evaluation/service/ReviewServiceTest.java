@@ -53,7 +53,7 @@ class ReviewServiceTest {
 
     @Test
     void createSavesTheReviewAndRefreshesTheScoreWithTheWorkforceName() {
-        when(workforce.worker(WORKER)).thenReturn(new WorkerDto(WORKER, "Ali Ben Salah"));
+        when(workforce.worker(WORKER)).thenReturn(new WorkerDto(WORKER, "Ali Ben Salah", UUID.randomUUID()));
 
         ReviewResponse created = service.create(request());
 
@@ -65,7 +65,7 @@ class ReviewServiceTest {
 
     @Test
     void createRefusesASecondReviewForTheSameTask() {
-        when(workforce.worker(WORKER)).thenReturn(new WorkerDto(WORKER, "Ali Ben Salah"));
+        when(workforce.worker(WORKER)).thenReturn(new WorkerDto(WORKER, "Ali Ben Salah", UUID.randomUUID()));
         when(reviews.existsByWorkerIdAndTaskId(WORKER, TASK)).thenReturn(true);
 
         assertThatThrownBy(() -> service.create(request())).isInstanceOf(ConflictException.class);

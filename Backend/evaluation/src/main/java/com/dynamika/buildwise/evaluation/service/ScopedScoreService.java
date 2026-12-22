@@ -26,7 +26,7 @@ public class ScopedScoreService implements IScoreService {
     // ponytail: un appel à workforce par ouvrier noté, comme dans ScopedReviewService.
     @Override
     public List<WorkerScoreResponse> findAll() {
-        return delegate.findAll().stream().filter(score -> scope.seesWorker(score.workerId())).toList();
+        return scope.visible(delegate.findAll(), WorkerScoreResponse::workerId);
     }
 
     // Un ouvrier de l'entreprise sans avis garde 0 / 0 ; 404 seulement pour l'ouvrier d'une autre entreprise ou inconnu.

@@ -1,0 +1,22 @@
+/* Phrase analysée par l'IA (ReviewAssistant.tsx), au-dessus du formulaire « Noter un ouvrier ». */
+.assist { display: grid; gap: 10px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.assist label { display: grid; gap: 6px; }
+.assist label > span { font-size: 12.5px; font-weight: 500; }
+.assist textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--field-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; resize: vertical; }
+.assist textarea:focus-visible { outline-offset: 0; border-color: var(--action); }
+.assist textarea::placeholder { color: var(--muted); opacity: 1; }
+.assist-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.assist-foot > p { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-height: 24px; color: var(--muted); font-size: 0.875rem; }
+.assist-foot .icon { flex: none; }
+/* attente : la phrase est balayée pendant que l'IA la lit */
+.assist[data-step='analysing'] textarea, .assist[data-step='transcribing'] textarea { background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--action) 18%, transparent) 50%, transparent 70%) 0 0 / 250% 100% var(--surface); animation: assist-read 1.4s linear infinite; }
+@keyframes assist-read { from { background-position: 125% 0; } to { background-position: -40% 0; } }
+.assist-level { display: inline-flex; align-items: center; gap: 3px; height: 22px; --level: 0; }
+.assist-level i { width: 4px; height: calc(4px + 18px * var(--level) * var(--k)); background: var(--action); transition: height 0.08s linear; }
+
+/* « En direct » : la page suit les avis des autres */
+.live-dot { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 0.8125rem; }
+.live-dot i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: live-dot 2s ease-out infinite; }
+@keyframes live-dot { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 70%, to { box-shadow: 0 0 0 7px transparent; } }
+
+@media (prefers-reduced-motion: reduce) { .assist textarea, .live-dot i { animation: none !important; } }

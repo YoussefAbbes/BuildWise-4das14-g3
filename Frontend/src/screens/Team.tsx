@@ -3,31 +3,27 @@ import { useState } from 'react'
 import { useMock } from '../mock/store'
 import { canEdit } from '../mock/flow'
 import {
-  assignments, certifications, criteria, workerCriteria, teamCriteria, TODAY, LIVE, frDate, projectById, reviewNote, reviews, skillLabel, taskById, tasks, timesheets, workerById, workers,
+  assignments, certifications, criteria, workerCriteria, TODAY, LIVE, frDate, projectById, reviewNote, reviews, skillLabel, taskById, tasks, timesheets, workerById, workers,
   shortDate, type Assignment, type Review, type Skill, type Timesheet, type Worker,
 } from '../mock/data'
 import { endpoints } from '../config'
 import { Avatar, Block, Btn, Data, DataTable, EditDrawer, EmptyState, FileList, FormPanel, Page, RowActions, Select, StatTiles, Stars, type Col, type Field } from '../ui/kit'
 import type { Live } from '../ui/validate'
-import { Faces, fr, Heat, Load, Phases, Radar, type Face } from '../ui/dither'
+import { Faces, fr, Heat, Load, Phases, type Face } from '../ui/dither'
 import { addDays, diffDays, monday, weekday } from '../mock/dates'
 import { options } from './common'
 import { Icon } from './Icons'
+import { WorkerCard } from './WorkerCard'
+import { ReviewAssistant } from './ReviewAssistant'
+import type { Draft } from '../api/stream'
 
 const who = (id: string) => <span className="who"><Avatar name={workerById(id).fullName} size={26} />{workerById(id).fullName}</span>
-const face = (w: Worker): Face => ({ id: w.id, name: w.fullName, x: w.rate, y: w.score, text: `${w.fullName} : ${fr(w.score)} sur 5, ${fr(w.rate)} DT/h` })
+const face = (w: Worker): Face => ({ id: w.id, name: w.fullName, x: w.rate, y: w.score, text: `${w.fullName} : ${fr(w.score)} sur 5${w.nameOnly ? '' : `, ${fr(w.rate)} DT/h`}` })
 const mean = (list: Worker[], f: (w: Worker) => number) => list.reduce((a, w) => a + f(w), 0) / (list.length || 1)
 const day2 = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 const CriteriaGap = () => <p className="gap-note">La note d’un avis est la moyenne de ses cinq critères. Un avis donné sans détail compte sa note sur chaque critère.</p>
 // échelle du nuage « note et taux » : celle de l'exemple, élargie si un taux réel en sort
 const rateScale = (list: Worker[]) => { const top = Math.max(22, ...list.map((w) => w.rate)); return { min: Math.min(8, ...list.map((w) => Math.floor(w.rate / 2) * 2)), max: Math.ceil(top / 2) * 2, step: top > 40 ? 10 : 2, unit: ' DT' } }
-
-/** Forces et faiblesses : les cinq critères de l'ouvrier, comparés à la moyenne de l'équipe. */
-function Strengths({ id }: { id: string }) {
-  const own = workerCriteria(id)
-  if (!own) return <EmptyState text="Aucun avis pour le moment : les cinq critères apparaîtront ici." />
-  return <Radar axes={criteria} values={own} compare={teamCriteria()} compareLabel="Moyenne de l’équipe" />
-}
 
 const workerFields = (w?: Worker): Field[] => [
   { label: 'Nom complet', name: 'fullName', required: true, minLength: 2, value: w?.fullName },
@@ -40,11 +36,11 @@ export function WorkersPage() {
   const [skill, setSkill] = useState('')
   const [form, setForm] = useState(false)
   const rows = workers.filter((w) => !skill || w.skills.includes(skill as Skill))
-  const rated = rows.filter((w) => w.reviews > 0)
+  const rated = rows.filter((w) => w.reviews > 0 && !w.nameOnly)
   const cols: Col<Worker>[] = [
     { label: 'Ouvrier', head: true, cell: (w) => <span className="who"><Avatar name={w.fullName} size={26} />{w.fullName}</span> },
     { label: 'Compétences', cell: (w) => <span className="chips">{w.skills.map((s) => <span key={s} className="chip">{skillLabel[s]}</span>)}</span> },
-    { label: 'Taux horaire', num: true, cell: (w) => `${fr(w.rate)} DT/h` },
+    { label: 'Taux horaire', num: true, cell: (w) => (w.nameOnly ? '—' : `${fr(w.rate)} DT/h`) },
     { label: 'Note', cell: (w) => (w.reviews ? <Stars value={w.score} /> : <span className="muted">Pas encore noté</span>) },
   ]
   const filters = <Select label="Compétence" icon="filter" value={skill} onChange={setSkill} options={[['', 'Toutes les compétences'], ...options.skills]} />
@@ -68,7 +64,7 @@ export function WorkerPage({ id }: { id: string }) {
   const [edit, setEdit] = useState(false), [review, setReview] = useState<Review | null>(null)
   const mine = reviews.filter((r) => r.workerId === w.id)
   const asg = assignments.filter((a) => a.workerId === w.id)
-  const pm = Boolean(user && canEdit(user.role, 'worker')), rater = Boolean(user && canEdit(user.role, 'reviews'))
+  const pm = Boolean(user && canEdit(user.role, 'worker') && !w.nameOnly), rater = Boolean(user && canEdit(user.role, 'reviews'))
   const rCols: Col<Review>[] = [
     { label: 'Tâche', head: true, cell: (r) => taskById(r.taskId).name },
     { label: 'Note', cell: (r) => <Stars value={reviewNote(r)} /> },
@@ -98,10 +94,10 @@ export function WorkerPage({ id }: { id: string }) {
       <StatTiles items={[
         { label: 'Note moyenne', value: w.reviews ? w.score.toLocaleString('fr-FR', { minimumFractionDigits: 1 }) : '—', icon: 'reviews', ring: w.score / 5, note: w.reviews ? 'Sur 5' : 'Pas encore noté' },
         { label: 'Avis', value: String(w.reviews), icon: 'doc', note: 'Toutes tâches' },
-        { label: 'Taux horaire', value: `${fr(w.rate)} DT`, icon: 'budget', note: 'Par heure pointée' },
+        { label: 'Taux horaire', value: w.nameOnly ? '—' : `${fr(w.rate)} DT`, icon: 'budget', note: w.nameOnly ? 'Équipe indisponible' : 'Par heure pointée' },
       ]} />
       <div className="grid-2">
-        <Block title="Forces et faiblesses"><Data rows={6}><Strengths id={w.id} /></Data></Block>
+        <Data rows={6}><WorkerCard worker={w} /></Data>
         <div className="stacked">
           <Block title="Avis" flush>
             <DataTable label="Avis" cols={rCols} rows={mine} empty="Aucun avis pour cet ouvrier." />
@@ -254,13 +250,21 @@ const reviewFields = (r?: Review, taskId?: string | null): Field[] => [
   ...criteria.map((c, i): Field => ({ label: c, group: 'Note de 1 à 5 par critère (la note de l’avis est leur moyenne)', name: `c${i}`, type: 'number', min: 1, max: 5, step: 1, value: String(r?.criteria?.[i] ?? r?.score ?? 4), required: true })),
   { label: 'Commentaire', name: 'comment', type: 'textarea', value: r?.comment },
 ]
+// Ce que la phrase ne dit pas (ouvrier, critère) reste vide et obligatoire : le chef de chantier choisit.
+const withDraft = (fields: Field[], d: Draft): Field[] => fields.map((f) => {
+  const i = /^c\d$/.test(f.name) ? Number(f.name[1]) : -1
+  if (i >= 0) return { ...f, value: d.marks[i] == null ? '' : String(d.marks[i]) }
+  return f.name === 'workerId' ? (d.workerId ? { ...f, value: d.workerId } : { ...f, value: '', required: true, options: [['', 'À choisir'], ...(f.options ?? [])] }) : f.name === 'comment' ? { ...f, value: d.comment } : f
+})
 
 export function ReviewsPage() {
-  const { user, go, query, save, remove } = useMock()
+  const { user, go, query, save, remove, liveReviews } = useMock()
+  const [draft, setDraft] = useState<{ n: number; saved: number; value: Draft | null }>({ n: 0, saved: 0, value: null })
   const site = user && canEdit(user.role, 'reviews')
   const rated = workers.filter((w) => w.reviews > 0)
   const [picked, setPick] = useState(''), [edit, setEdit] = useState<Review | null>(null)
-  const pick = rated.some((w) => w.id === picked) ? picked : rated[0]?.id ?? ''
+  // sans choix de l'utilisateur, la carte suit le dernier ouvrier noté en direct
+  const pick = [picked, liveReviews.workerId].find((x) => rated.some((w) => w.id === x)) ?? rated[0]?.id ?? ''
   const cols: Col<Worker>[] = [
     { label: 'Ouvrier', head: true, cell: (w) => <span className="who"><Avatar name={w.fullName} size={26} />{w.fullName}</span> },
     { label: 'Note', cell: (w) => <Stars value={w.score} /> },
@@ -279,14 +283,16 @@ export function ReviewsPage() {
     <Page title="Évaluations">
       {site ? (
         <Block title="Noter un ouvrier">
-          <FormPanel cols={3} submit="Noter" done="Note enregistrée, moyenne mise à jour" fields={reviewFields(undefined, query.get('tache'))} onSubmit={(v) => save('review', v)} />
+          <ReviewAssistant key={draft.saved} onDraft={(value) => setDraft((d) => ({ ...d, n: d.n + 1, value }))} />
+          <FormPanel key={draft.n} cols={3} submit="Noter" done="Note enregistrée, moyenne mise à jour" fields={draft.value ? withDraft(reviewFields(undefined, query.get('tache')), draft.value) : reviewFields(undefined, query.get('tache'))}
+            onSubmit={(v) => save('review', v)} onDone={() => setDraft((d) => (d.value ? { n: d.n + 1, saved: d.saved + 1, value: null } : d))} />
           <p className="gap-note">Un ouvrier ne reçoit qu’un avis par tâche : pour changer une note déjà donnée, modifiez-la dans la liste des avis.</p>
         </Block>
       ) : null}
       {rated.length > 0 && (
         <div className="grid-2 even">
-          <Block title="Répartition des notes" info="Un visage par ouvrier noté ; un clic affiche son profil à côté."><Data rows={5}><Faces points={rated.map((w) => ({ ...face(w), x: w.score }))} x={{ min: low, max: 5, step: 0.5 }} xName="Note moyenne sur 5" height={326} avg={mean(rated, (w) => w.score)} picked={pick} onPick={setPick} /></Data></Block>
-          <Block title={workerById(pick).fullName} link={{ to: `/equipe/ouvriers/${pick}`, label: 'Voir la fiche' }}><Data rows={6}><Strengths key={pick} id={pick} /></Data></Block>
+          <Block title="Répartition des notes" tools={liveReviews.on && <span className="live-dot"><i aria-hidden="true" />En direct</span>} info="Un visage par ouvrier noté ; un clic affiche son profil à côté."><Data rows={5}><Faces points={rated.map((w) => ({ ...face(w), x: w.score }))} x={{ min: low, max: 5, step: 0.5 }} xName="Note moyenne sur 5" height={326} avg={mean(rated, (w) => w.score)} picked={pick} onPick={setPick} /></Data></Block>
+          <Block title="Carte de l’ouvrier" link={{ to: `/equipe/ouvriers/${pick}`, label: 'Voir la fiche' }}><Data rows={6}><WorkerCard key={pick} worker={workerById(pick)} /></Data></Block>
         </div>
       )}
       {pick && workerCriteria(pick) && <CriteriaGap />}

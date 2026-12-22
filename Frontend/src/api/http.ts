@@ -33,13 +33,13 @@ const byStatus: Record<number, string> = {
 }
 
 // Connexion et renouvellement partent sans jeton : la Gateway refuserait la demande à cause d'un jeton expiré avant qu'identity la voie.
-async function raw(method: string, path: string, body?: unknown, anonymous = false): Promise<Response> {
+async function raw(method: string, path: string, body?: unknown, anonymous = false, signal?: AbortSignal): Promise<Response> {
   const form = body instanceof FormData
   const headers: Record<string, string> = {}
   if (session && !anonymous) headers.Authorization = `Bearer ${session.accessToken}`
   if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   try {
-    return await fetch(API_BASE + path, { method, headers, body: body === undefined ? undefined : form ? body : JSON.stringify(body) })
+    return await fetch(API_BASE + path, { method, headers, body: body === undefined ? undefined : form ? body : JSON.stringify(body), signal })
   } catch {
     throw new ApiError(0, DOWN)
   }
@@ -70,10 +70,10 @@ function refresh(): Promise<boolean> {
   return refreshing
 }
 
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
-  let res = await raw(method, path, body)
+async function send(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
+  let res = await raw(method, path, body, false, signal)
   if (res.status === 401 && session) {
-    if (await refresh()) res = await raw(method, path, body)
+    if (await refresh()) res = await raw(method, path, body, false, signal)
     else if (session) { setSession(null); onExpired() } // une seule fois, même si dix requêtes échouent ensemble
   }
   if (!res.ok) await fail(res)
@@ -87,6 +87,9 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' 
 }
 /** Fichier (bon de livraison, facture, certification) : le jeton doit accompagner la requête, un simple lien ne suffit pas. */
 export const download = async (path: string) => (await send('GET', path)).blob()
+
+/** Réponse lue au fil de l'eau (voir api/stream.ts) : même jeton, mêmes refus. */
+export const stream = (method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal) => send(method, path, body, signal)
 
 // ---- Connexion : identity échange e-mail + mot de passe contre les jetons Keycloak, puis GET /me donne le profil.
 export async function signIn(email: string, password: string): Promise<User> {

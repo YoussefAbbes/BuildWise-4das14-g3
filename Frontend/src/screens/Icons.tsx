@@ -41,6 +41,7 @@ import { ListChecksIcon } from '@phosphor-icons/react/dist/icons/ListChecks'
 import { LockIcon } from '@phosphor-icons/react/dist/icons/Lock'
 import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/icons/MagnifyingGlass'
 import { MapPinIcon } from '@phosphor-icons/react/dist/icons/MapPin'
+import { MicrophoneIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 import { MoonIcon } from '@phosphor-icons/react/dist/icons/Moon'
 import { PaletteIcon } from '@phosphor-icons/react/dist/icons/Palette'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
@@ -50,9 +51,11 @@ import { QuestionIcon } from '@phosphor-icons/react/dist/icons/Question'
 import { RowsIcon } from '@phosphor-icons/react/dist/icons/Rows'
 import { SidebarSimpleIcon } from '@phosphor-icons/react/dist/icons/SidebarSimple'
 import { SignOutIcon } from '@phosphor-icons/react/dist/icons/SignOut'
+import { SparkleIcon } from '@phosphor-icons/react/dist/icons/Sparkle'
 import { SquaresFourIcon } from '@phosphor-icons/react/dist/icons/SquaresFour'
 import { StackIcon } from '@phosphor-icons/react/dist/icons/Stack'
 import { StarIcon } from '@phosphor-icons/react/dist/icons/Star'
+import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
 import { SunIcon } from '@phosphor-icons/react/dist/icons/Sun'
 import { TagIcon } from '@phosphor-icons/react/dist/icons/Tag'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
@@ -82,6 +85,7 @@ const icons = {
   phone: PhoneIcon, arrowLeft: ArrowLeftIcon, arrowRight: ArrowRightIcon, palette: PaletteIcon, sun: SunIcon, moon: MoonIcon,
   layers: StackIcon, list: ListBulletsIcon, cards: RowsIcon, updown: CaretUpDownIcon, collapse: CaretDoubleLeftIcon,
   tool: HammerIcon, tag: TagIcon, folder: FolderIcon, trash: TrashIcon, kanban: KanbanIcon,
+  mic: MicrophoneIcon, stop: StopIcon, sparkle: SparkleIcon,
 } satisfies Record<string, PhIcon>
 
 export type IconName = keyof typeof icons

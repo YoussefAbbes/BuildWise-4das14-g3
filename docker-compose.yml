@@ -31,7 +31,7 @@ x-s3-env: &s3-env
 services:
   # ---------- plateforme ----------
   eureka:
-    build: { context: ./Backend/eureka, dockerfile: ../Dockerfile }
+    build: ./Backend/eureka
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-eureka:1.0
     environment:
       JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC
@@ -44,7 +44,7 @@ services:
     restart: on-failure
 
   gateway:
-    build: { context: ./Backend/gateway, dockerfile: ../Dockerfile }
+    build: ./Backend/gateway
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-gateway:1.0
     environment:
       <<: *java-env
@@ -82,7 +82,7 @@ services:
 
   # ---------- services métier ----------
   identity:
-    build: { context: ./Backend/identity, dockerfile: ../Dockerfile }
+    build: ./Backend/identity
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-identity:1.0
     environment:
       <<: [*java-env, *events-env]
@@ -98,7 +98,7 @@ services:
     restart: on-failure
 
   planning:
-    build: { context: ./Backend/planning, dockerfile: ../Dockerfile }
+    build: ./Backend/planning
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-planning:1.0
     environment:
       <<: [*java-env, *events-env]
@@ -112,7 +112,7 @@ services:
     restart: on-failure
 
   budget:
-    build: { context: ./Backend/budget, dockerfile: ../Dockerfile }
+    build: ./Backend/budget
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-budget:1.0
     environment:
       <<: [*java-env, *events-env, *s3-env]
@@ -127,7 +127,7 @@ services:
     restart: on-failure
 
   workforce:
-    build: { context: ./Backend/workforce, dockerfile: ../Dockerfile }
+    build: ./Backend/workforce
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-workforce:1.0
     environment:
       <<: [*java-env, *events-env, *s3-env]
@@ -141,7 +141,7 @@ services:
     restart: on-failure
 
   materials:
-    build: { context: ./Backend/materials, dockerfile: ../Dockerfile }
+    build: ./Backend/materials
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-materials:1.0
     environment:
       <<: [*java-env, *events-env, *s3-env]
@@ -154,7 +154,7 @@ services:
     restart: on-failure
 
   evaluation:
-    build: { context: ./Backend/evaluation, dockerfile: ../Dockerfile }
+    build: ./Backend/evaluation
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-evaluation:1.0
     environment:
       <<: [*java-env, *events-env]
@@ -168,7 +168,7 @@ services:
     restart: on-failure
 
   notification:
-    build: { context: ./Backend/notification, dockerfile: ../Dockerfile }
+    build: ./Backend/notification
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-notification:1.0
     environment:
       <<: [*java-env, *events-env]
@@ -179,7 +179,7 @@ services:
     restart: on-failure
 
   search:
-    build: { context: ./Backend/search, dockerfile: ../Dockerfile }
+    build: ./Backend/search
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-search:1.0
     environment:
       <<: [*java-env, *events-env]

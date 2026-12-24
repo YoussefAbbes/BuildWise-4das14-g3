@@ -5,7 +5,7 @@ Projet Applications Web Distribuées, ESPRIT, 4DAS14, groupe 3.
 
 ## Lancer le projet
 
-Il faut Docker avec environ 6 Go de mémoire (Docker Desktop : Settings, Resources, Memory).
+Il faut Docker avec 6 Go de mémoire (la pile en prend environ 3,6) (Docker Desktop : Settings, Resources, Memory).
 
 ```bash
 docker compose up -d                          # premier lancement : plusieurs minutes, les images se construisent
@@ -46,11 +46,12 @@ docker compose push
 ```
 
 Sur l'autre machine, il faut seulement `docker-compose.yml`, le dossier `docker/` et le même `.env` : `docker compose up -d` télécharge les images au lieu de les construire.
+Une machine KillerCoda a 2 Go de mémoire : y lancer une partie, `docker compose up -d front planning`, puis ouvrir les ports 3000 et 8761 (menu Traffic / Ports).
 
 ## Architecture
 
 Le navigateur parle au front (nginx), qui relaie `/api` vers la Gateway. La Gateway vérifie le jeton Keycloak et trouve le service dans Eureka.
-Les services s'appellent entre eux par OpenFeign, ou publient des événements dans RabbitMQ. Chacun a sa propre base.
+Les services s'appellent entre eux par OpenFeign, ou publient des événements dans RabbitMQ. Chacun a sa propre base ; pour économiser la mémoire, des bases partagent un serveur (MongoDB : quatre bases, PostgreSQL : deux).
 
 | Service | Port | Base | Rôle | Responsable |
 |---|---|---|---|---|
@@ -70,7 +71,7 @@ Technologies : Java 17, Spring Boot 4.1, Spring Cloud Gateway, Eureka, OpenFeign
 ## Dossiers
 
 ```
-Backend/             un dossier par service, et le Dockerfile commun
+Backend/             un dossier par service, avec son Dockerfile
 Frontend/            l'application React (Frontend/README.md, Frontend/AGENTS.md)
 Documentation/       dossier technique, diagrammes, présentation
 docker/              realm Keycloak et données d'exemple

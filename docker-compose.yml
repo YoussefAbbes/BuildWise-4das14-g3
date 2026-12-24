@@ -1,0 +1,289 @@
+# BuildWise complet sur une seule machine : dix services, le front, Keycloak, RabbitMQ et une base par service.
+#   docker compose up -d                          tout lancer (images construites ici si elles ne sont pas publiées)
+#   docker compose --profile demo run --rm demo   remplir avec des données d'exemple
+#   docker compose down                           arrêter (ajouter -v pour effacer aussi les données)
+# Front http://localhost:3000   Gateway http://localhost:8080   Eureka http://localhost:8761   Keycloak http://localhost:8180
+# Mémoire : à donner à Docker, 4 Go au moins pour tout. Moins de mémoire : ne lancer qu'une partie, compose ajoute ce dont elle dépend,
+#   par exemple  docker compose up -d front planning
+name: buildwise
+
+# commun aux services Spring : les valeurs de application.properties (réseau VPN de l'équipe) sont remplacées ici
+x-java-env: &java-env
+  JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
+  SPRING_CLOUD_INETUTILS_PREFERREDNETWORKS: ""
+  BUILDWISE_KEYCLOAK_URL: http://keycloak:8180
+  BUILDWISE_SECURITY_ENABLED: "true"
+
+x-events-env: &events-env
+  BUILDWISE_EVENTS_ENABLED: "true"
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_PORT: 5672
+  SPRING_RABBITMQ_USERNAME: buildwise
+  SPRING_RABBITMQ_PASSWORD: ${DB_PASSWORD:-buildwise-db}
+
+# stockage des fichiers (certifications, bons de livraison, factures) : émulateur S3, il accepte n'importe quelle clé
+x-s3-env: &s3-env
+  BUILDWISE_S3_ENDPOINT: http://s3:4566
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+
+services:
+  # ---------- plateforme ----------
+  eureka:
+    build: { context: ./Backend/eureka, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-eureka:1.0
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC
+      # un seul Eureka ici : il ne cherche pas le second serveur du réseau de l'équipe
+      EUREKA_INSTANCE_HOSTNAME: eureka
+      EUREKA_CLIENT_REGISTERWITHEUREKA: "false"
+      EUREKA_CLIENT_FETCHREGISTRY: "false"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
+    ports: ["8761:8761"]
+    restart: on-failure
+
+  gateway:
+    build: { context: ./Backend/gateway, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-gateway:1.0
+    environment:
+      <<: *java-env
+      # l'assistant IA est un projet à part, il n'est pas dans cette pile : adresse à donner s'il tourne ailleurs
+      BUILDWISE_ASSISTANT_URL: ${ASSISTANT_URL:-http://host.docker.internal:8089}
+    ports: ["8080:8080"]
+    depends_on: [eureka, keycloak, identity]
+    restart: on-failure
+
+  front:
+    build: ./Frontend
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-front:1.0
+    ports: ["3000:80"]
+    depends_on: [gateway]
+    restart: on-failure
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--http-port=8180", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${DEMO_PASSWORD:-buildwise-demo}
+      # l'émetteur écrit dans les jetons est toujours localhost:8180, même quand un service appelle keycloak:8180
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx320m
+      # lus par le fichier du realm
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-buildwise-demo}
+      IDENTITY_CLIENT_SECRET: ${IDENTITY_CLIENT_SECRET:-buildwise-identity-local}
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
+      - keycloak-data:/opt/keycloak/data
+    ports: ["8180:8180"]
+    restart: on-failure
+
+  # ---------- services métier ----------
+  identity:
+    build: { context: ./Backend/identity, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-identity:1.0
+    environment:
+      <<: [*java-env, *events-env]
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/identity_db
+      SPRING_DATASOURCE_USERNAME: identity
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-buildwise-db}
+      BUILDWISE_KEYCLOAK_CLIENTSECRET: ${IDENTITY_CLIENT_SECRET:-buildwise-identity-local}
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      eureka: { condition: service_started }
+      keycloak: { condition: service_started }
+    restart: on-failure
+
+  planning:
+    build: { context: ./Backend/planning, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-planning:1.0
+    environment:
+      <<: [*java-env, *events-env]
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/planning_db
+      SPRING_DATASOURCE_USERNAME: buildwise
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-buildwise-db}
+    depends_on: &needs-postgres
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      eureka: { condition: service_started }
+    restart: on-failure
+
+  budget:
+    build: { context: ./Backend/budget, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-budget:1.0
+    environment:
+      <<: [*java-env, *events-env, *s3-env]
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/budget_db
+      SPRING_DATASOURCE_USERNAME: buildwise
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-buildwise-db}
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      <<: *needs-postgres
+      redis: { condition: service_started }
+      s3-buckets: { condition: service_completed_successfully }
+    restart: on-failure
+
+  workforce:
+    build: { context: ./Backend/workforce, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-workforce:1.0
+    environment:
+      <<: [*java-env, *events-env, *s3-env]
+      BUILDWISE_SYNC_ENABLED: "true"
+      SPRING_MONGODB_URI: mongodb://mongo:27017/workforce_db?replicaSet=rs0&directConnection=true
+    depends_on: &needs-mongo
+      mongo: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      eureka: { condition: service_started }
+      s3-buckets: { condition: service_completed_successfully }
+    restart: on-failure
+
+  materials:
+    build: { context: ./Backend/materials, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-materials:1.0
+    environment:
+      <<: [*java-env, *events-env, *s3-env]
+      BUILDWISE_SYNC_ENABLED: "true"
+      SPRING_MONGODB_URI: mongodb://mongo:27017/materials_db?replicaSet=rs0&directConnection=true
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      <<: *needs-mongo
+      redis: { condition: service_started }
+    restart: on-failure
+
+  evaluation:
+    build: { context: ./Backend/evaluation, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-evaluation:1.0
+    environment:
+      <<: [*java-env, *events-env]
+      SPRING_MONGODB_URI: mongodb://mongo:27017/evaluation_db?directConnection=true
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on: &needs-mongo-redis
+      mongo: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      eureka: { condition: service_started }
+      redis: { condition: service_started }
+    restart: on-failure
+
+  notification:
+    build: { context: ./Backend/notification, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-notification:1.0
+    environment:
+      <<: [*java-env, *events-env]
+      SPRING_MONGODB_URI: mongodb://mongo:27017/notification_db?directConnection=true
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+    depends_on: *needs-mongo-redis
+    restart: on-failure
+
+  search:
+    build: { context: ./Backend/search, dockerfile: ../Dockerfile }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-search:1.0
+    environment:
+      <<: [*java-env, *events-env]
+      BUILDWISE_MEILI_URL: http://meilisearch:7700
+      BUILDWISE_MEILI_APIKEY: ${DB_PASSWORD:-buildwise-db}-meili-master-key
+    depends_on:
+      meilisearch: { condition: service_started }
+      rabbitmq: { condition: service_healthy }
+      eureka: { condition: service_started }
+    restart: on-failure
+
+  # ---------- données (aucun port publié : seuls les services y accèdent) ----------
+  mysql:
+    image: mysql:8.4
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=32M", "--skip-log-bin", "--mysqlx=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-buildwise-db}
+      MYSQL_DATABASE: identity_db
+      MYSQL_USER: identity
+      MYSQL_PASSWORD: ${DB_PASSWORD:-buildwise-db}
+    volumes: ["mysql-data:/var/lib/mysql"]
+    healthcheck:
+      # par TCP : pendant la première initialisation le serveur temporaire n'écoute que sur le socket
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uidentity -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: buildwise
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-buildwise-db}
+      POSTGRES_DB: planning_db
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    configs:
+      - source: budget-db
+        target: /docker-entrypoint-initdb.d/budget.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U buildwise -d budget_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mongo:
+    image: mongo:8.0
+    # un seul nœud, mais en replica set : les transactions de workforce et materials en ont besoin
+    command: ["--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes: ["mongo-data:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}).ok }"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    environment:
+      MEILI_MASTER_KEY: ${DB_PASSWORD:-buildwise-db}-meili-master-key
+      MEILI_NO_ANALYTICS: "true"
+    volumes: ["meili-data:/meili_data"]
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: buildwise
+      RABBITMQ_DEFAULT_PASS: ${DB_PASSWORD:-buildwise-db}
+    ports: ["15673:15672"]   # page de gestion ; 15673 pour ne pas gêner un RabbitMQ installé sur la machine
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+
+  s3:
+    image: floci/floci:latest-compat
+
+  # l'émulateur ne garde rien après un arrêt : les trois espaces sont recréés à chaque démarrage
+  s3-buckets:
+    image: curlimages/curl:8.16.0
+    command: ["-sf", "--retry", "20", "--retry-delay", "2", "--retry-all-errors", "-X", "PUT", "http://s3:4566/bw-workforce", "-X", "PUT", "http://s3:4566/bw-materials", "-X", "PUT", "http://s3:4566/bw-budget"]
+    depends_on: [s3]
+
+  # ---------- données d'exemple, à la demande ----------
+  demo:
+    profiles: [demo]
+    image: python:3.13-alpine
+    command: ["python", "-u", "/seed.py"]
+    environment:
+      GATEWAY: http://gateway:8080
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-buildwise-demo}
+    volumes: ["./docker/seed.py:/seed.py:ro"]
+
+configs:
+  budget-db:
+    content: CREATE DATABASE budget_db;
+
+volumes:
+  keycloak-data:
+  mysql-data:
+  postgres-data:
+  mongo-data:
+  meili-data:

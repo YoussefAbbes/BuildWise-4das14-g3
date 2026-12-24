@@ -36,26 +36,25 @@ export default function Dashboard() {
 
 // ---------- Premiers pas : une entreprise qui vient d'arriver n'a rien à suivre encore ----------
 // Chaque étape se coche d'après les données ; le bloc disparaît quand toutes le sont. L'ordre est celui que demandent les services.
-const firstSteps = (): [boolean, string, string, string][] => [
-  [projects.length > 0, 'Créer un chantier', 'Avec ses phases et ses tâches.', '/chantiers/nouveau'],
-  [workers.length > 0, 'Ajouter vos ouvriers', 'Leurs métiers et leur taux horaire.', '/equipe/ouvriers'],
-  [budgetLines.length > 0, 'Fixer le budget', 'Un poste par catégorie : les heures et les livraisons s’y ajoutent seules.', '/budget'],
-  [assignments.length > 0, 'Affecter un ouvrier', 'À une tâche, sur une période.', '/equipe/affectations'],
+const firstSteps = (): [boolean, string, string][] => [
+  [projects.length > 0, 'Créer un chantier', '/chantiers/nouveau'],
+  [workers.length > 0, 'Ajouter vos ouvriers', '/equipe/ouvriers'],
+  [budgetLines.length > 0, 'Fixer le budget', '/budget'],
+  [assignments.length > 0, 'Affecter un ouvrier', '/equipe/affectations'],
 ]
 function FirstSteps() {
   const steps = firstSteps(), next = steps.findIndex(([done]) => !done)
   return (
-    <Block title="Premiers pas" info="Ce bloc disparaît quand les quatre étapes sont faites.">
+    <Block title="Premiers pas">
       <ol className="first-steps">
-        {steps.map(([done, title, text, to], i) => (
+        {steps.map(([done, title, to], i) => (
           <li key={to} className={done ? 'done' : i === next ? 'on' : undefined} aria-current={i === next ? 'step' : undefined}>
             <span className="ws-n" aria-hidden="true">{done ? <Icon name="check" size={14} /> : i + 1}</span>
-            <span><strong>{title}</strong><small>{done ? 'Fait' : text}</small></span>
+            <strong>{title}</strong>
             {i === next && <Btn small kind="primary" to={to}>Commencer</Btn>}
           </li>
         ))}
       </ol>
-      <p className="notice">Vos collègues ont chacun leur compte et leur rôle : ils le demandent depuis l’écran de connexion, avec le nom de votre entreprise.</p>
     </Block>
   )
 }

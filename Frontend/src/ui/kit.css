@@ -521,18 +521,17 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 .mock-note a { color: var(--action-ink); font-weight: 600; }
 
 /* ---------- Comptes, paramètres et assistant ---------- */
-/* phrase utile à l'utilisateur, montrée aussi dans la version livrée (.gap-note, elle, n'explique que la maquette) */
-.notice { max-width: 90ch; color: var(--muted); font-size: 0.8125rem; line-height: 1.5; }
-.block-body > .notice { margin-top: 14px; }
 .contact-mail { display: block; color: var(--muted); font-size: 0.75rem; }
 .req-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .req-message { margin: 0 0 18px; padding: 10px 14px; border-left: 3px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
 .usage { display: grid; gap: 8px; max-width: 560px; }
 .usage .px-bar > span { max-width: none; }
-.usage p { font-size: 0.875rem; }
+.usage dl { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; font-size: 0.875rem; }
+.usage dl div { display: flex; gap: 8px; }
+.usage dt { color: var(--muted); }
+.usage dd { margin: 0; font-weight: 600; }
 .first-steps { display: grid; gap: 0; }
 .first-steps li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
 .first-steps li:first-child { border-top: 0; padding-top: 0; }
-.first-steps li > span:nth-child(2) { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.first-steps small { color: var(--muted); font-size: 0.8125rem; }
+.first-steps strong { flex: 1; min-width: 0; }
 .first-steps .done strong { color: var(--muted); font-weight: 500; }

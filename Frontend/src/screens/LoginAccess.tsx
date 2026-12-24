@@ -17,14 +17,13 @@ function RequestAccess() {
   const [sent, setSent] = useState('')
   if (sent) return (
     <Done title="Demande envoyée">
-      <p>Un administrateur BuildWise va la lire. S’il l’accepte, vous recevrez un lien à l’adresse <strong>{sent}</strong> pour choisir votre mot de passe.</p>
+      <p>La réponse arrivera à <strong>{sent}</strong>.</p>
       {back}
     </Done>
   )
   return (
     <>
       <h1>Demander un accès</h1>
-      <p className="login-intro">Un administrateur crée votre entreprise et votre compte après avoir lu votre demande.</p>
       <FormPanel cols={1}
         submit="Envoyer la demande" done="Demande envoyée"
         fields={[
@@ -33,7 +32,7 @@ function RequestAccess() {
           { label: 'Nom complet', name: 'fullName', required: true, minLength: 2, autoComplete: 'name' },
           { label: 'E-mail', name: 'email', type: 'email', required: true, autoComplete: 'email' },
           { label: 'Votre rôle', name: 'role', type: 'select', required: true, options: [['', 'Choisir un rôle'], ...roles.map((r): [string, string] => [r, roleLabel[r]])] },
-          { label: 'Message (facultatif)', name: 'message', type: 'textarea', maxLength: 500 },
+          { label: 'Message', name: 'message', type: 'textarea', maxLength: 500 },
         ]}
         onSubmit={async (v) => { await open('POST', endpoints.accessRequests, { ...v, message: v.message || null }); setSent(v.email) }}
       />
@@ -46,15 +45,13 @@ function Forgot() {
   const [sent, setSent] = useState(false)
   if (sent) return (
     <Done title="Vérifiez vos e-mails">
-      <p>Si un compte existe pour cette adresse, un lien valable une heure vient de partir.</p>
-      <p>Rien reçu ? Regardez dans les indésirables, ou demandez un lien à votre administrateur.</p>
+      <p>Si un compte existe pour cette adresse, un lien vient de partir.</p>
       {back}
     </Done>
   )
   return (
     <>
       <h1>Mot de passe oublié</h1>
-      <p className="login-intro">Indiquez l’e-mail de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
       <FormPanel cols={1} submit="Recevoir un lien" done="Demande envoyée" fields={[{ label: 'E-mail', name: 'email', type: 'email', required: true, autoComplete: 'username' }]} onSubmit={async (v) => { await open('POST', endpoints.passwordForgot, v); setSent(true) }} />
       {back}
     </>
@@ -65,18 +62,18 @@ interface Link { fullName: string; email: string; purpose: 'WELCOME' | 'RESET'; 
 function ChoosePassword({ token }: { token: string }) {
   const [link, setLink] = useState<Link | null>(null), [error, setError] = useState<ApiError | null>(null), [done, setDone] = useState(false)
   useEffect(() => { open<Link>('GET', endpoints.passwordLink(encodeURIComponent(token))).then(setLink, setError) }, [token])
-  if (done) return <Done title="Mot de passe enregistré"><p>Vous pouvez vous connecter avec <strong>{link?.email}</strong>.</p><p className="login-signup"><a href="#/">Se connecter</a></p></Done>
-  if (error?.status === 404) return <Done title="Lien expiré"><p>Ce lien a déjà servi ou n’est plus valable.</p><p className="login-signup"><a href="#/mot-de-passe">Recevoir un nouveau lien</a></p>{back}</Done>
+  if (done) return <Done title="Mot de passe enregistré"><p className="login-signup"><a href="#/">Se connecter</a></p></Done>
+  if (error?.status === 404) return <Done title="Lien expiré"><p className="login-signup"><a href="#/mot-de-passe">Recevoir un nouveau lien</a></p>{back}</Done>
   if (error) return <Done title="Service indisponible"><p>{error.message}</p>{back}</Done>
   if (!link) return <p className="login-intro" aria-busy="true">Vérification du lien…</p>
   return (
     <>
       <h1>{link.purpose === 'WELCOME' ? `Bienvenue, ${link.fullName}` : 'Nouveau mot de passe'}</h1>
-      <p className="login-intro">Choisissez le mot de passe du compte <strong>{link.email}</strong>.</p>
+      <p className="login-intro">{link.email}</p>
       <FormPanel cols={1}
         submit="Enregistrer" done="Mot de passe enregistré"
         fields={[
-          { label: 'Mot de passe (8 caractères au moins)', name: 'password', type: 'password', required: true, minLength: 8, autoComplete: 'new-password' },
+          { label: 'Mot de passe', name: 'password', type: 'password', required: true, minLength: 8, autoComplete: 'new-password' },
           { label: 'Confirmer le mot de passe', name: 'again', type: 'password', required: true, autoComplete: 'new-password' },
         ]}
         onSubmit={async (v) => {

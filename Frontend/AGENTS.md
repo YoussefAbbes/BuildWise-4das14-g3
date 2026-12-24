@@ -249,6 +249,8 @@ maPage: () => <MaPage />,
 
 ## Règles
 
+- Aucun texte d'explication dans l'interface : ni phrase d'aide sous un bloc ou un champ, ni parenthèse dans un libellé. Seulement des libellés, des données, un état (« Envoyé à… ») ou une erreur.
+- Seulement les composants existants : `src/ui/kit.tsx`, `src/ui/dither.tsx`, `src/components/ui`. Pas de liste, de graphique ni de jauge écrits à la main.
 - N'écris jamais de mot de passe, jeton, clé WireGuard ou clé d'API dans un fichier, une commande affichée ou un commit. Le dépôt est **public**.
 - Ne touche ni au tunnel WireGuard, ni au pare-feu, ni à la politique d'exécution de PowerShell.
 - N'installe et ne mets à jour aucun paquet sans l'accord du membre. Pas de `npm audit fix`, pas de `npm update`.

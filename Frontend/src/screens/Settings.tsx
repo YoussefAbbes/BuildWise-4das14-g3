@@ -9,7 +9,7 @@ import { DitherArea } from '@/components/ui/dither-area'
 import { Preferences } from './Account'
 import { Blocks } from './common'
 import { niceTop } from './DashboardShared'
-import { Avatar, Block, Btn, DataTable, EmptyState, FormPanel, Page, Select, Skeleton, StatTiles, type Col } from '../ui/kit'
+import { Avatar, Block, Btn, DataTable, EmptyState, FormPanel, Page, Pill, Select, Skeleton, StatTiles, type Col } from '../ui/kit'
 
 interface Provider { id: string; label: string; model: string; available: boolean; allowed: boolean }
 interface Limit { maxCostUsd: number; hours: number | null /* sans période : une limite pour toujours */; spentUsd: number; resetsAt: string | null }
@@ -27,8 +27,8 @@ interface Spending {
 
 const usd = (n: number) => `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
-const effortLabel: Record<string, [string, string]> = { low: ['Rapide', 'Réponses courtes, le moins cher'], medium: ['Équilibré', 'Pour la plupart des questions'], high: ['Approfondi', 'Questions difficiles, plus lent et plus cher'] }
-const effortName = (e: string) => effortLabel[e]?.[0] ?? e
+const effortLabel: Record<string, string> = { low: 'Rapide', medium: 'Équilibré', high: 'Approfondi' }
+const effortName = (e: string) => effortLabel[e] ?? e
 
 /** Lit une adresse du service à l'ouverture de l'écran ; `set` pose la réponse d'une écriture sans relire. */
 function useRemote<T>(path: string | null) {
@@ -38,29 +38,32 @@ function useRemote<T>(path: string | null) {
   return { data, set, error, load }
 }
 function Remote<T>({ of, live, children }: { of: ReturnType<typeof useRemote<T>>; live: boolean; children: (data: T) => ReactNode }) {
-  if (!live) return <EmptyState text="Disponible avec un compte réel : le compte de démonstration ne parle à aucun service." />
+  if (!live) return <EmptyState text="Indisponible en démonstration." />
   if (of.data) return <>{children(of.data)}</>
   if (of.error) return <div className="state state-error" role="alert"><p>{of.error}</p><Btn small onClick={of.load}>Réessayer</Btn></div>
   return <Skeleton rows={4} />
 }
 
 const period = (l: Limit) => (!l.hours ? 'toute la durée du service' : l.hours % 24 === 0 ? `${l.hours / 24} jour${l.hours > 24 ? 's' : ''}` : `${l.hours} h`)
-function Usage({ limit }: { limit: Limit }) {
+function Usage({ limit, mine }: { limit: Limit; mine: number }) {
   const share = limit.maxCostUsd ? Math.min(1, limit.spentUsd / limit.maxCostUsd) : 1
   return (
     <div className="usage">
       <Blocks value={Math.round(share * 100)} label={`Dépense de la période : ${Math.round(share * 100)} % de la limite`} hot={share >= 0.8} />
-      <p><strong>{usd(limit.spentUsd)}</strong> sur {usd(limit.maxCostUsd)} pour toute l’équipe, par période de {period(limit)}{limit.resetsAt ? `. Remise à zéro le ${when(limit.resetsAt)}.` : '. La période commence à la prochaine question.'}</p>
+      <dl>
+        <div><dt>Équipe</dt><dd>{usd(limit.spentUsd)} / {usd(limit.maxCostUsd)}</dd></div>
+        <div><dt>Vous</dt><dd>{usd(mine)}</dd></div>
+        {limit.resetsAt && <div><dt>Remise à zéro</dt><dd>{when(limit.resetsAt)}</dd></div>}
+      </dl>
     </div>
   )
 }
 
-function Choice({ name, legend, hint, value, options, onChange }: { name: string; legend: string; hint?: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+function Choice({ name, legend, value, options, onChange }: { name: string; legend: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
   return (
     <fieldset>
       <legend>{legend}</legend>
       <div className="seg">{options.map(([v, l]) => <label key={v}><input type="radio" name={name} checked={value === v} onChange={() => onChange(v)} /><span>{l}</span></label>)}</div>
-      {hint && <p className="pref-hint">{hint}</p>}
     </fieldset>
   )
 }
@@ -70,20 +73,16 @@ function MyAssistant() {
   const remote = useRemote<AssistantSettings>(live ? endpoints.assistantSettings : null)
   const put = (mine: AssistantSettings['mine']) => act(async () => remote.set(await api<AssistantSettings>('PUT', endpoints.assistantMine, mine)), 'Réglage enregistré')
   return (
-    <Block title="Assistant" info="Vos choix valent pour vos prochaines questions, sur tous vos appareils.">
+    <Block title="Assistant">
       <Remote of={remote} live={live}>{(s) => {
         const effort = s.mine.effort ?? s.defaults.effort, provider = s.mine.provider ?? s.defaults.provider
         return (
           <div className="prefs">
-            {!s.enabled && <p className="notice">L’assistant est arrêté par l’administrateur. Vos anciennes conversations restent lisibles.</p>}
-            <Choice name="as-provider" legend="Modèle" value={provider} options={s.providers.map((p) => [p.id, p.label])}
-              hint={s.providers.length < 2 ? `${s.providers[0]?.model ?? 'Aucun modèle'} : le seul proposé pour le moment.` : s.providers.find((p) => p.id === provider)?.model}
+            {!s.enabled && <Pill tone="warn">Arrêté par l’administrateur</Pill>}
+            <Choice name="as-provider" legend="Modèle" value={provider} options={s.providers.map((p) => [p.id, p.model])}
               onChange={(v) => put({ ...s.mine, provider: v })} />
-            <Choice name="as-effort" legend="Effort de réflexion" value={effort} options={s.efforts.map((e) => [e, effortName(e)])} hint={effortLabel[effort]?.[1]} onChange={(v) => put({ ...s.mine, effort: v })} />
-            <div>
-              <Usage limit={s.limit} />
-              <p className="pref-hint">Votre part sur cette période : {usd(s.me.spentUsd)}, {s.me.requests} question{s.me.requests > 1 ? 's' : ''}. La limite est fixée par l’administrateur.</p>
-            </div>
+            <Choice name="as-effort" legend="Effort de réflexion" value={effort} options={s.efforts.map((e) => [e, effortName(e)])} onChange={(v) => put({ ...s.mine, effort: v })} />
+            <Usage limit={s.limit} mine={s.me.spentUsd} />
           </div>
         )
       }}</Remote>
@@ -135,12 +134,12 @@ export function AssistantAdminPage() {
             { label: 'Dépense totale', value: usd(d.totalUsd), icon: 'chartLine', note: `Sur ${range} jours` },
             { label: 'Questions posées', value: String(d.days.reduce((a, x) => a + x.requests, 0)), icon: 'help', note: `Par ${d.users.filter((u) => u.id).length} personne${d.users.filter((u) => u.id).length > 1 ? 's' : ''}` },
           ]} />
-          <Block title="Dépense par jour" info="En dollars, toutes personnes et tous modèles." className="figure"><Days days={d.days} /></Block>
+          <Block title="Dépense par jour ($)" className="figure"><Days days={d.days} /></Block>
           <Block title="Par utilisateur" flush><DataTable label="Dépense par utilisateur" cols={byUser} rows={d.users} empty="Personne n’a encore utilisé l’assistant sur cette période." /></Block>
           <Block title="Par modèle" flush><DataTable label="Dépense par modèle" cols={byModel} rows={d.models} empty="Aucun appel sur cette période." /></Block>
         </>
       )}</Remote>
-      <Block title="Réglages" info="Valent pour toute la plateforme, dès la prochaine question.">
+      <Block title="Réglages">
         <Remote of={settings} live={live}>{(s) => {
           const usable = s.providers.filter((p) => p.available)
           return (
@@ -161,7 +160,6 @@ export function AssistantAdminPage() {
                   }))
                   spending.load()
                 }} />
-              {s.providers.some((p) => !p.available) && <p className="notice">Sans clé d’API sur le serveur, donc pas proposé : {s.providers.filter((p) => !p.available).map((p) => p.label).join(', ')}.</p>}
             </>
           )
         }}</Remote>

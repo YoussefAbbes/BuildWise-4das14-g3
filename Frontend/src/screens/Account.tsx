@@ -8,7 +8,7 @@ import { fontLoaders, themes } from '../mock/themes'
 import { companies, companyName, roleLabel, users, type Company, type Role, type User } from '../mock/data'
 import { Waffle } from '../ui/dither'
 import { accounts, options } from './common'
-import { Avatar, Block, Btn, Data, DataTable, Drawer, EditDrawer, FormPanel, Page, RowActions, Select, type Col, type Field } from '../ui/kit'
+import { Avatar, Block, Btn, Data, DataTable, Drawer, EditDrawer, FormPanel, Page, Pill, RowActions, Select, type Col, type Field } from '../ui/kit'
 import { Icon } from './Icons'
 
 export function ProfilePage() {
@@ -39,13 +39,12 @@ export function ProfilePage() {
             { label: 'Nom complet', name: 'fullName', required: true, minLength: 2, value: user.fullName, autoComplete: 'name' },
             { label: 'E-mail personnel', name: 'contactEmail', type: 'email', value: user.contactEmail ?? '', autoComplete: 'email' },
           ]} />
-          <p className="notice">Les liens de connexion partent à votre e-mail personnel. Sans lui, ils partent à votre identifiant, s’il a une vraie boîte. Le rôle et l’entreprise se changent par l’administrateur.</p>
         </Block>
         <Block title="Changer mon mot de passe">
           <FormPanel cols={3} submit="Changer le mot de passe" done="Mot de passe changé" fields={[
             { label: 'Mot de passe actuel', name: 'currentPassword', type: 'password', required: true, autoComplete: 'current-password' },
-            { label: 'Nouveau (8 caractères au moins)', name: 'newPassword', type: 'password', required: true, minLength: 8, autoComplete: 'new-password' },
-            { label: 'Confirmer le nouveau', name: 'again', type: 'password', required: true, autoComplete: 'new-password' },
+            { label: 'Nouveau mot de passe', name: 'newPassword', type: 'password', required: true, minLength: 8, autoComplete: 'new-password' },
+            { label: 'Confirmer le mot de passe', name: 'again', type: 'password', required: true, autoComplete: 'new-password' },
           ]} onSubmit={async (v) => {
             if (v.newPassword !== v.again) throw new ApiError(400, 'Les deux mots de passe sont différents.', { again: 'Différent du nouveau mot de passe.' })
             await api('POST', endpoints.myPassword, { currentPassword: v.currentPassword, newPassword: v.newPassword })
@@ -61,11 +60,10 @@ const schemes: [Scheme, string][] = [['system', 'Système'], ['light', 'Clair'],
 export function Preferences() {
   const { settings, set, setPalette, setTheme } = useMock()
   const current = settings.palette[settings.version], theme = settings.theme[settings.version]
-  const fromTheme = themes.some((t) => t.id === current)
   // chaque aperçu « Aa » dans sa propre police
   useEffect(() => { Object.values(fontLoaders).forEach((load) => load().catch(() => {})) }, [])
   return (
-    <Block title="Préférences" info="Gardées sur cet appareil, pour ce navigateur.">
+    <Block title="Préférences">
       <div className="prefs" id="preferences">
         <fieldset>
           <legend>Apparence</legend>
@@ -74,10 +72,9 @@ export function Preferences() {
               <label key={s}><input type="radio" name="pref-scheme" checked={settings.scheme === s} onChange={() => set({ scheme: s })} /><span>{s !== 'system' && <Icon name={s === 'light' ? 'sun' : 'moon'} size={15} />}{s === 'system' ? `Système (${systemMode() === 'dark' ? 'sombre' : 'clair'})` : l}</span></label>
             ))}
           </div>
-          <p className="pref-hint">{settings.scheme === 'system' ? 'Suit le réglage de l’appareil, y compris quand il change.' : 'Reste ainsi, quel que soit le réglage de l’appareil.'}</p>
         </fieldset>
         <fieldset>
-          <legend>Couleurs <small>{fromTheme ? '(en ce moment celles du style choisi plus bas)' : ''}</small></legend>
+          <legend>Couleurs</legend>
           <div className="swatches">
             {palettes.map((p) => (
               <label key={p.id}>
@@ -89,7 +86,7 @@ export function Preferences() {
           </div>
         </fieldset>
         <fieldset>
-          <legend>Style <small>(couleurs, arrondis et ombres ensemble)</small></legend>
+          <legend>Style</legend>
           <div className="themes">
             <label>
               <input type="radio" name="pref-theme" className="sr-only" checked={!theme} onChange={() => setTheme(null)} />
@@ -112,8 +109,8 @@ export function Preferences() {
 
 const userFields = (u?: User): Field[] => [
   { label: 'Nom complet', name: 'fullName', required: true, minLength: 2, value: u?.fullName, autoComplete: 'off' },
-  ...(u ? [] : [{ label: 'E-mail (identifiant de connexion)', name: 'email', type: 'email', required: true, autoComplete: 'off' } as Field]),
-  { label: 'E-mail personnel (facultatif)', name: 'contactEmail', type: 'email', value: u?.contactEmail ?? '', autoComplete: 'off' },
+  ...(u ? [] : [{ label: 'E-mail', name: 'email', type: 'email', required: true, autoComplete: 'off' } as Field]),
+  { label: 'E-mail personnel', name: 'contactEmail', type: 'email', value: u?.contactEmail ?? '', autoComplete: 'off' },
   // création : aucun rôle choisi d'avance (le premier de la liste est Administrateur)
   { label: 'Rôle', name: 'role', type: 'select', options: u ? options.roles : [['', 'Choisir un rôle'], ...options.roles], value: u?.role ?? '', required: true },
   { label: 'Entreprise', name: 'companyId', type: 'select', required: true, options: u ? options.companies() : [['', 'Choisir une entreprise'], ...options.companies()], value: u?.companyId ?? '' },
@@ -134,10 +131,10 @@ function LinkDrawer({ link, onClose }: { link: Shown | null; onClose: () => void
   return (
     <Drawer open title={`Lien d’accès de ${link.name}`} onClose={onClose}>
       <div className="form" style={{ ['--cols' as string]: 1 }}>
-        <p>{link.sent ? <>Un e-mail vient de partir à <strong>{link.sentTo}</strong>. Vous pouvez aussi donner ce lien vous-même.</> : 'Aucun e-mail n’est parti : copiez ce lien et envoyez-le à la personne, par message par exemple.'}</p>
+        <Pill tone={link.sent ? 'ok' : 'warn'}>{link.sent ? `Envoyé à ${link.sentTo}` : 'E-mail non envoyé'}</Pill>
         <label><span>Lien</span><input ref={field} readOnly value={url} onFocus={(e) => e.currentTarget.select()} /></label>
         <div className="form-foot"><Btn kind="primary" icon="check" onClick={copy}>Copier le lien</Btn></div>
-        <p className="muted">Il sert une seule fois, jusqu’au {new Date(link.expiresAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. La personne y choisit son mot de passe. Un nouveau lien annule celui-ci.</p>
+        <p className="muted">Valable jusqu’au {new Date(link.expiresAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
       </div>
     </Drawer>
   )
@@ -164,8 +161,8 @@ function Requests({ onLink }: { onLink: (l: Shown) => void }) {
     ) },
   ]
   return (
-    <Block title={rows.length ? `Demandes en attente (${rows.length})` : 'Demandes en attente'} info="Envoyées par « Demander un accès », sur l’écran de connexion." flush={rows.length > 0}>
-      {error ? <p className="notice" role="alert">{error}</p> : <DataTable label="Demandes en attente" cols={cols} rows={rows} empty="Aucune demande en attente." />}
+    <Block title={rows.length ? `Demandes en attente (${rows.length})` : 'Demandes en attente'} flush={rows.length > 0}>
+      {error ? <div className="state state-error" role="alert"><p>{error}</p><Btn small onClick={load}>Réessayer</Btn></div> : <DataTable label="Demandes en attente" cols={cols} rows={rows} empty="Aucune demande en attente." />}
       <Drawer open={Boolean(open)} title={`Accepter ${open?.fullName ?? ''}`} onClose={() => setOpen(null)}>
         {open && <>
           {open.message && <blockquote className="req-message">{open.message}</blockquote>}
@@ -209,7 +206,6 @@ export function UsersPage() {
       <Requests onLink={setLink} />
       <Block title="Créer un compte">
         <FormPanel cols={3} submit="Créer le compte" done="Compte créé" fields={userFields()} onSubmit={async (v) => { const id = await save('user', v); if (live) await newLink(id, v.fullName) }} />
-        <p className="notice">Aucun mot de passe à inventer : la personne reçoit un lien à usage unique et choisit le sien. L’e-mail personnel sert quand l’identifiant n’a pas de vraie boîte.</p>
       </Block>
       {rows.length > 0 && <Block title="Comptes par entreprise et par rôle" info="Un carré par compte."><Data rows={4}><Waffle key={company} {...accounts(company)} /></Data></Block>}
       <Block title="Utilisateurs" flush><DataTable label="Utilisateurs" cols={cols} rows={rows} empty="Aucun compte." /></Block>

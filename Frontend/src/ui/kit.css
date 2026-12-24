@@ -1,6 +1,5 @@
-/* Primitives de la maquette. Couleurs : jetons posés par la palette choisie (store.tsx → applyPalette).
-   Version A = référence BMS (cartes blanches arrondies sur fond gris, barre supérieure pleine largeur).
-   Version B = référence BuildIQ (panneau blanc posé sur la barre sombre, titres et outils sur une ligne). */
+/* Primitives de la maquette ; couleurs : jetons posés par la palette choisie (store.tsx → applyPalette).
+   Version A : cartes arrondies sur fond gris, barre pleine largeur. Version B : panneau blanc sur barre sombre. */
 :root {
   --soft: var(--canvas);
   --action-ink: var(--action); --danger-ink: var(--danger); --ok-ink: var(--ok); --warn-ink: var(--warn);
@@ -213,8 +212,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .chip { display: inline-flex; padding: 3px 9px; border-radius: var(--r-sm); background: var(--soft); border: 1px solid var(--line); font-size: 0.75rem; font-weight: 500; }
 
 /* ---------- États ---------- */
-/* Chargement (v5.3) : une seule horloge (--sheen, sur la page) et un seul reflet (dégradé fixé à la fenêtre) pour tous les emplacements,
-   cartes, bandeau et blocs compris. Ce qui est déjà une donnée devient un emplacement gris de la même taille. */
+/* Chargement : une seule horloge (--sheen, sur la page) et un seul reflet, fixé à la fenêtre, pour tous les emplacements. */
 @property --sheen { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
 [data-loading] { animation: sheen 1.8s linear infinite; }
 @keyframes sheen { from { --sheen: 100%; } to { --sheen: 0%; } }
@@ -262,7 +260,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .form-group { min-width: 0; margin: 0; padding: 0; border: 0; }
 .form-group > legend { padding: 0; margin-bottom: 6px; color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .form-group > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px 12px; }
-.form :is(label, .lbl) { display: grid; align-content: start; gap: 6px; min-width: 0; } /* ne s'étire pas à la hauteur d'un Pixel Select voisin */
+/* ne s'étire pas à la hauteur d'un Pixel Select voisin */
+.form :is(label, .lbl) { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .form :is(label, .lbl) > span:first-child { font-size: 12.5px; font-weight: 500; line-height: 1.5; } /* = étiquette du Pixel Select */
 .form input:not([type='range']), .form select, .form textarea {
   width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--r-ctl);
@@ -314,7 +313,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .files-empty strong { font-size: 1rem; font-weight: 600; }
 .files-empty span { color: var(--muted); font-size: 0.875rem; }
 .px-drawer { position: relative; display: block; max-width: 100%; }
-.px-drawer [data-hairline] { position: absolute; left: 50%; top: 50%; width: 336px; translate: -50% -50%; opacity: 0; } /* même échelle que le canvas : 400 × 0,42 × 2 px */
+/* même échelle que le canvas : 400 × 0,42 × 2 px */
+.px-drawer [data-hairline] { position: absolute; left: 50%; top: 50%; width: 336px; translate: -50% -50%; opacity: 0; }
 .px-drawer canvas { position: relative; display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 .file-add { margin-top: 12px; border: 1px dashed color-mix(in srgb, var(--action) 50%, var(--line)); }
 
@@ -447,7 +447,7 @@ td > input + .field-err { display: block; margin-top: 4px; }
 :root[data-version='B'] .topbar-tools .toggle::before { content: ''; position: absolute; left: -8px; top: 7px; bottom: 7px; width: 1px; background: var(--line); }
 :root[data-version='B'] .topbar-tools .b-primary { height: 36px; border-radius: 6px; margin-left: 6px; }
 
-/* ---------- Pixel Select (src/components/ui/px-select.tsx) : placement seulement ; son style à lui l'emporte (Malek : « the component wins ») ---------- */
+/* ---------- Pixel Select (src/components/ui/px-select.tsx) : placement seulement, son propre style l'emporte ---------- */
 .mock-field { flex: 1; min-width: 170px; }
 .table-wrap.pop-out { overflow: visible; } /* le menu d'une liste dans le tableau doit pouvoir dépasser */
 .table-wrap.pop-out td { vertical-align: top; }
@@ -460,7 +460,8 @@ td > input + .field-err { display: block; margin-top: 4px; }
 /* la scène garde son fond clair dans les deux modes ; son bleu suit la palette */
 .err-stage { width: 100%; border-radius: var(--r-card, 16px); overflow: hidden; background: var(--ep-bg, #fafafa); margin-bottom: 18px; --ep-blue: var(--action); }
 .err-stage { --ep-bg: var(--bg); } /* la scène se pose sur la page, sans cadre */
-:root[data-theme='dark'] .err-stage { --ep-line: color-mix(in srgb, var(--ink) 80%, var(--bg)); } /* traits posés sur le fond sombre ; les formes noires et leurs traits gardent --ep-ink */
+/* traits sur le fond sombre ; les formes noires et leurs traits gardent --ep-ink */
+:root[data-theme='dark'] .err-stage { --ep-line: color-mix(in srgb, var(--ink) 80%, var(--bg)); }
 .err-code { margin: 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .err h1 { margin: 0; font-size: clamp(1.375rem, 3.4vw, 1.875rem); line-height: 1.2; text-wrap: balance; }
 .err-text { margin: 6px 0 18px; color: var(--muted); max-width: 44ch; text-wrap: pretty; }

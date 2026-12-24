@@ -8,7 +8,7 @@ import { ConfirmDialog } from './ui/ConfirmDialog'
 import { Toasts } from './ui/Toasts'
 import { DEMO } from './config'
 
-// Sans les comptes de démonstration (VITE_DEMO=false, la version livrée) : les notes en pointillés, qui expliquent la maquette, ne sont pas montrées.
+// Sans comptes de démonstration (VITE_DEMO=false), les notes en pointillés qui expliquent la maquette sont masquées.
 if (!DEMO) document.documentElement.dataset.product = 'true'
 import { ApiError } from './api/http'
 import type { AccessView } from './screens/LoginAccess'
@@ -24,7 +24,7 @@ const Shell = lazy(loadShell)
 const LoadingPage = lazy(() => loadLoadingPage().then((m) => ({ default: m.LoadingPage })))
 const ErrorPage = lazy(() => loadErrorPage().then((m) => ({ default: m.ErrorPage })))
 
-// Précharge Shell + Dashboard en parallèle au survol d'un compte démo ou dès qu'une session est ouverte (supprime la cascade Shell → Dashboard).
+// Précharge Shell et Dashboard ensemble (survol d'un compte démo ou session ouverte), au lieu de l'un après l'autre.
 function warmApp() {
   void loadShell()
   void import('./screens/Dashboard')
@@ -38,7 +38,7 @@ export default function App() {
 
 function Root() {
   const { user, signInAs, signIn: realSignIn, loading, settings, set, path } = useMock()
-  // page de chargement à l'ouverture et après la connexion : le logo a le temps de se poser (0,93 s), puis elle s'efface sur l'écran déjà prêt
+  // la page de chargement reste le temps que le logo se pose (0,93 s), puis s'efface sur l'écran déjà prêt
   const [boot, setBoot] = useState<'on' | 'leaving' | null>(() => (user && !prefersReducedMotion() ? 'on' : null))
   useEffect(() => {
     if (!boot) return

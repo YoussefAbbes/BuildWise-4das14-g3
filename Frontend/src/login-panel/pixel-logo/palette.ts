@@ -1,7 +1,5 @@
-// The effect's colours as one set, so the whole look (the heap, the funnels, the name, the site, the street and
-// the panel around them) can be tried in another palette while the colours are not final. The picture behind
-// the opening keeps its own colours. The first palette is the one everything was drawn in. The others take four colours from the mock UI's palettes, light side
-// (mockui/src/mock/palettes.ts: background, foreground, primary, a chart colour), and work the rest out.
+// The effect's colours as one set; the picture behind the opening keeps its own.
+// All but the first take four colours from the app's palettes, light side (src/mock/palettes.ts), and work the rest out.
 import { GROUND, PALE, SPARK, setColours, shades, type Colours } from './config.ts';
 import { mix, rgb } from './maths.ts';
 import { BRICK, DARK, JOINT, LIGHT, WALL, tintSite } from './site-brush.ts';

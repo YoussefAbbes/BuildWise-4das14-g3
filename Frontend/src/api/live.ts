@@ -1,6 +1,5 @@
-// Données réelles : lit chaque service par la Gateway, traduit ses réponses dans les formes que lisent les écrans (mock/data.ts),
-// puis calcule ce qu'aucun service ne garde (liens, notes, budgets, alertes, séries des graphiques).
-// Un service en panne ne bloque pas les autres : ses tableaux restent vides et son nom revient dans la liste rendue par load.
+// Données réelles : lit les services par la Gateway et traduit leurs réponses dans les formes de mock/data.ts.
+// Un service en panne ne bloque pas les autres : ses tableaux restent vides et load rend son nom.
 import { endpoints } from '../config.ts'
 import { canRead, type Res } from '../mock/flow.ts'
 import { api } from './http.ts'
@@ -80,8 +79,7 @@ const allServices: Service[] = ['identity', 'planning', 'workforce', 'evaluation
 let down: Service[] = []
 
 /** Relit les services demandés (tous par défaut), puis recalcule ce qui en dépend.
- *  Tous les appels indépendants partent ensemble dès la première vague ; seuls stock et coûts par chantier attendent GET /projects
- *  (sans attendre la fin des autres services ni celle des phases/tâches). */
+ *  Les appels partent ensemble ; seuls stock et coûts par chantier attendent GET /projects. */
 export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
   me = user
   if (!d.LIVE) return [] // déconnexion pendant le chargement : les tableaux sont déjà revenus aux exemples
@@ -305,7 +303,8 @@ function series() {
   // portefeuille : faute d'historique d'avancement dans les services, la dépense réelle cumulée des sept derniers mois,
   // contre le budget consommé régulièrement sur la durée de chaque chantier
   const first = addMonths(`${d.TODAY.slice(0, 7)}-01`, -6), months = Array.from({ length: 7 }, (_, i) => addMonths(first, i))
-  const cutoffs = months.map((m) => { const next = addMonths(m, 1); return next > d.TODAY ? addDays(d.TODAY, 1) : next }) // mois en cours : jusqu'à aujourd'hui
+  // mois en cours : jusqu'à aujourd'hui
+  const cutoffs = months.map((m) => { const next = addMonths(m, 1); return next > d.TODAY ? addDays(d.TODAY, 1) : next })
   const spentBuckets = new Array<number>(7).fill(0)
   for (const c of d.costs) {
     for (let i = 0; i < 7; i++) if (c.date < cutoffs[i]) { spentBuckets[i] += c.amount; break }

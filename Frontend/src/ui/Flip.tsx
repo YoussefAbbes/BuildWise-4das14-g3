@@ -1,13 +1,12 @@
-// Survol des cartes (v5.1) : la carte passe à la couleur opposée de la palette. Blanc → bleu, bleu → orange, orange → blanc.
-// Le contenu existe une seconde fois dans les couleurs inversées, posé par-dessus et découpé par les pixels du panneau de connexion :
-// texte, icônes et barres changent donc exactement là où les pixels passent. Le front monte vers le curseur et se bombe sous lui.
-// v5.2 : sur une carte il s'arrête vers 55 à 60 % de la hauteur, juste sous le grand chiffre ; sur un bouton d'une ligne il couvre tout.
+// Survol des cartes : le contenu existe une seconde fois en couleurs inversées (blanc → bleu → orange → blanc), découpé par les pixels.
+// Sur une carte le front s'arrête vers 55 à 60 % de la hauteur, sous le grand chiffre ; sur un bouton d'une ligne il couvre tout.
 import { useEffect, useRef, type ReactNode } from 'react'
 import { lift, taken } from './dissolve-math'
 import { prefersReducedMotion } from '@/components/ui/px-select-utils/motion'
 
 /** À poser en dernier enfant d'un élément positionné, avec le même contenu que lui. Couleurs : `.flip-*` dans v4.css. */
-export function Flip({ to, children, intro }: { to: 'blue' | 'orange' | 'white'; children: ReactNode; intro?: number /* vague d'arrivée, rang de la carte */ }) {
+// intro : rang de la carte dans la vague d'arrivée
+export function Flip({ to, children, intro }: { to: 'blue' | 'orange' | 'white'; children: ReactNode; intro?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current!, host = el.parentElement!, still = prefersReducedMotion()

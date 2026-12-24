@@ -83,7 +83,7 @@ export type Turn = {
 }
 
 /** A conversation in the user's list. */
-export type Session = { id: string; /** The first question, cut short by the service. */ title: string; /** ISO */ updatedAt: string; status: TurnStatus
+export type Session = { id: string; /** First question, cut short */ title: string; /** ISO */ updatedAt: string; status: TurnStatus
   /** Put away by the user: done with, out of the way, still there. Asking something in it brings it back. NOT in the service yet. */
   settled?: boolean
 }

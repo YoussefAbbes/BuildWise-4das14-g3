@@ -1,6 +1,5 @@
-// Courbe remplie en trame de pixels, d'après « Dither Growth Chart » de 21st.dev (su2491251). Adapté : une vraie série réalisée et une
-// série prévue (au lieu de données générées), même moteur canvas que px-bars (dessine seulement quand c'est utile, au lieu d'une boucle
-// sans fin), sans motion ni lucide. Gardé : le remplissage en pixels qui se lève au chargement et le curseur avec son étiquette.
+// Courbe remplie en trame de pixels, d'après « Dither Growth Chart » de 21st.dev (su2491251) : une série réalisée et une série prévue.
+// Même moteur canvas que px-bars : dessine seulement quand c'est utile, sans boucle permanente.
 import * as React from 'react'
 import { clamp, easeOutCubic, rgba } from './px-select-utils/math'
 import { readColor } from './px-select-utils/color'
@@ -11,7 +10,8 @@ const AXIS = 34, CELL = 3
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] // trame ordonnée 4 × 4
 
 export function DitherArea({ labels, values, planned, max, step, unit, label, height = 236 }: {
-  labels: string[]; values: number[]; planned?: number[] /* sans elle : une seule série, l'étiquette ne parle pas de prévu */; max: number; step: number; unit: string; label: string; height?: number
+  // sans `planned` : une seule série, l'étiquette ne parle pas de prévu
+  labels: string[]; values: number[]; planned?: number[]; max: number; step: number; unit: string; label: string; height?: number
 }) {
   const hovered = React.useRef(-1)
   const start = React.useRef(0)

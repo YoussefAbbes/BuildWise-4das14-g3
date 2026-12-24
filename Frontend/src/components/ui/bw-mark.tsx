@@ -4,16 +4,8 @@ import { useId } from "react"
 import { cn } from "@/lib/utils"
 import { B_JOINTS, B_LOOSE, B_NOTCHES, B_PATH, W_PATH } from "@/components/ui/bw-mark-data"
 
-/**
- * The BW mark of logos-v3 without colour; the W is plain. The B always keeps its brick OUTLINE (the two bricks missing at its left
- * edge, the two loose bricks); `texture={false}` drops the mortar joints inside it.
- * Fill is currentColor, so the tone comes from the parent (`text-muted-foreground` in BwLoader).
- *  - lay:     the courses drop into place bottom-up over a faint ghost, the B first; each course joins the one below it
- *             without a seam as soon as it lands; after a hold they lift off again TOP-first (the reverse), so the course
- *             underneath is always whole and no join ever shows
- *  - shimmer: skeleton-style, a lighter band sweeps across a faint mark (the `skeleton-shimmer` keyframes)
- * Reduced motion: the whole mark shows and only breathes its opacity (index.css).
- */
+/** The BW mark in currentColor. `texture={false}` drops the mortar joints inside the B; its brick outline always stays.
+ *  `lay` drops the courses bottom-up and lifts them off top-first, so no join ever shows. Reduced motion: only the opacity breathes. */
 export type BwMarkMotion = "lay" | "shimmer"
 
 const COURSES = 7 // the B's courses are 100 units tall; bands are cut in the middle of the joints

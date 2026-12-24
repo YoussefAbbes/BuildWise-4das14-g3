@@ -54,11 +54,8 @@ function grid(canvas: HTMLCanvasElement, w: number, h: number) {
 const REACH = { below: 26, beside: 14, above: 9 }
 const MARGIN = 36 // the canvas around the box; pixels.css has the same number
 
-/**
- * The squares around a rounded box (its parent), in place of a shadow: sparse and pale, a shadow rather than a frame (Malek: "lower the effect on
- * the composer"), thinning outward.
- * `level` is how far they reach (0 to 1); each new `burst` throws them out once and lets them fall back.
- */
+/** The squares around a rounded box (its parent), in place of a shadow: sparse and pale, thinning outward.
+ *  `level`: how far they reach (0 to 1). Each new `burst` throws them out once and lets them fall back. */
 export function PixelHalo({ level, burst }: { level: number; burst: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const to = useRef(level), go = useRef<(throwOut: boolean) => void>(undefined)
@@ -76,7 +73,7 @@ export function PixelHalo({ level, burst }: { level: number; burst: number }) {
         const dx = Math.abs(x) - w / 2 + r, dy = Math.abs(y) - h / 2 + r
         const out = Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r
         if (out < -SQUARE) continue // under the box
-        const down = y / (Math.abs(x - Math.max(-w / 2 + r, Math.min(w / 2 - r, x))) + Math.abs(y) + 0.01) // 1 straight below, -1 straight above
+        const down = y / (Math.abs(x - Math.max(-w / 2 + r, Math.min(w / 2 - r, x))) + Math.abs(y) + 0.01) // 1 straight below, -1 above
         const reach = (REACH.beside + (down > 0 ? REACH.below - REACH.beside : REACH.beside - REACH.above) * down) * now
         const up = out / Math.max(1, reach)
         if (up >= 1 || !taken(col, row, 0.52 + Math.max(0, up) * 0.48, time)) continue

@@ -1,18 +1,5 @@
-// BuildWise pixel logo. A heap of pixels gathers under the middle of the panel; its pixels are drawn up three
-// funnels into the feet of the B and the W and on along the letters' strokes, at a steady pace, until the mark
-// stands; still in pixels, it shrinks and expands to both sides into the name; a wipe from left to right then
-// smooths the pixels into the crisp vector name. Over the name, a lens follows the pointer and shows the pixel
-// layer again, magnified. No library, no framework: the React wrapper is ../panel/PixelLogo.tsx.
-//
-//   const logo = mountPixelLogo(stage, box, sky, BW_LOGO, phase => ...);
-//   logo.play()             run the opening from the start
-//   logo.seek(seconds)      draw one exact moment of the opening (for stills and checks)
-//   logo.lens(0.3, 0.5)     put the lens at that fraction of the name's box; logo.lens(null) takes it away
-//   logo.destroy()
-//
-// `stage` is an empty element that covers the whole panel (the effect fills it); `box` is the element where
-// the name rests, and where the lens works; `sky` is an element whose bottom edge is where the picture ends and
-// the panel's white lower half begins.
+// BuildWise pixel logo, without library or framework; the React wrapper is ../panel/PixelLogo.tsx.
+// `stage` covers the whole panel, `box` is where the name rests and the lens works, `sky`'s bottom edge is where the picture ends.
 import { shootingAt } from './backdrop.ts';
 import { PICTURE, TIME } from './config.ts';
 import { createLayers, letterPasses } from './layers.ts';

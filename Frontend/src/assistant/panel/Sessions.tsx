@@ -6,7 +6,8 @@ import type { Session } from '../contract'
 import { Orb } from '../orb/thinking-orbs'
 import { glue, useGT, useLocale } from '../i18n'
 
-type Props = { sessions: Session[]; /** null while the conversation is new. */ current: string | null; onOpen: (id: string) => void; onSettle: (id: string, settled: boolean) => void }
+// `current`: null while the conversation is new.
+type Props = { sessions: Session[]; current: string | null; onOpen: (id: string) => void; onSettle: (id: string, settled: boolean) => void }
 
 /** One that works, or waits for the user, is not done with. */
 export const canSettle = (s: Session) => !s.settled && (s.status === 'done' || s.status === 'failed')

@@ -22,7 +22,7 @@ let onExpired = () => {}
 export const getSession = () => session
 export function setSession(s: Session | null) {
   session = s
-  try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY) } catch { /* stockage bloqué : session en mémoire seulement */ }
+  try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY) } catch { /* stockage bloqué */ }
 }
 /** Appelé quand le jeton ne peut plus être renouvelé : l'application revient à l'écran de connexion. */
 export const onSessionExpired = (f: () => void) => { onExpired = f }

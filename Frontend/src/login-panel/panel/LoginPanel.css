@@ -1,7 +1,5 @@
-/* BuildWise login, right-hand panel: its tokens, its type, and where each part goes. The parts bring their own
-   looks (PixelLogo.css, Reviews.css, Partners.css) and take their colours from the tokens here. */
-/* DM Sans for everything that is read; Jersey 15, a pixel face, for a few small labels only. Both are free (SIL
-   Open Font License, texts in ./fonts) and served from here, Latin subset. The BuildWise name is drawn, not set. */
+/* BuildWise login, right-hand panel: the tokens its parts take their colours from, its type, and where each part goes.
+   DM Sans, and Jersey 15 for a few small labels: SIL Open Font License, texts in ./fonts, Latin subset. */
 @font-face { font-family: "DM Sans"; font-weight: 100 1000; font-display: swap; src: url(./fonts/DMSans-latin.woff2) format("woff2"); }
 @font-face { font-family: "Jersey 15"; font-weight: 400; font-display: swap; src: url(./fonts/Jersey15-latin.woff2) format("woff2"); }
 

@@ -1,7 +1,5 @@
-// Créer, modifier, supprimer : une description par type d'élément, la même pour les deux modes.
-// Compte réel : appel au service, puis relecture de ce service. Compte de démonstration : le même changement dans les données d'exemple.
-// Les formulaires envoient des valeurs texte nommées comme les champs des services (startDate, hourlyRate…) :
-// les erreurs de validation renvoyées par un service retombent ainsi sur le bon champ.
+// Créer, modifier et supprimer, par type d'objet : adresse et corps attendus par le service, puis relecture de ce qui en dépend.
+// Sans session (démonstration), les mêmes actions changent les données d'exemple en mémoire.
 import { endpoints as E } from '../config.ts'
 import { api, ApiError } from './http.ts'
 import { blank, link, load, map, type Service } from './live.ts'
@@ -16,7 +14,7 @@ const instant = (date: string) => (date ? new Date(`${date}T12:00:00`).toISOStri
 interface Def {
   list: Row[]
   service: Service
-  /** Autres services à relire un peu plus tard : les événements (coût d'un pointage, tâche bloquée par une pénurie) y arrivent après coup. */
+  /** Services à relire un peu plus tard : les événements (le coût d'un pointage…) y arrivent après coup. */
   also?: Service[]
   url: (v: Values) => string
   item: (id: string, row: Row) => string
@@ -45,7 +43,11 @@ const defs = {
   user: {
     list: d.users, service: 'identity', url: () => E.registrations, item: E.user,
     form: (r) => ({ fullName: r.fullName, email: r.email, role: r.role, companyId: s(r.companyId), contactEmail: s(r.contactEmail) }),
-    body: (v, _u, editing) => ({ fullName: v.fullName.trim(), role: v.role, companyId: v.companyId || null, contactEmail: v.contactEmail?.trim() || (editing ? '' : null) /* '' efface, null laisse tel quel */, ...(editing ? {} : { email: v.email.trim() }) }),
+    // contactEmail : '' efface l'adresse, null la laisse telle quelle
+    body: (v, _u, editing) => ({
+      fullName: v.fullName.trim(), role: v.role, companyId: v.companyId || null,
+      contactEmail: v.contactEmail?.trim() || (editing ? '' : null), ...(editing ? {} : { email: v.email.trim() }),
+    }),
     row: (b, v) => map.user({ ...b, email: v.email }),
   },
   project: {
@@ -65,7 +67,8 @@ const defs = {
     body: (v, _u, editing) => ({ name: v.name.trim(), plannedEnd: v.plannedEnd, requiredSkill: v.requiredSkill, ...(editing ? { progress: num(v.progress), status: v.status } : { phaseId: v.phaseId }) }),
     row: (b, v) => {
       const t = map.task({ progress: 0, status: 'TODO', ...b, phaseId: v.phaseId, projectId: d.phases.find((p) => p.id === v.phaseId)?.projectId })
-      return d.tasks.some((x) => x.id === t.id) ? t : { ...t, start: t.due < d.TODAY ? t.due : d.TODAY } // nouvelle tâche : elle commence aujourd'hui
+      // nouvelle tâche : elle commence aujourd'hui
+      return d.tasks.some((x) => x.id === t.id) ? t : { ...t, start: t.due < d.TODAY ? t.due : d.TODAY }
     },
   },
   worker: {
@@ -155,7 +158,8 @@ async function reread(user: d.User, x: Def, changed: () => void) {
   await load(user, [x.service])
   if (!x.also) return
   clearTimeout(later)
-  later = setTimeout(() => { load(user, x.also).then(changed, () => {}) }, 1500) // ponytail: délai fixe ; un flux d'événements (SSE) le remplacerait
+  // ponytail: délai fixe ; un flux d'événements (SSE) le remplacerait
+  later = setTimeout(() => { load(user, x.also).then(changed, () => {}) }, 1500)
 }
 
 /** Crée (sans id) ou modifie (avec id). Rend l'identifiant de la ligne. `changed` est rappelé si une relecture différée arrive. */

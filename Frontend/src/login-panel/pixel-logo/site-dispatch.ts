@@ -1,6 +1,5 @@
-// The right end: the project chief dispatching the day's tasks. A task board on posts, the chief pointing the
-// way, three workers taking their orders, and the machines already at it: a wheel loader, an excavator loading a
-// dump truck. 81 units wide.
+// The right end: the project chief dispatching the day's tasks, three workers, a wheel loader, an excavator and a dump truck.
+// 81 units wide.
 import { BRICK, CHIEF, GLASS, OCHRE, LIGHT, STEEL, VEST, WORKER, walking, type Brush } from './site-brush.ts';
 import { excavator, loader, truck } from './site-machines.ts';
 

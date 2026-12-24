@@ -1,8 +1,5 @@
-// Graphiques de la v5 : des formes de graphique ordinaires (contours lisses, SVG ou HTML) dont seul le remplissage est en pixels, par une
-// trame ordonnée 4 × 4. Formes choisies sur 21st.dev : radar « Chart Radar Dither », anneau « Dither Donut Chart », entonnoir « Funnel
-// Chart », carte proportionnelle « Treemap », calendrier de chaleur « Calendar Heatmap », un carré par unité « Waffle ». Réécrites ici : les
-// originaux tournent en boucle ou demandent motion, d3 et @tanstack/charts. Aucune dépendance, une animation à l'apparition, aucune boucle.
-// Partout : survol et clavier donnent la valeur, et le texte du graphique existe aussi pour un lecteur d'écran.
+// Graphiques à remplissage en pixels (trame ordonnée 4 × 4), formes d'après 21st.dev : « Chart Radar Dither », « Dither Donut Chart »,
+// « Funnel Chart », « Treemap », « Calendar Heatmap », « Waffle ». Réécrites sans dépendance ni boucle permanente.
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Avatar } from './kit'
 import './dither.css'
@@ -30,7 +27,7 @@ export function mask(level: number): CSSProperties {
   }
   return { maskImage: m, maskSize: `${TILE}px ${TILE}px` }
 }
-/** Cinq remplissages distincts par la densité autant que par la couleur : l'orange et le rouge restent réservés à ce qui demande attention. */
+/** Cinq remplissages distincts par la densité autant que par la couleur ; orange et rouge restent réservés à ce qui demande attention. */
 export const fills: [tone: string, level: number][] = [['var(--ink)', 16], ['var(--series)', 16], ['var(--series)', 9], ['var(--series)', 4], ['var(--ink)', 2]]
 const Swatch = ({ n }: { n: number }) => <i className="swatch" style={{ ['--t' as string]: fills[n][0] }}><b style={mask(fills[n][1])} /></i>
 

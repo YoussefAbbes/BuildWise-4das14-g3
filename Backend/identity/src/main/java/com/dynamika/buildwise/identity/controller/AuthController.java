@@ -73,7 +73,7 @@ public class AuthController {
         return Map.of();
     }
 
-    @PostMapping("/password/forgot")
+    @PostMapping("/password-links")
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(summary = "Mot de passe oublié",
             description = "Envoie un lien (1 h) si le compte existe. La réponse est toujours la même.")
@@ -82,7 +82,7 @@ public class AuthController {
         return Map.of();
     }
 
-    @GetMapping("/password/links/{token}")
+    @GetMapping("/password-links/{token}")
     @Operation(summary = "Lire un lien d'accès", description = "404 s'il est inconnu, déjà utilisé ou expiré.")
     public LinkInfoResponse link(@PathVariable String token) {
         return passwords.findLink(token);

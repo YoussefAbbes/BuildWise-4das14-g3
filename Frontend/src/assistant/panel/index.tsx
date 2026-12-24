@@ -200,15 +200,14 @@ export function AssistantFrame({ view, onView, sessions, current, onOpen, onSett
   )
 }
 
-/**
- * The reader's place in the conversation. It follows new content down while they are at the end; once they scroll up it leaves
- * them there, and when the column changes width it keeps the same line at the top.
- */
+/** The reader's place: follows new content while they are at the end, leaves them there once they scroll up,
+ *  and keeps the same line at the top when the column changes width. */
 function useReading(scroll: RefObject<HTMLDivElement | null>, content: ReactNode, current: string | null) {
   const follow = useRef<HTMLDivElement>(null), stuck = useRef(true), top = useRef(0)
   const line = useRef<{ el: Element; top: number } | null>(null)
   const [behind, setBehind] = useState(false)
-  const toEnd = () => { const b = scroll.current; if (b) b.scrollTop = b.scrollHeight } // gone when the session ends: the observer below can still fire once
+  // gone when the session ends: the observer can still fire once
+  const toEnd = () => { const b = scroll.current; if (b) b.scrollTop = b.scrollHeight }
 
   // A question just asked, or another conversation opened: go to its end, wherever the reader was.
   const turns = useRef(0), shown = useRef(current)

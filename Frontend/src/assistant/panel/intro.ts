@@ -1,7 +1,5 @@
-// The welcome intro: the BuildWise wordmark, as the app's small square pixels, flies into the base orb and becomes it.
-// It is an OrbRender, so the orb file stays as it is: the orb tells us every frame where each dot lands on the spinning
-// sphere, and we draw that dot somewhere between its wordmark pixel and that spot. At the end each dot is exactly the
-// plain orb's dot, still spinning, so nothing jumps when the intro is over.
+// The welcome intro: the BuildWise wordmark, in small square pixels, flies into the base orb and becomes it.
+// Each dot ends exactly on the plain orb's dot, still spinning, so nothing jumps when the intro is over.
 import { BW_LOGO } from '@panel/pixel-logo/logo-data'
 import type { OrbRender } from '../orb/thinking-orbs'
 
@@ -68,11 +66,8 @@ const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return
 /** Timings in ms from the panel opening. The word holds long enough to be read, then leaves letter by letter, left first. */
 export const HOLD = 520, SPREAD = 560, JITTER = 140, FLY = 1300
 
-/**
- * Pairs each pixel with a dot so the word folds into the sphere without crossing itself: both sets are cut into the same
- * number of vertical slices by rank of x, and paired by rank of y inside each slice. The dots taken are the ones most in
- * front, so the pixels land where they stay visible.
- */
+/** Pairs each pixel with a dot so the word folds into the sphere without crossing itself: same number of vertical slices
+ *  by rank of x, then rank of y inside each. The dots taken are those most in front, where the pixels stay visible. */
 function pair(px: Px[], dots: Float32Array, n: number) {
   const front = [...Array(n).keys()].sort((a, b) => dots[b * 4 + 3] - dots[a * 4 + 3]).slice(0, px.length)
   const words = [...px.keys()].sort((a, b) => px[a].x - px[b].x)

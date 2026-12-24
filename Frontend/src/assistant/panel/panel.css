@@ -5,7 +5,7 @@
   --ai-dock: round(clamp(400px, 30vw, 480px), 1px); /* the docked column */
   --ai-edge: var(--ink); /* the squares of the edge */
 }
-:root[data-theme='dark'] { --ai-edge: var(--side-line); } /* page and tint are both deep navy there: the structure colour is what shows on them */
+:root[data-theme='dark'] { --ai-edge: var(--side-line); } /* page and tint are both deep navy there: the structure colour shows on them */
 
 /* ---------- Launcher ---------- */
 .ai-mark { overflow: visible; }
@@ -16,7 +16,8 @@
 /* ---------- The app makes room ---------- */
 /* Only the shell gets narrower: the document still scrolls, so the app's sticky bars and its scroll-to-top keep working. */
 :root[data-ai-dock] .shell { inline-size: calc(100% - var(--ai-dock)); }
-:root[data-ai-dock='rtl']:dir(ltr) .shell { margin-inline-start: var(--ai-dock); } /* workbench only: an Arabic assistant beside a page that is still left to right */
+/* workbench only: an Arabic assistant beside a left-to-right page */
+:root[data-ai-dock='rtl']:dir(ltr) .shell { margin-inline-start: var(--ai-dock); }
 /* The page's scrollbar sits at the window's edge, so docked it would run along the assistant and look like the conversation's while
    it scrolls the page: not shown meanwhile (wheel, touch and keys work). In the app, scrolling .main instead would bring it back. */
 :root[data-ai-dock] { scrollbar-width: none; }
@@ -30,7 +31,7 @@
 :root[data-ai-dock] .kb-col { scroll-snap-align: start; }
 
 /* ---------- Frame ---------- */
-.ai-frame { position: fixed; inset: 0; z-index: 45; color: var(--on-side); pointer-events: none; } /* above the page and the demo's button, under the messages */
+.ai-frame { position: fixed; inset: 0; z-index: 45; color: var(--on-side); pointer-events: none; } /* above the page, under the messages */
 .ai-frame:not([data-open], [data-moving]) { visibility: hidden; content-visibility: hidden; }
 .ai-ground { position: absolute; inset: 0; overflow: clip; background: var(--side); pointer-events: auto; }
 .ai-ground:focus { outline: none; } /* focusable so that a click on the empty ground keeps the keyboard in the assistant */
@@ -131,8 +132,7 @@
 .ai-none { padding: 10px; color: var(--side-text); font-size: 0.875rem; }
 
 /* ---------- Conversation and composer ---------- */
-/* The space is shared by two springs (::before, ::after) and the conversation. Empty in full: the springs take it, and the composer
-   stands under the greeting; otherwise the conversation takes it, and the composer is at the bottom. Only the shares change. */
+/* Two springs (::before, ::after) and the conversation share the height; only the shares change between empty and in use. */
 .ai-main::before, .ai-main::after { content: ''; flex: 0 0 0px; }
 .ai-main::before { order: -1; }
 .ai-stage { position: relative; flex: 1 1 auto; min-block-size: 0; display: flex; }
@@ -142,7 +142,8 @@
 .ai-main::before, .ai-main::after, .ai-stage { transition: flex-grow 0.5s var(--ease); }
 
 .ai-body {
-  flex: 1; min-inline-size: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; /* the message scroller stands in for it */
+  /* the message scroller stands in for it */
+  flex: 1; min-inline-size: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
   padding-inline: var(--ai-start) var(--ai-end);
   mask-image: linear-gradient(to top, transparent 4px, #000 26px); /* a line of text never runs into the composer's squares */
 }

@@ -1,13 +1,12 @@
-/* v4 : les retours de l'équipe par-dessus le cadre de v3 (mêmes coutures, plateaux, conteneurs carrés, Figtree).
-   Plus de couleur, toujours prise dans la palette : icônes du menu en deux tons, élément actif plein, colonnes de kanban et planning
-   colorés par statut, graphiques en pixels. Pas de dégradé, pas d'ombre de carte, pas de coins ronds sur les conteneurs. */
+/* Par-dessus v3.css. Couleurs prises dans la palette ; pas de dégradé, d'ombre de carte ni de coins ronds sur les conteneurs. */
 :root[data-version='C'] {
   --sheet: var(--bg); /* v5 : la feuille redevient celle de v3, pour que la barre latérale se détache nettement */
   --tray: color-mix(in srgb, var(--side-line) 34%, var(--surface));
   --bar-ghost: color-mix(in srgb, var(--side-line) 85%, var(--surface));
   --logo-b: #9b2c2c; --logo-w: #1c1512;
-  --front: linear-gradient(#000 0 0) 0 0 / calc(100% - 12px) 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h6v3H0zM0 3h3v3H0zM6 3h3v3H6zM0 6h9v3H0zM9 0h3v3H9z'/%3E%3C/svg%3E") 100% 0 / 12px 9px no-repeat; /* barre pleine dont le bout se défait en pixels de 3 px */
-  --pl-on-time: var(--ink); --on-pl-on-time: var(--surface); /* à l'heure : l'encre de la palette (bleu nuit en Marine Orange), jamais prise pour un retard */
+  /* barre pleine dont le bout se défait en pixels de 3 px */
+  --front: linear-gradient(#000 0 0) 0 0 / calc(100% - 12px) 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h6v3H0zM0 3h3v3H0zM6 3h3v3H6zM0 6h9v3H0zM9 0h3v3H9z'/%3E%3C/svg%3E") 100% 0 / 12px 9px no-repeat;
+  --pl-on-time: var(--ink); --on-pl-on-time: var(--surface); /* à l'heure : l'encre de la palette, jamais prise pour un retard */
 }
 :root[data-version='C'][data-theme='dark'] .pl-next { --pl: var(--next); --on-pl: var(--on-next); }
 :root[data-version='C'][data-theme='dark'] { --pl-on-time: var(--series); --on-pl-on-time: var(--on-series-1); --logo-b: #c4453d; --logo-w: #fdf2d6; --bar-ghost: color-mix(in srgb, var(--side-line) 80%, var(--ink)); }
@@ -87,7 +86,8 @@
   :root[data-version='C'] .side .side-cta .nav-text { transition: max-width var(--fold), opacity 0.2s; }
   :root[data-version='C'] .side-body .side-cta { transition: gap var(--fold), padding var(--fold); }
   :root[data-version='C'] .side-scroll { overflow-x: hidden; }
-  :root[data-version='C'] .side :is(.side-nav, .nav-group ul, .side-util) { grid-template-columns: minmax(0, 1fr); } /* un libellé long n'élargit pas la barre pliée */
+  /* un libellé long n'élargit pas la barre pliée */
+  :root[data-version='C'] .side :is(.side-nav, .nav-group ul, .side-util) { grid-template-columns: minmax(0, 1fr); }
   .side .nav-group { min-width: 0; }
 
   :root[data-version='C'] .shell[data-rail] { grid-template-columns: 76px minmax(0, 1fr); }
@@ -159,7 +159,7 @@
 .px-bar.is-hot i { background: var(--spark); }
 .px-bar em { font-size: 0.8125rem; font-style: normal; font-weight: 600; white-space: nowrap; }
 
-/* ---------- Survol des cartes : la couleur opposée (Flip.tsx). Le double reprend la boîte de la carte et redéfinit les jetons ---------- */
+/* ---------- Survol des cartes (Flip.tsx) : le double reprend la boîte de la carte et redéfinit les jetons ---------- */
 .flip { position: absolute; inset: -1px; z-index: 1; border: 1px solid transparent; visibility: hidden; pointer-events: none; user-select: none; color: var(--ink); background: var(--surface) border-box; }
 .flip-blue, .stat.tone-blue {
   --surface: var(--blue); --ink: var(--on-blue); --muted: color-mix(in srgb, var(--on-blue) 92%, var(--blue)); --line: color-mix(in srgb, var(--on-blue) 24%, var(--blue));
@@ -182,7 +182,7 @@
 .stat > .flip { display: flex; flex-direction: column; padding: 16px 20px 0; }
 .stat-top, .stat-foot { position: relative; }
 .stat-ring { position: absolute; top: -5px; right: -5px; color: var(--series); }
-.stat-top { padding-right: 0; min-height: 28px; } /* chiffres alignés, avec ou sans jauge */ .stat-top:has(.stat-ring) { padding-right: 54px; }
+.stat-top { padding-right: 0; min-height: 28px; } /* chiffres alignés même sans jauge */ .stat-top:has(.stat-ring) { padding-right: 54px; }
 .stat-ring .icon path[opacity] { fill: currentColor; opacity: 0.26; }
 .stat.tone-spark .stat-ring { color: var(--on-spark); }
 :is(.stat-icon, .stat-ring) .icon { transition: rotate 0.35s var(--ease), scale 0.35s var(--ease); }
@@ -254,13 +254,14 @@
 .stacked { display: grid; gap: 20px; min-width: 0; }
 
 /* ---------- Kanban ---------- */
-.kb { user-select: none; /* glisser une carte ne doit pas sélectionner le texte */ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
+/* user-select : glisser une carte ne doit pas sélectionner le texte */
+.kb { user-select: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
 .kb[data-dragging] { cursor: grabbing; }
 .kb-TODO { --kb: var(--next); --on-kb: var(--on-next); }
 .kb-IN_PROGRESS { --kb: var(--series); --on-kb: var(--on-series-1); }
 .kb-BLOCKED { --kb: var(--danger); --on-kb: var(--on-danger); }
 .kb-col.kb-BLOCKED { background: color-mix(in srgb, var(--kb) 7%, var(--surface)); }
-.kb-DONE { --kb: var(--ink); --on-kb: var(--surface); } /* l'encre, jamais une couleur de graphique : certaines sont rouges ou orange, comme un retard */
+.kb-DONE { --kb: var(--ink); --on-kb: var(--surface); } /* certaines couleurs de graphique sont rouges ou orange, comme un retard */
 .kb-col { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); background: color-mix(in srgb, var(--kb) 11%, var(--surface)); }
 .kb-col[data-over] { border-color: var(--kb); background: color-mix(in srgb, var(--kb) 22%, var(--surface)); }
 .kb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px 9px 14px; background: var(--kb); color: var(--on-kb); }
@@ -328,7 +329,8 @@
 .pl-head li strong { color: var(--ink); font-size: 0.9375rem; }
 .pl-head .is-off { background: color-mix(in srgb, var(--side-line) 26%, transparent); color: var(--ink); }
 .pl-head .is-today { background: color-mix(in srgb, var(--spark) 26%, var(--surface)); color: var(--ink); }
-.pl-line { position: absolute; inset: 58px 18px 14px var(--pl-names); z-index: -1; /* sous les barres : il ne coupe aucun texte */ pointer-events: none; }
+/* z-index : sous les barres, il ne coupe aucun texte */
+.pl-line { position: absolute; inset: 58px 18px 14px var(--pl-names); z-index: -1; pointer-events: none; }
 .pl-line i { position: absolute; inset-block: 0; width: 2px; translate: -50%; background: var(--spark); }
 .pl-site { padding-top: 12px; }
 .pl-lane { display: flex; align-items: baseline; gap: 10px; padding: 6px 18px; white-space: nowrap; }

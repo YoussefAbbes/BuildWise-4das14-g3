@@ -1,7 +1,4 @@
-/**
- * LumeSec Elements: state that a component owns or its parent controls, and form reset support for controls
- * that keep their own state.
- */
+/** LumeSec Elements: state that a component owns or its parent controls, and form reset support. */
 import * as React from "react";
 
 /** Options of {@link useControllableState}. */
@@ -16,12 +13,8 @@ export interface ControllableStateOptions<T> {
 
 type SetState<T> = (next: T | ((previous: T) => T)) => void;
 
-/**
- * State that can be controlled (`value` + `onChange`) or uncontrolled (`defaultValue`), like a native
- * input. `onChange` fires only when the value actually changes. A controlled value changes only when the
- * parent renders the new one: a change the parent ignores or rejects is not remembered, so the next update
- * starts from the value on screen. The setter keeps its identity across renders.
- */
+/** State that can be controlled (`value` + `onChange`) or uncontrolled (`defaultValue`), like a native input.
+ *  A change the parent ignores is not remembered: the next update starts from the value on screen. */
 export function useControllableState<T>({
   value,
   defaultValue,
@@ -56,12 +49,8 @@ export function useControllableState<T>({
   return [current, setValue];
 }
 
-/**
- * Calls `onReset` when the form around `ref`'s element is reset, so a control that keeps its own state
- * (or submits through a hidden input) can restore its defaults like a native input. The element can be
- * anything inside the form; an input associated through its `form` attribute works too. The reset event
- * fires before the browser resets native controls.
- */
+/** Calls `onReset` when the form around `ref`'s element is reset, so a control that keeps its own state can restore its defaults.
+ *  The reset event fires before the browser resets native controls. */
 export function useFormReset(ref: React.RefObject<Element | null>, onReset: () => void) {
   const onResetRef = React.useRef(onReset);
   React.useEffect(() => {

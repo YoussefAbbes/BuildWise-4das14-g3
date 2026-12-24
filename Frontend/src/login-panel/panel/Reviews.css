@@ -1,6 +1,4 @@
-/* Reviews: one card at a time on a native scroll-snap track (swipe, wheel or keys move it), markers under it.
-   A quiet white sheet: the card is the ground's own white, held by a hairline whose corners are cut in steps
-   like the picture's pixels; the quote mark, the markers and the pause sign are drawn in squares. One accent.
+/* Reviews: one card at a time on a native scroll-snap track, markers under it.
    Colours come from the panel's tokens (LoginPanel.css). */
 .bw-reviews { min-width: 0; }
 .bw-track {

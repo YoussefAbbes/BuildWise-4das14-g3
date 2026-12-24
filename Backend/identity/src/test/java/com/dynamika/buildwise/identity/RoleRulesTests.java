@@ -68,8 +68,8 @@ class RoleRulesTests {
             "DELETE | /users/{id}     | ADMIN",
             "POST   | /registrations  | ADMIN",
             "GET    | /registrations/requests             | ADMIN",
-            "POST   | /registrations/requests/{id}/accept | ADMIN",
-            "POST   | /registrations/requests/{id}/refuse | ADMIN",
+            "POST   | /registrations/requests/{id}/acceptance | ADMIN",
+            "POST   | /registrations/requests/{id}/refusal | ADMIN",
             "POST   | /users/{id}/access-link             | ADMIN"})
     void everyRoleOnEveryRoute(String method, String url, String allowed) throws Exception {
         String path = url.replace("{id}", UUID.randomUUID().toString());
@@ -135,7 +135,7 @@ class RoleRulesTests {
     @Test
     void meAndAuthStayOpenToEveryCaller() throws Exception {
         mvc.perform(get("/me").with(jwt().jwt(t -> t.subject(K1)))).andExpect(status().isOk());
-        for (String url : List.of("/auth/login", "/auth/access-requests", "/auth/password/forgot", "/auth/password")) {
+        for (String url : List.of("/auth/login", "/auth/access-requests", "/auth/password-links", "/auth/password")) {
             mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{}").with(jwt()))
                     .andExpect(status().isBadRequest());
             mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{}"))

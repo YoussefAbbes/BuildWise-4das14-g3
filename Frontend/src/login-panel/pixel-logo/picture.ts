@@ -1,7 +1,5 @@
-// The picture in the panel: its layers put in place for one panel size, drawn behind and in front of the scene,
-// and the white of the panel's lower half dissolving upward into it. The layers belong to the ground: when the
-// view climbs with the letters they sink, the far ones more slowly, until only the sky is left. The dissolve
-// stays where it is on the panel, along a slanted line, and never quite holds still.
+// The picture in the panel: its layers behind and in front of the scene, and the white lower half dissolving up into it.
+// The layers sink as the view climbs, the far ones more slowly; the dissolve stays where it is on the panel.
 import { STARLIGHT, TALLEST, paintFar, paintFront, paintHills, paintNear, paintSky, shootingAt, toImage, twinkle, type Lot } from './backdrop.ts';
 import { GROUND, PICTURE } from './config.ts';
 import type { Pile } from './heap.ts';

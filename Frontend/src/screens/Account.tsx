@@ -1,14 +1,15 @@
 // Mon profil, préférences d'affichage (montrées dans Paramètres), Utilisateurs et demandes d'accès, Entreprises (service identity).
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { endpoints } from '../config'
 import { api, ApiError } from '../api/http'
 import { onFill, systemMode, useMock, type Scheme } from '../mock/store'
 import { palettes } from '../mock/palettes'
 import { fontLoaders, themes } from '../mock/themes'
-import { companies, companyName, roleLabel, users, type Company, type Role, type User } from '../mock/data'
+import { companies, companyName, roleLabel, users, type Company, type User } from '../mock/data'
 import { Waffle } from '../ui/dither'
+import { AccessRequests, LinkDrawer, newAccessLink, type ShownLink } from './AccessRequests'
 import { accounts, options } from './common'
-import { Avatar, Block, Btn, Data, DataTable, Drawer, EditDrawer, FormPanel, Page, Pill, RowActions, Select, type Col, type Field } from '../ui/kit'
+import { Avatar, Block, Btn, Data, DataTable, EditDrawer, FormPanel, Page, RowActions, Select, type Col, type Field } from '../ui/kit'
 import { Icon } from './Icons'
 
 export function ProfilePage() {
@@ -116,77 +117,11 @@ const userFields = (u?: User): Field[] => [
   { label: 'Entreprise', name: 'companyId', type: 'select', required: true, options: u ? options.companies() : [['', 'Choisir une entreprise'], ...options.companies()], value: u?.companyId ?? '' },
 ]
 
-// ---------- Lien d'accès : à usage unique, la personne y choisit son mot de passe ; personne d'autre ne le connaît ----------
-interface AccessLink { token: string; expiresAt: string; sent: boolean; sentTo: string | null }
-type Shown = AccessLink & { name: string }
-function LinkDrawer({ link, onClose }: { link: Shown | null; onClose: () => void }) {
-  const { toast } = useMock()
-  const field = useRef<HTMLInputElement>(null)
-  if (!link) return <Drawer open={false} title="" onClose={onClose}>{null}</Drawer>
-  const url = `${location.origin}${location.pathname}#/acces/${link.token}`
-  async function copy() {
-    // le presse-papiers n'existe que sur https et localhost : ailleurs, le texte est sélectionné pour Ctrl+C
-    try { await navigator.clipboard.writeText(url); toast('Lien copié') } catch { field.current?.select() }
-  }
-  return (
-    <Drawer open title={`Lien d’accès de ${link.name}`} onClose={onClose}>
-      <div className="form" style={{ ['--cols' as string]: 1 }}>
-        <Pill tone={link.sent ? 'ok' : 'warn'}>{link.sent ? `Envoyé à ${link.sentTo}` : 'E-mail non envoyé'}</Pill>
-        <label><span>Lien</span><input ref={field} readOnly value={url} onFocus={(e) => e.currentTarget.select()} /></label>
-        <div className="form-foot"><Btn kind="primary" icon="check" onClick={copy}>Copier le lien</Btn></div>
-        <p className="muted">Valable jusqu’au {new Date(link.expiresAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
-      </div>
-    </Drawer>
-  )
-}
-
-// ---------- Demandes d'accès envoyées depuis l'écran de connexion ----------
-interface AccessRequest { id: string; companyName: string; city: string; companyId: string | null; fullName: string; email: string; role: Role; message: string | null; status: 'PENDING' | 'ACCEPTED' | 'REFUSED'; createdAt: string }
-function Requests({ onLink }: { onLink: (l: Shown) => void }) {
-  const { live, ask, act, reload } = useMock()
-  const [rows, setRows] = useState<AccessRequest[]>([]), [error, setError] = useState(''), [open, setOpen] = useState<AccessRequest | null>(null)
-  const load = useCallback(() => { if (live) api<AccessRequest[]>('GET', `${endpoints.requests}?status=PENDING`).then((r) => { setRows(r); setError('') }, (e: Error) => setError(e.message)) }, [live])
-  useEffect(load, [load])
-  const cols: Col<AccessRequest>[] = [
-    { label: 'Nom', head: true, cell: (r) => <span className="who"><Avatar name={r.fullName} size={26} />{r.fullName}</span> },
-    { label: 'E-mail', cell: (r) => r.email },
-    { label: 'Entreprise', cell: (r) => `${r.companyName}, ${r.city}${r.companyId ? '' : ' (nouvelle)'}` },
-    { label: 'Rôle demandé', cell: (r) => roleLabel[r.role] },
-    { label: 'Reçue le', cell: (r) => new Date(r.createdAt).toLocaleDateString('fr-FR') },
-    { label: 'Actions', cell: (r) => (
-      <span className="req-actions">
-        <Btn small kind="primary" onClick={() => setOpen(r)}>Accepter</Btn>
-        <Btn small onClick={async () => { if (await ask(`Refuser la demande de ${r.fullName} ?`, 'Refuser') && await act(() => api('POST', endpoints.requestRefuse(r.id)), 'Demande refusée')) load() }}>Refuser</Btn>
-      </span>
-    ) },
-  ]
-  return (
-    <Block title={rows.length ? `Demandes en attente (${rows.length})` : 'Demandes en attente'} flush={rows.length > 0}>
-      {error ? <div className="state state-error" role="alert"><p>{error}</p><Btn small onClick={load}>Réessayer</Btn></div> : <DataTable label="Demandes en attente" cols={cols} rows={rows} empty="Aucune demande en attente." />}
-      <Drawer open={Boolean(open)} title={`Accepter ${open?.fullName ?? ''}`} onClose={() => setOpen(null)}>
-        {open && <>
-          {open.message && <blockquote className="req-message">{open.message}</blockquote>}
-          <FormPanel cols={1} keep submit="Créer le compte" done="Compte créé"
-            fields={[
-              { label: 'Rôle', name: 'role', type: 'select', required: true, options: options.roles, value: open.role },
-              { label: 'Entreprise', name: 'companyId', type: 'select', options: [...(open.companyId ? [] : [['', `Créer « ${open.companyName} », ${open.city}`] as [string, string]]), ...options.companies()], value: open.companyId ?? '' },
-            ]}
-            onSubmit={async (v) => {
-              const { link } = await api<{ link: AccessLink }>('POST', endpoints.requestAccept(open.id), { role: v.role, companyId: v.companyId || null })
-              const name = open.fullName
-              setOpen(null); load(); void reload(); onLink({ ...link, name })
-            }} />
-        </>}
-      </Drawer>
-    </Block>
-  )
-}
-
 export function UsersPage() {
   const { save, remove, user: me, query, live, act } = useMock()
-  const [company, setCompany] = useState(query.get('entreprise') ?? ''), [edit, setEdit] = useState<User | null>(null), [link, setLink] = useState<Shown | null>(null)
+  const [company, setCompany] = useState(query.get('entreprise') ?? ''), [edit, setEdit] = useState<User | null>(null), [link, setLink] = useState<ShownLink | null>(null)
   const rows = users.filter((u) => !company || u.companyId === company)
-  const newLink = async (id: string, name: string) => setLink({ ...await api<AccessLink>('POST', endpoints.accessLink(id)), name })
+  const newLink = async (id: string, name: string) => setLink(await newAccessLink(id, name))
   const cols: Col<User>[] = [
     { label: 'Nom', head: true, cell: (u) => <span className="who"><Avatar name={u.fullName} size={26} />{u.fullName}</span> },
     { label: 'E-mail', cell: (u) => <>{u.email}{u.contactEmail && <small className="contact-mail">{u.contactEmail}</small>}</> },
@@ -203,7 +138,7 @@ export function UsersPage() {
   const filters = <Select label="Entreprise" icon="company" value={company} onChange={setCompany} options={[['', 'Toutes les entreprises'], ...options.companies()]} />
   return (
     <Page title="Utilisateurs" filters={filters}>
-      <Requests onLink={setLink} />
+      <AccessRequests onLink={setLink} />
       <Block title="Créer un compte">
         <FormPanel cols={3} submit="Créer le compte" done="Compte créé" fields={userFields()} onSubmit={async (v) => { const id = await save('user', v); if (live) await newLink(id, v.fullName) }} />
       </Block>

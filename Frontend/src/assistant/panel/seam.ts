@@ -1,9 +1,5 @@
-// The pixel edge between the app and the assistant, and the sweep that carries it from one layout to the other.
-// One number drives everything: `cut`, the place along the window (px from the inline start) where the assistant's ground begins.
-//   closed: just past the far edge     docked: the column's edge     full: just before the near edge, so the edge is out of sight
-// The ground always covers the window and is clipped at `cut`; the canvas above both draws the navy front that hides the clip's
-// straight line. The squares sit on a fixed grid and are taken or given back as the front passes, with the login's own formulas, and drift
-// at rest as they do there.
+// The pixel edge between the app and the assistant. `cut`: where the assistant's ground begins (px from the inline start).
+// The ground covers the window, clipped at `cut`; the canvas above draws the navy front that hides the clip's straight line.
 import { lift, taken } from '@/ui/dissolve-math'
 import { drift, driftTime } from '../pixels'
 import { bezier } from './intro'

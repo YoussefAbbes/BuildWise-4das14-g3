@@ -5,11 +5,8 @@ import { Orb, type OrbLook } from '../orb/thinking-orbs'
 import { Calm, useBatch } from './calm'
 import type { Words } from './words'
 
-/**
- * Which orb shows which kind of step. Reasoning wanders like a thought; Background hands off (fewer, larger dots); Searching's lens
- * reads what is there, Lighthouse sweeps outward for the web; Working's ring passes over like a change being applied; Waiting's
- * comet circles until someone answers; Retrying rewinds; Fuse packs everything found into one answer.
- */
+/** Which orb shows which kind of step: Searching reads what is there, Lighthouse sweeps the web,
+ *  Background hands off, Working applies a change, Waiting needs an answer, Fuse packs what was found into one answer. */
 export const LOOK = {
   thinking: { state: 'reasoning' },
   delegating: { state: 'background' },
@@ -21,10 +18,7 @@ export const LOOK = {
   answering: { state: 'compacting', variant: 'fuse' },
 } satisfies Record<StepKind, OrbLook>
 
-/**
- * The one step that stands for the moment, when several are active. A change comes first, since it touches the user's data;
- * otherwise the one begun last, which is the newest thing to say.
- */
+/** The one step shown when several are active: a change first, since it touches the user's data, otherwise the one begun last. */
 export const currentStep = (turn?: Turn) => {
   const active = turn?.steps.filter((s) => s.status === 'active') ?? []
   return active.filter((s) => s.kind === 'changing').at(-1) ?? active.at(-1)

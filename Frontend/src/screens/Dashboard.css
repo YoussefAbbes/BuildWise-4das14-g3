@@ -10,7 +10,8 @@
 
 
 /* ---------- Carte ---------- */
-.map { position: relative; isolation: isolate; /* les couches Leaflet (z-index jusqu'à 1000) restent sous la barre du haut */ height: 372px; border-radius: var(--r-card); overflow: hidden; }
+/* isolation : les couches Leaflet (z-index jusqu'à 1000) restent sous la barre du haut */
+.map { position: relative; isolation: isolate; height: 372px; border-radius: var(--r-card); overflow: hidden; }
 .map-card {
   z-index: 1001; /* au-dessus des couches et contrôles Leaflet */
   position: absolute; top: 14px; right: 14px; bottom: 14px; display: grid; align-content: start; gap: 8px; width: 268px; padding: 16px;

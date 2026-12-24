@@ -1,7 +1,5 @@
-// The picture the opening plays in, drawn from scratch on the effect's grid: a sky that goes from a peach horizon
-// up to a starry night, hills, a far city, taller towers close by on both flanks, the terrace the site stands on,
-// and a few small dark buildings in front of it. Each is its own layer, a grid of colour numbers like the site,
-// so the layers can sink at different speeds when the view climbs (far things slower) and nothing is a bitmap.
+// The picture the opening plays in (sky, hills, city, terrace), drawn on the effect's grid.
+// Each layer is its own grid of colour numbers, so far layers can sink more slowly when the view climbs.
 import { bayer, hash, lumps } from './maths.ts';
 import { brushFor, type Brush, type SiteGrid } from './site-brush.ts';
 
@@ -118,11 +116,8 @@ export const twinkle = (star: Star, time: number) => Math.min(3, Math.floor(2 + 
 /** How long a shooting star flies, in seconds. */
 const FLIGHT = 0.55;
 
-/** The shooting star in the sky `rest` seconds after the name has come to rest, or null when there is none: one
- *  every 6 to 12 seconds. `x`, `y`: where it starts, as shares of the panel's width and of the height above the
- *  horizon; `dir`: 1 flying right, -1 left (always toward the middle); `reach`: how far it flies, as a share of
- *  the width; `slope`: how steeply it falls; `p`: how far through its flight it is, 0 to 1. `seed` picks one
- *  of many skies, so that two visits do not see the same ones. */
+/** The shooting star `rest` seconds after the name has come to rest, or null: one every 6 to 12 seconds. `x`, `y`, `reach`: shares of
+ *  the panel's width and of the height above the horizon; `dir`: 1 right, -1 left; `p`: progress, 0 to 1; `seed`: which sky. */
 export function shootingAt(rest: number, seed = 0) {
   for (let k = 0, at = 0; rest >= at; k++) {
     const n = (salt: number) => hash(k + seed * 97, salt);

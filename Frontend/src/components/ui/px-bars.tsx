@@ -1,7 +1,5 @@
-// Barres en pixels, d'après « Pixel Bar Chart » de 21st.dev (LumeSec, px-bars : même auteur et mêmes utilitaires que le Pixel Select).
-// Adapté : paires prévu / réel (au lieu d'une seule série), dépassement dans la couleur d'étincelle avec son écart écrit au-dessus,
-// couleurs des jetons de la maquette, police de la page. Gardé : croissance cellule par cellule, ressort, survol, flèches du clavier.
-// v5 : grain deux fois plus fin, sans joints ; la barre est pleine en haut et se dissout vers le bas, comme l'aire d'à côté.
+// Barres en pixels, d'après « Pixel Bar Chart » de 21st.dev (LumeSec, px-bars) : des paires prévu / réel.
+// Un dépassement prend la couleur d'étincelle, avec son écart écrit au-dessus.
 import * as React from 'react'
 import { clamp, mixRgb, rgba } from './px-select-utils/math'
 import { readColor } from './px-select-utils/color'

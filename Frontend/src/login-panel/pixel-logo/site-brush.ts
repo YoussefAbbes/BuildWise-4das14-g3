@@ -1,6 +1,5 @@
-// What stage 0 is painted with: a palette, a grid of palette numbers (one per cell, so each cell can later fall
-// as a pixel) and a brush that works in design units: x from a left edge, y up from the ground. One unit is one
-// cell on a 680 px panel; on a narrower one the shapes shrink, the people do not.
+// What stage 0 is painted with: a grid of palette numbers, one per cell, so each cell can later fall as a pixel.
+// Units: x from a left edge, y up from the ground; one unit is one cell on a 680 px panel. Shapes shrink on a narrower one, people do not.
 
 // Warm and muted, tuned to the panel's cream ground. 0 is an empty cell.
 export const PALETTE = [

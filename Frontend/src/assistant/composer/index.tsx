@@ -1,6 +1,5 @@
-// Where the user writes: a pill that opens into a field with its controls below it while it is pointed at or used.
-// Shape and motion are the "AI Composer" of Aakash Mehra (21st.dev 44960), at Malek's request; the colours are the app's, and the
-// app's drifting pixels stand where the original has its shadow and brush strokes.
+// Where the user writes: a pill that opens into a field, with its controls below, while pointed at or used.
+// Shape and motion after "AI Composer" by Aakash Mehra (21st.dev 44960).
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
 import { Icon } from '@/screens/Icons'

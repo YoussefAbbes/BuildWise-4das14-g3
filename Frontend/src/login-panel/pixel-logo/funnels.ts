@@ -1,7 +1,5 @@
-// Stage 2: three funnels draw the heap's pixels up to the letters' feet: a wide mouth on the heap, its sides
-// curving inward to a narrow neck, filled with pixels. Gaps travel up through them at one speed. The head reaches
-// the feet as the build starts; the tail leaves the ground as the heap empties and reaches the feet as the build ends.
-// While the letters fill, the view climbs: the ground sinks by `plan.cam` and the funnels follow the letters up.
+// Stage 2: three funnels draw the heap's pixels up to the letters' feet, reached as the build starts and left as it ends.
+// While the letters fill, the ground sinks by `plan.cam` and the funnels follow the letters up.
 import { NECK, PALE, SPARK, SPEED, TIME, type Shades } from './config.ts';
 import type { Feed } from './flow.ts';
 import { heapHeight } from './heap.ts';

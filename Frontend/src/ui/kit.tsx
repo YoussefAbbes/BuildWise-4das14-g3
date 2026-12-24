@@ -42,14 +42,14 @@ export function AvatarStack({ names }: { names: string[] }) {
 // ---------- Page : barre supérieure (version A) ou bandeau titre + outils (version B) ----------
 export function Page({ title, back, actions, filters, lead, children, wide, readOnly }: {
   title: string; back?: { to: string; label: string }; actions?: ReactNode; filters?: ReactNode; children: ReactNode; wide?: boolean
-  /** Mention « lecture seule » : posée d'office quand le rôle ne peut que lire cet écran. Texte pour la préciser, `false` pour l'écarter. */
+  /** Mention « lecture seule », posée d'office quand le rôle ne peut que lire cet écran. Texte : la préciser ; `false` : l'écarter. */
   readOnly?: string | false
   /** Ligne d'identité de la fiche (statut, adresse, dates) : à gauche des boutons, sur la même rangée. */
   lead?: ReactNode
 }) {
   const { settings, user, go, path } = useMock()
   const [panel, setPanel] = useState(false)
-  // lecture seule : annoncée si ce rôle ne peut que lire un écran où un autre rôle peut écrire (un écran sans écriture pour personne ne dit rien)
+  // lecture seule : annoncée seulement si un autre rôle peut écrire sur cet écran
   const here = match(path)?.screen.access
   const reads = user && readOnly !== false && here?.[user.role] === 'r' && Object.values(here).includes('w')
   const unread = notifications.filter((n) => !n.read).length
@@ -156,8 +156,9 @@ export function Block({ title, info, link, tools, children, className = '', flus
 }
 
 // ---------- Indicateurs ----------
-export interface Stat { label: string; value: string; icon?: IconName; delta?: string; down?: boolean; note?: string; tone?: 'danger' | 'ok' | 'warn' | 'spark'; visual?: ReactNode; ring?: number /* part de 0 à 1, en jauge autour de l'icône */ }
-/** Le chiffre compte jusqu'à sa valeur, dans son format d'origine (« 38 % », « 5 250 000 DT », « 4,6 ») ; s'il change, il repart de l'ancien. */
+// ring : part de 0 à 1, en jauge autour de l'icône
+export interface Stat { label: string; value: string; icon?: IconName; delta?: string; down?: boolean; note?: string; tone?: 'danger' | 'ok' | 'warn' | 'spark'; visual?: ReactNode; ring?: number }
+/** Le chiffre compte jusqu'à sa valeur, dans son format d'origine (« 38 % », « 5 250 000 DT ») ; s'il change, il repart de l'ancien. */
 function CountUp({ text }: { text: string }) {
   const ref = useRef<HTMLSpanElement>(null), from = useRef(0)
   useEffect(() => {
@@ -179,7 +180,7 @@ function CountUp({ text }: { text: string }) {
 export function StatTiles({ items }: { items: Stat[] }) {
   const { settings } = useMock()
   const loading = settings.data === 'loading', C = settings.version === 'C', filled = settings.data === 'filled'
-  // v5.3 : le premier indicateur sans alerte est le chiffre principal, en bleu. En chargement, aucune couleur : l'orange est déjà un résultat
+  // le premier indicateur sans alerte est le chiffre principal, en bleu ; en chargement, aucune couleur : l'orange est déjà un résultat
   const lead = C && !loading ? items.findIndex((s) => !s.tone) : -1
   return (
     <dl className="stats" style={{ ['--n' as string]: items.length }}>
@@ -214,7 +215,7 @@ export function StatTiles({ items }: { items: Stat[] }) {
 
 // ---------- Tableau ----------
 export interface Col<T> { label: string; cell: (row: T) => ReactNode; head?: boolean; num?: boolean }
-/** `rowTo` : la ligne ouvre cette adresse, et seulement si le rôle peut l'ouvrir (sinon la ligne reste du texte). `onRow` : autre action. */
+/** `rowTo` : la ligne ouvre cette adresse si le rôle peut l'ouvrir, sinon elle reste du texte. `onRow` : autre action. */
 export function DataTable<T>({ cols, rows, onRow, rowTo, label, empty }: { cols: Col<T>[]; rows: T[]; onRow?: (row: T) => void; rowTo?: (row: T) => string; label: string; empty?: string }) {
   const { settings, user, go } = useMock()
   if (rowTo && rows.length && user && reach(user.role, rowTo(rows[0]))) onRow = (r) => go(rowTo(r))
@@ -256,10 +257,7 @@ export function Stars({ value }: { value: number }) {
 
 // ---------- Formulaire ----------
 export type { Field } from './validate'
-/**
- * Saisie pas encore enregistrée : le navigateur demande confirmation avant un rechargement ou la fermeture de l'onglet, au lieu de tout
- * jeter sans prévenir. (Passer d'un écran à l'autre dans l'application ne recharge rien et n'est pas concerné.)
- */
+/** Saisie pas encore enregistrée : le navigateur demande confirmation avant un rechargement ou la fermeture de l'onglet. */
 export function useLeaveGuard(unsaved: () => boolean) {
   const ask = useRef(unsaved)
   ask.current = unsaved
@@ -269,12 +267,8 @@ export function useLeaveGuard(unsaved: () => boolean) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [])
 }
-/**
- * `onSubmit` reçoit les valeurs (texte) et fait l'appel ; s'il échoue, le refus du service s'affiche dans le formulaire, sous le champ
- * concerné quand le service le nomme, et rien n'est effacé. `keep` : ne pas vider le formulaire après la réussite (modification).
- * Contrôle de saisie : règles et messages de ./validate (le navigateur ne montre rien, `noValidate`), à la sortie de chaque champ puis
- * à l'envoi ; rien ne part tant qu'un champ est refusé.
- */
+/** `onSubmit` fait l'appel ; s'il échoue, le refus s'affiche sous le champ que le service nomme, et rien n'est effacé.
+ *  `keep` : ne pas vider le formulaire après la réussite. Règles de saisie : ./validate. */
 export function FormPanel({ fields, submit, done, onDone, onSubmit, keep, cols = 2 }: { fields: Field[]; submit: string; done: string; onDone?: () => void; onSubmit?: (values: Values) => Promise<unknown>; keep?: boolean; cols?: number }) {
   const { toast } = useMock()
   const id = useId()
@@ -295,7 +289,7 @@ export function FormPanel({ fields, submit, done, onDone, onSubmit, keep, cols =
   const dirty = useRef(false) // quelque chose a été saisi et pas encore enregistré
   useLeaveGuard(() => dirty.current)
   useEffect(() => { if (jump) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus() }, [jump])
-  // appui sur le bouton d'envoi : le champ quitté n'affiche pas son message tout de suite (il déplacerait le bouton sous le doigt et le clic serait perdu) ; l'envoi contrôle tout
+  // appui sur le bouton d'envoi : pas de message au champ quitté, il déplacerait le bouton sous le doigt et le clic serait perdu
   const pressing = useRef(false)
   /** Sortie d'un champ : son message. Pendant la frappe : seulement pour retirer un message devenu faux. */
   const look = (e: { currentTarget: HTMLInputElement | HTMLTextAreaElement; type: string }) => {
@@ -431,8 +425,8 @@ export function Drawer({ open, title, onClose, children, footer }: { open: boole
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
   }, [open])
-  // fermer en cliquant à côté : l'appui ET le relâché doivent être hors du panneau (le panneau est collé à droite, le fond est à sa gauche).
-  // Sans cela, une sélection de texte commencée dans un champ et relâchée sur le fond fermerait le panneau et perdrait la saisie.
+  // fermer en cliquant à côté : l'appui ET le relâché doivent être hors du panneau,
+  // sinon une sélection de texte relâchée sur le fond le fermerait et perdrait la saisie
   const pressedOut = useRef(false)
   const outside = (e: { clientX: number }) => e.clientX < (ref.current?.querySelector('.drawer-in')?.getBoundingClientRect().left ?? 0)
   return (
@@ -450,10 +444,7 @@ export function Drawer({ open, title, onClose, children, footer }: { open: boole
 }
 
 // ---------- Fichiers ----------
-/**
- * `path` (compte réel) : adresse de la liste dans le service, et d'un fichier quand on lui passe son nom ; la liste, l'envoi, le
- * téléchargement et la suppression passent alors par le service. Sans `path`, ou en démonstration : la liste reçue, gardée le temps de la page.
- */
+/** `path` (compte réel) : adresse de la liste, ou d'un fichier par son nom. Sans lui : la liste reçue, gardée le temps de la page. */
 export function FileList({ files: list, canAdd, path, pdfOnly }: { files: { name: string; label?: string; size?: string; date?: string }[]; canAdd?: boolean; path?: (name?: string) => string; pdfOnly?: boolean }) {
   const { toast, settings, ask } = useMock()
   const [problem, setProblem] = useState('') // dit ici, dans le panneau : un message de l'application attendrait sa fermeture

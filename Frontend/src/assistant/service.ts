@@ -1,6 +1,5 @@
-// The running assistant service behind the interface, reached through the Gateway (/assistant/**).
-// The calls go through the app's own `api()`: it carries the session's token, renews it once on a 401, and goes back to the
-// sign-in screen when that fails. A refusal keeps the HTTP status (0: no answer) and the service's `{ error }` code.
+// The assistant service, reached through the Gateway (/assistant/**) with the app's `api()`, which renews the token once on a 401.
+// A refusal keeps the HTTP status (0: no answer) and the service's `{ error }` code.
 import { useEffect, useRef, useState } from 'react'
 import { api, getSession } from '@/api/http'
 import { useMock } from '@/mock/store'
@@ -109,7 +108,8 @@ export function useAssistant(): AssistantData {
       } catch (e) {
         const reason = reasonOf(e), failed = settle(key, { ...asked.turn, status: 'failed', reason })
         if (!getSession()) parked = { user, chat: { ...chat, id: key }, own: failed([...own, asked]) }
-        else if (shown.current !== key || (wanted.current ?? key) !== key) toast(notSent(reason), true) // left, or on the way out: nobody sees it fail there
+        // left, or on the way out: nobody sees it fail there
+        else if (shown.current !== key || (wanted.current ?? key) !== key) toast(notSent(reason), true)
         setOwn(failed)
       }
       again()

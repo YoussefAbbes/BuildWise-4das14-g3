@@ -37,7 +37,7 @@ export const screens: Screen[] = [
   { id: 'settings', pattern: '/parametres', title: 'Paramètres', section: 'Compte', icon: 'settings', access: all },
   // v4 : le planning (retour de l'équipe) remplace l'entrée « Calendrier », qui n'ouvrait que la page « Bientôt disponible ».
   { id: 'planning', pattern: '/planning', title: 'Planning', section: 'Chantiers', icon: 'calendar', access: { PROJECT_MANAGER: 'w', SITE_MANAGER: 'r', EXECUTIVE: 'r' } },
-  { id: 'help', pattern: '/aide', title: 'Aide', section: 'Compte', icon: 'help', access: all }, // v3 : lien utilitaire de la barre, page « Bientôt disponible »
+  { id: 'help', pattern: '/aide', title: 'Aide', section: 'Compte', icon: 'help', access: all }, // page « Bientôt disponible »
   { id: 'users', pattern: '/admin/utilisateurs', title: 'Utilisateurs', section: 'Administration', icon: 'users', access: { ADMIN: 'w' } },
   { id: 'companies', pattern: '/admin/entreprises', title: 'Entreprises', section: 'Administration', icon: 'company', access: { ADMIN: 'w' } },
   { id: 'assistantAdmin', pattern: '/admin/assistant', title: 'Assistant', section: 'Administration', icon: 'chartBars', access: { ADMIN: 'w' } },
@@ -56,10 +56,8 @@ export const nav: [string, ScreenId[]][] = [
   ['Administration', ['users', 'companies', 'assistantAdmin']],
 ]
 
-/**
- * Ce que chaque rôle lit, comme les services le vérifient (matrice du 20/12/2026). Une liste que le rôle ne lit pas n'est pas demandée,
- * et le bloc qui la montrerait n'est pas affiché : un tableau vide passerait pour « rien à signaler ».
- */
+/** Ce que chaque rôle lit, comme les services le vérifient. Une liste non lue n'est ni demandée ni affichée :
+ *  un tableau vide passerait pour « rien à signaler ». */
 export type Res = 'users' | 'projects' | 'tasks' | 'workers' | 'assignments' | 'timesheets' | 'reviews' | 'materials' | 'stock' | 'shortages' | 'orders' | 'budget'
 export const reads: Record<Role, Res[]> = {
   ADMIN: ['users'],

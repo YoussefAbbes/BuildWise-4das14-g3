@@ -43,7 +43,8 @@ export function BudgetPage() {
     { label: 'Budget', num: true, cell: (b) => tnd(b.amount) },
     { label: 'Réel', num: true, cell: (b) => tnd(b.actual) },
     { label: 'Consommé', cell: (b) => { const v = b.amount ? Math.round((b.actual / b.amount) * 100) : 0; return <Progress value={v} tone={v > p.progress + 10 ? 'danger' : undefined} /> } },
-    ...(LIVE ? [] : [{ label: 'Factures', num: true, cell: (b: BudgetLine) => b.invoices.length }]), // compter les factures demande un appel par poste : dans le panneau
+    // compter les factures demande un appel par poste : dans le panneau
+    ...(LIVE ? [] : [{ label: 'Factures', num: true, cell: (b: BudgetLine) => b.invoices.length }]),
     ...(pm ? [{ label: 'Actions', cell: (b: BudgetLine) => <RowActions name={`le poste ${categoryLabel[b.category]}`} onEdit={() => setEditLine(b)} onDelete={() => { const own = costs.filter((c) => c.lineId === b.id); return remove('budgetLine', b.id, `le poste ${categoryLabel[b.category]} de ${p.name}`, own.length ? `Ses ${count(own.length, 'coût enregistré')} (${tnd(own.reduce((a, c) => a + c.amount, 0))}) seront supprimés avec lui et sortiront du coût réel du chantier. ` : '') }} /> }] : []),
   ]
   const cCols: Col<Cost>[] = [

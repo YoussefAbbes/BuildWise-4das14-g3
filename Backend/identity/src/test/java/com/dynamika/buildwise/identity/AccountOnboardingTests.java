@@ -1,6 +1,7 @@
 package com.dynamika.buildwise.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.after;
@@ -16,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -139,7 +141,7 @@ class AccountOnboardingTests {
     }
 
     ResultActions accept(String request) throws Exception {
-        return send(post("/registrations/requests/" + request + "/accept").with(admin()), "{\"role\":\"SITE_MANAGER\"}");
+        return send(post("/registrations/requests/" + request + "/acceptance").with(admin()), "{\"role\":\"SITE_MANAGER\"}");
     }
 
     /** Un compte ; password null : ouvert sans mot de passe. Rend le JSON de l'utilisateur. */
@@ -166,7 +168,7 @@ class AccountOnboardingTests {
     }
 
     ResultActions forgot(String email) throws Exception {
-        return send(post("/auth/password/forgot"), "{\"email\":\"" + email + "\"}");
+        return send(post("/auth/password-links"), "{\"email\":\"" + email + "\"}");
     }
 
     /** Les e-mails envoyés : attend le nombre voulu, puis vérifie qu'il n'en part pas d'autre. */
@@ -312,14 +314,14 @@ class AccountOnboardingTests {
         mvc.perform(get("/registrations/requests").with(admin())).andExpect(jsonPath("$[0].status").value("ACCEPTED"))
                 .andExpect(jsonPath("$[0].companyId").value(companyId)).andExpect(jsonPath("$[0].decidedAt").isNotEmpty());
         accept(request).andExpect(status().isConflict());
-        mvc.perform(post("/registrations/requests/" + request + "/refuse").with(admin())).andExpect(status().isConflict());
+        mvc.perform(post("/registrations/requests/" + request + "/refusal").with(admin())).andExpect(status().isConflict());
 
         // même nom, autres majuscules : la même entreprise
         String second = submitted("collegue@example.com", "ACCEPTE sa");
-        accept(second).andExpect(status().isCreated()).andExpect(jsonPath("$.user.companyId").value(companyId));
+        accept(second).andExpect(status().isCreated()).andExpect(header().string("Location", startsWith("/users/"))).andExpect(jsonPath("$.user.companyId").value(companyId));
         // une entreprise choisie par l'administrateur, ou inconnue
         String third = submitted("autre@example.com", "Nom Mal Tapé");
-        String url = "/registrations/requests/" + third + "/accept";
+        String url = "/registrations/requests/" + third + "/acceptance";
         send(post(url).with(admin()), "{\"role\":\"EXECUTIVE\",\"companyId\":\"" + U1 + "\"}").andExpect(status().isNotFound());
         send(post(url).with(admin()), "{}").andExpect(status().isBadRequest());
         send(post(url).with(admin()), "{\"role\":\"EXECUTIVE\",\"companyId\":\"" + C1 + "\"}")
@@ -374,18 +376,18 @@ class AccountOnboardingTests {
     @Test
     void refusePolitelyWithoutRepeatingTheRequest() throws Exception {
         String request = submitted("refus@example.com", "Achetez mes montres");
-        mvc.perform(post("/registrations/requests/" + request + "/refuse").with(admin())).andExpect(status().isOk())
+        mvc.perform(post("/registrations/requests/" + request + "/refusal").with(admin())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REFUSED")).andExpect(jsonPath("$.decidedAt").isNotEmpty());
         MimeMessage sent = mails(1).get(0);
         assertThat(to(sent)).isEqualTo("refus@example.com");
         assertThat(text(sent)).contains("BuildWise").doesNotContain("montres", "Nadia", "/#/acces/");
-        mvc.perform(post("/registrations/requests/" + request + "/refuse").with(admin())).andExpect(status().isConflict());
+        mvc.perform(post("/registrations/requests/" + request + "/refusal").with(admin())).andExpect(status().isConflict());
 
         // après un refus, la personne peut redemander ; vers un domaine interne, rien ne part
         send(post("/auth/access-requests"), demand("refus@example.com", "X")).andExpect(status().isAccepted());
         assertThat(count("access_request", "email", "refus@example.com")).isEqualTo(2);
         String internal = submitted("inconnu@buildwise.tn", "X");
-        mvc.perform(post("/registrations/requests/" + internal + "/refuse").with(admin())).andExpect(status().isOk());
+        mvc.perform(post("/registrations/requests/" + internal + "/refusal").with(admin())).andExpect(status().isOk());
         mails(1);
     }
 
@@ -399,7 +401,7 @@ class AccountOnboardingTests {
         assertThat(count("user_profile", "link_hash", token)).isZero();   // la base n'a que l'empreinte
         assertThat(jdbc.queryForObject("select link_hash from user_profile where id = ?", String.class, id(user)))
                 .matches("[0-9a-f]{64}");
-        mvc.perform(get("/auth/password/links/" + token)).andExpect(status().isOk())
+        mvc.perform(get("/auth/password-links/" + token)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.fullName").value("Test Compte")).andExpect(jsonPath("$.email").value("lien@example.com"))
                 .andExpect(jsonPath("$.purpose").value("WELCOME"))
                 .andExpect(jsonPath("$.expiresAt").value(JsonPath.<String>read(link, "$.expiresAt")));
@@ -419,7 +421,7 @@ class AccountOnboardingTests {
                 Timestamp.from(Instant.now().minusSeconds(86400)), id(user));
         for (String dead : List.of(token, "inconnu", expired)) {
             choose(dead, PASSWORD).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(DEAD_LINK));
-            mvc.perform(get("/auth/password/links/" + dead)).andExpect(status().isNotFound())
+            mvc.perform(get("/auth/password-links/" + dead)).andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.detail").value(DEAD_LINK));
         }
         verify(keycloak, times(2)).setPassword(any(), any());
@@ -472,12 +474,12 @@ class AccountOnboardingTests {
 
         String third = newLink(id(user));   // la personne a choisi son mot de passe
         lasts(third, Duration.ofHours(1));
-        mvc.perform(get("/auth/password/links/" + token(third))).andExpect(jsonPath("$.purpose").value("RESET"));
+        mvc.perform(get("/auth/password-links/" + token(third))).andExpect(jsonPath("$.purpose").value("RESET"));
 
         // mot de passe donné par l'administrateur, comptes d'avant cette version : on ne sait pas
         String given = newLink(id(user("donne@example.com", null, PASSWORD)));
         lasts(given, Duration.ofHours(24));
-        mvc.perform(get("/auth/password/links/" + token(given))).andExpect(jsonPath("$.purpose").value("RESET"));
+        mvc.perform(get("/auth/password-links/" + token(given))).andExpect(jsonPath("$.purpose").value("RESET"));
         lasts(newLink(U1), Duration.ofHours(24));
         mvc.perform(post("/users/" + UUID.randomUUID() + "/access-link").with(admin())).andExpect(status().isNotFound());
     }
@@ -496,7 +498,7 @@ class AccountOnboardingTests {
                     Timestamp.from(Instant.now().minusSeconds(86400)), account[0]);
             forgot(account[0]).andExpect(status().isAccepted());
             verify(mail, after(300).never()).send(any(MimeMessage.class));
-            mvc.perform(get("/auth/password/links/" + token(link))).andExpect(status().isOk());
+            mvc.perform(get("/auth/password-links/" + token(link))).andExpect(status().isOk());
         }
         // un domaine qui finit seulement par les mêmes lettres n'est pas interne ; l'adresse personnelle passe avant
         assertThat(JsonPath.<String>read(newLink(id(user("b1@monbuildwise.tn", null, null))), "$.sentTo"))
@@ -518,7 +520,7 @@ class AccountOnboardingTests {
         String text = text(sent);
         assertThat(text).contains("1 heure");
         String token = text.split("/#/acces/")[1].substring(0, 43);
-        mvc.perform(get("/auth/password/links/" + token)).andExpect(status().isOk())
+        mvc.perform(get("/auth/password-links/" + token)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.purpose").value("RESET"));
 
         // même après avoir servi, le lien compte dans les 2 minutes
@@ -560,7 +562,7 @@ class AccountOnboardingTests {
         String done = json(accept(request).andExpect(status().isCreated()).andExpect(jsonPath("$.link.sent").value(false))
                 .andExpect(jsonPath("$.link.sentTo").isEmpty()));
         String token = JsonPath.read(done, "$.link.token");
-        mvc.perform(get("/auth/password/links/" + token)).andExpect(status().isOk());
+        mvc.perform(get("/auth/password-links/" + token)).andExpect(status().isOk());
         assertThat(statusOf(request)).isEqualTo("ACCEPTED");
         assertThat(output).contains("e-mail non envoyé (MailSendException)").doesNotContain("panne@example.com", token);
     }
@@ -625,12 +627,12 @@ class AccountOnboardingTests {
         send(post("/me/password").with(as(account)), body.replace(PASSWORD, "court")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.newPassword").exists());
         verify(keycloak, never()).setPassword(any(), any());
-        mvc.perform(get("/auth/password/links/" + token)).andExpect(status().isOk());
+        mvc.perform(get("/auth/password-links/" + token)).andExpect(status().isOk());
 
         send(post("/me/password").with(as(account)), body).andExpect(status().isNoContent());
         verify(keycloak).setPassword(account, PASSWORD);
         verify(login).logout("session");   // la session ouverte pour vérifier est refermée
-        mvc.perform(get("/auth/password/links/" + token)).andExpect(status().isNotFound());
+        mvc.perform(get("/auth/password-links/" + token)).andExpect(status().isNotFound());
     }
 
     @Test

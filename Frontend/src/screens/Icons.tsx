@@ -1,5 +1,4 @@
-// Icônes : Phosphor (une famille, plusieurs graisses). Version A (BMS) = trait fin, icône active pleine ;
-// version B (BuildIQ) = icônes pleines partout. La graisse vient de <IconWeightContext>, posé par l'application.
+// Icônes Phosphor ; la graisse vient de <IconWeightContext>, posé par l'application.
 // Imports directs par icône (dist/icons/*) : évite de traverser les ~1 500 icônes du point d'entrée au build.
 import { useContext } from 'react'
 import type { Icon as PhIcon, IconWeight } from '@phosphor-icons/react/dist/lib/types'

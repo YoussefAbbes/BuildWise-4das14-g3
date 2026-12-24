@@ -1,9 +1,5 @@
-// Stage 0 in time. The site dithers in from the panel's dots, is seen at work for a second, then breaks up all at
-// once, loosely, and falls into a heap. Out of that heap the finished street rises, from the ground floor up,
-// stands for a moment, then breaks up the same way and falls back into the heap the logo is built from.
-// A pixel keeps its place until it lets go, drops straight down under gravity, turns evenly from its own colour
-// into the heap's as it falls, and joins the heap when it reaches the ground: the heap holds exactly the share
-// that is on the ground. Rising is the same fall, run backwards.
+// Stage 0 in time: the site falls into a heap, the finished street rises out of it, then falls back into it.
+// The heap holds exactly the share of pixels that is on the ground. Rising is the same fall, run backwards.
 import { CITY, SITE, type Shades } from './config.ts';
 import { drawHeap, heapColour, heapHeight, type Pile } from './heap.ts';
 import { clamp01, hash, lumps, rgb, share, span } from './maths.ts';

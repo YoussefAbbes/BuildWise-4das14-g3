@@ -41,13 +41,14 @@ function measure(stage: HTMLElement, box: HTMLElement, sky: HTMLElement, data: L
   if (!p.width || !b.width) return null;
   const W = p.width, H = p.height, x0 = b.left - p.left;
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  const cell = Math.round(Math.min(4, Math.max(2, Math.round(W / 340))) * dpr) / dpr;   // 2 px squares on a 680 px panel, whole on the screen (125 %, 150 %)
+  // 2 px squares on a 680 px panel, whole on the screen (125 %, 150 %)
+  const cell = Math.round(Math.min(4, Math.max(2, Math.round(W / 340))) * dpr) / dpr;
   const s0 = b.width / data.wordEnd;                                     // the name at rest fills the box
   const s1 = Math.min((0.78 * (W - 2 * x0)) / data.markWidth, (H * 0.3) / data.cap);
   const horizon = Math.round((sky.getBoundingClientRect().bottom - p.top) / cell) * cell;
   const ground = horizon - (PICTURE.below * W) / 680;                    // the scene stands this far above the white
   return {
-    W, H, dpr, cell, gap: 0,                                              // no gap at any size: on panels over 850 px it let the sky through and the site looked faded
+    W, H, dpr, cell, gap: 0,                                              // no gap at any size: it let the sky through on wide panels
     x0, s0, yCap: b.top - p.top - data.top * s0,
     s1, xMid: (W - data.markWidth * s1) / 2,                             // built in the middle of the panel
     yMark: ground - heapTall(H) - (DROP - 1) * cell - data.cap * s1,     // so that the heap under it lies on that ground

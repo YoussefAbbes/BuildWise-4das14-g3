@@ -12,9 +12,8 @@ export interface Review {
 const ADVANCE_MS = 7000;
 const initials = (name: string) => name.split(' ').slice(0, 2).map(word => word[0]).join('');
 
-// Native scrolling does the moving (swipe, wheel, keys). This follows it: which slide is nearest (`onShow`, while
-// scrolling) and which one the track came to rest on (`onRest`). `go` scrolls to a slide; while it is on its way
-// the marker stays on the destination, so it never flickers through the slides in between.
+// Follows the native scrolling: `onShow` gives the nearest slide, `onRest` the one the track came to rest on.
+// While `go` is on its way the marker stays on the destination, so it never flickers through the slides in between.
 function watchTrack(track: HTMLElement, onShow: (i: number) => void, onRest: (i: number) => void) {
   const slides = [...track.children] as HTMLElement[], off = new AbortController();
   const left = (i: number) => slides[i].offsetLeft - slides[0].offsetLeft;

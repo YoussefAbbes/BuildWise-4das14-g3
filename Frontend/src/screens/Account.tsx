@@ -7,7 +7,7 @@ import { palettes } from '../mock/palettes'
 import { fontLoaders, themes } from '../mock/themes'
 import { companies, companyName, roleLabel, users, type Company, type User } from '../mock/data'
 import { Waffle } from '../ui/dither'
-import { AccessRequests, LinkDrawer, newAccessLink, type ShownLink } from './AccessRequests'
+import { AccessRequests, LinkDrawer, newAccessLink, Person, type ShownLink } from './AccessRequests'
 import { accounts, options } from './common'
 import { Avatar, Block, Btn, Data, DataTable, EditDrawer, FormPanel, Page, RowActions, Select, type Col, type Field } from '../ui/kit'
 import { Icon } from './Icons'
@@ -123,8 +123,7 @@ export function UsersPage() {
   const rows = users.filter((u) => !company || u.companyId === company)
   const newLink = async (id: string, name: string) => setLink(await newAccessLink(id, name))
   const cols: Col<User>[] = [
-    { label: 'Nom', head: true, cell: (u) => <span className="who"><Avatar name={u.fullName} size={26} />{u.fullName}</span> },
-    { label: 'E-mail', cell: (u) => <>{u.email}{u.contactEmail && <small className="contact-mail">{u.contactEmail}</small>}</> },
+    { label: 'Nom', head: true, cell: (u) => <Person name={u.fullName} mails={[u.email, u.contactEmail]} /> },
     { label: 'Rôle', cell: (u) => roleLabel[u.role] },
     { label: 'Entreprise', cell: (u) => companyName(u.companyId) },
     // on ne supprime pas son propre compte depuis sa propre session

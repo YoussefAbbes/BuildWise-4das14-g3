@@ -522,7 +522,7 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 .mock-note a { color: var(--action-ink); font-weight: 600; }
 
 /* ---------- Comptes, paramètres et assistant ---------- */
-.contact-mail { display: block; color: var(--muted); font-size: 0.75rem; }
+.contact-mail { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
 .req-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .req-message { margin: 0 0 18px; padding: 10px 14px; border-left: 3px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
 .usage { display: grid; gap: 8px; max-width: 560px; }

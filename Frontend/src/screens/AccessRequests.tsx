@@ -15,6 +15,14 @@ interface AccessRequest {
   fullName: string; email: string; role: Role; message: string | null; createdAt: string
 }
 
+/** Une personne et ses adresses dans une seule colonne : les boutons de la ligne restent à l'écran sur un portable. */
+export const Person = ({ name, mails }: { name: string; mails: (string | null | undefined)[] }) => (
+  <span className="who">
+    <Avatar name={name} size={26} />
+    <span>{name}{mails.map((m) => m && <small key={m} className="contact-mail">{m}</small>)}</span>
+  </span>
+)
+
 export const newAccessLink = async (userId: string, name: string): Promise<ShownLink> =>
   ({ ...await api<AccessLink>('POST', endpoints.accessLink(userId)), name })
 
@@ -92,8 +100,7 @@ export function AccessRequests({ onLink }: { onLink: (link: ShownLink) => void }
   }
   const accepted = (link: ShownLink) => { setOpen(null); load(); void reload(); onLink(link) }
   const cols: Col<AccessRequest>[] = [
-    { label: 'Nom', head: true, cell: (r) => <span className="who"><Avatar name={r.fullName} size={26} />{r.fullName}</span> },
-    { label: 'E-mail', cell: (r) => r.email },
+    { label: 'Nom', head: true, cell: (r) => <Person name={r.fullName} mails={[r.email]} /> },
     { label: 'Entreprise', cell: (r) => `${r.companyName}, ${r.city}${r.companyId ? '' : ' (nouvelle)'}` },
     { label: 'Rôle demandé', cell: (r) => roleLabel[r.role] },
     { label: 'Reçue le', cell: (r) => new Date(r.createdAt).toLocaleDateString('fr-FR') },

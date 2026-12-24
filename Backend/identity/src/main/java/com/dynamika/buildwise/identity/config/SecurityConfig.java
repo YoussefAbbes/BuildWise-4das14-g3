@@ -1,6 +1,7 @@
 package com.dynamika.buildwise.identity.config;
 
 import io.swagger.v3.oas.models.security.SecurityRequirement;
+import jakarta.servlet.DispatcherType;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -11,10 +12,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * buildwise.security.enabled=false (valeur par défaut) : seul /me exige un jeton, le reste est ouvert, comme avant.
- * buildwise.security.enabled=true : sans jeton Keycloak valide, 401 partout, sauf /auth/** (login, refresh, logout :
- * sans jeton par définition), la santé et Swagger.
- * Un bean par cas : aucun ne connaît l'autre.
+ * buildwise.security.enabled=false : seuls /me et /me/** exigent un jeton.
+ * true : 401 sans jeton valide, sauf /auth/**, la santé et Swagger.
  */
 @Configuration
 public class SecurityConfig {
@@ -22,7 +21,7 @@ public class SecurityConfig {
 
     // ---------- éteint (valeur par défaut) : la configuration d'origine, inchangée ----------
 
-    // Seul /me exige un jeton. Le reste est ouvert : Swagger et actuator doivent rester accessibles.
+    // Seuls /me et /me/** exigent un jeton. Le reste est ouvert : Swagger et actuator doivent rester accessibles.
     @Bean
     @ConditionalOnProperty(name = SWITCH, havingValue = "false", matchIfMissing = true)
     SecurityFilterChain security(HttpSecurity http) throws Exception {
@@ -30,7 +29,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())   // pas de cookie de session, donc pas de CSRF
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/me").authenticated()
+                        .requestMatchers("/me", "/me/**").authenticated()
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();
@@ -45,6 +44,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
+                        // Page d'erreur de Spring : sans cette ligne, un JSON illisible sur /auth/** répond 401 au lieu de 400.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()

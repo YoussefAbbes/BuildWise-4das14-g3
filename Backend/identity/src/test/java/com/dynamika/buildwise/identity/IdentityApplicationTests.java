@@ -52,10 +52,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
-// Tourne sur H2 (mode MySQL), sans MySQL, ni Eureka, ni Keycloak : les vraies tables sont créées par Hibernate, les
-// données de départ (SeedData) sont insérées comme en vrai, et un faux Keycloak note les appels qu'il reçoit.
-// Chaque test crée ses propres entreprises et utilisateurs ; les données de départ ne sont que lues.
-// le vrai secret n'est jamais dans le dépôt (variable d'environnement) : les tests en posent un à eux
+// Sur H2 (mode MySQL), avec un faux Keycloak qui note les appels reçus.
+// Chaque test crée ses propres données ; celles de SeedData ne sont que lues.
 @SpringBootTest(properties = "buildwise.keycloak.client-secret=secret-de-test")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -121,7 +119,7 @@ class IdentityApplicationTests {
             }
             reply(ex, failingStatus, "{\"errorMessage\":\"refus\"}");
         } else if (path.equals(TOKEN)) {
-            reply(ex, 200, "{\"access_token\":\"jeton-admin\",\"expires_in\":60,\"token_type\":\"Bearer\"}");
+            reply(ex, 200, "{\"access_token\":\"jeton-admin\",\"refresh_token\":\"session-de-test\",\"expires_in\":60,\"token_type\":\"Bearer\"}");
         } else if (path.equals(CERTS)) {
             reply(ex, 200, new JWKSet(key).toString());   // toString ne donne que la clé publique
         } else if (path.startsWith(ADMIN + "/roles/")) {
@@ -509,9 +507,13 @@ class IdentityApplicationTests {
         send(post("/registrations"), "{}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.email").exists())
                 .andExpect(jsonPath("$.errors.fullName").exists())
-                .andExpect(jsonPath("$.errors.password").exists())
+                .andExpect(jsonPath("$.errors.password").doesNotExist())   // facultatif : la personne choisira le sien
                 .andExpect(jsonPath("$.errors.role").exists())
                 .andExpect(jsonPath("$.errors.companyId").exists());
+        for (String password : List.of("", "court", "         ")) {   // donné, il doit être correct
+            send(post("/registrations"), registration("a@b.tn", "X Y", "ADMIN", C1).replace(PASSWORD, password))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.password").exists());
+        }
         send(post("/registrations"), registration("pas-un-email", "X Y", "ADMIN", C1).replace(PASSWORD, "court"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.email").exists())
@@ -524,6 +526,61 @@ class IdentityApplicationTests {
                 .andExpect(jsonPath("$.errors.role").exists())
                 .andExpect(jsonPath("$.errors.companyId").exists());
         assertThat(received()).isEmpty();
+    }
+
+    // Les vrais appels HTTP à Keycloak, du compte sans mot de passe à la personne qui choisit puis change le sien.
+    @Test
+    void passwordCallsSentToKeycloak(CapturedOutput output) throws Exception {
+        calls.clear();
+        String email = "lien@keycloak.tn";
+        String id = id(send(post("/registrations"), registration(email, "Test Lien", "SITE_MANAGER", C1)
+                .replace("\"password\":\"" + PASSWORD + "\",", "")).andExpect(status().isCreated()).andReturn());
+        String generated = JsonPath.read(received("POST " + ADMIN + "/users").body(), "$.credentials[0].value");
+        assertThat(generated).hasSize(43);
+
+        // e-mails éteints par défaut : le lien est rendu, rien n'est envoyé
+        String token = JsonPath.read(mvc.perform(post("/users/" + id + "/access-link")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sent").value(false)).andExpect(jsonPath("$.sentTo").isEmpty())
+                .andReturn().getResponse().getContentAsString(), "$.token");
+        String body = "{\"token\":\"" + token + "\",\"password\":\"" + PASSWORD + "\"}";
+        String reset = "PUT " + ADMIN + "/users/" + newId + "/reset-password";
+        String logout = "POST " + ADMIN + "/users/" + newId + "/logout";
+        for (int[] refusal : new int[][] {{400, 400}, {500, 503}}) {   // le lien reste utilisable
+            fail(reset, refusal[0]);
+            send(post("/auth/password"), body).andExpect(status().is(refusal[1]));
+        }
+        fail(logout, 500);
+        send(post("/auth/password"), body).andExpect(status().isServiceUnavailable());
+        failing = null;
+        calls.clear();
+        send(post("/auth/password"), body).andExpect(status().isNoContent());
+        assertThat(received()).containsExactly("POST " + TOKEN, reset, "POST " + TOKEN, logout);
+        String sent = received(reset).body();
+        assertThat(JsonPath.<String>read(sent, "$.type")).isEqualTo("password");
+        assertThat(JsonPath.<String>read(sent, "$.value")).isEqualTo(PASSWORD);
+        assertThat(JsonPath.<Boolean>read(sent, "$.temporary")).isFalse();
+        send(post("/auth/password"), body).andExpect(status().isNotFound());
+
+        // changer : une connexion pour vérifier, sa session refermée, puis le nouveau mot de passe
+        calls.clear();
+        String change = "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"Nouveau-1234\"}";
+        send(post("/me/password").with(jwt().jwt(j -> j.subject(newId))), change).andExpect(status().isNoContent());
+        assertThat(received()).containsExactly("POST " + TOKEN, "POST " + TOKEN.replace("/token", "/logout"),
+                "POST " + TOKEN, reset);
+        assertThat(received("POST " + TOKEN).body()).contains("grant_type=password", "username=lien%40keycloak.tn");
+        calls.clear();
+        fail("POST " + TOKEN, 401);
+        send(post("/me/password").with(jwt().jwt(j -> j.subject(newId))), change).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Le mot de passe actuel est incorrect."));
+        assertThat(received()).containsExactly("POST " + TOKEN);
+        assertThat(output).doesNotContain(token, PASSWORD, generated, "Nouveau-1234");
+    }
+
+    // Sécurité éteinte : /me et tout ce qui est dessous exigent quand même un jeton.
+    @Test
+    void meAlwaysNeedsAToken() throws Exception {
+        send(put("/me"), "{\"fullName\":\"X\"}").andExpect(status().isUnauthorized());
+        send(post("/me/password"), "{}").andExpect(status().isUnauthorized());
     }
 
     @Test

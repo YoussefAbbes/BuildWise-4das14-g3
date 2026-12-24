@@ -2,6 +2,7 @@ package com.dynamika.buildwise.identity.model;
 
 import com.dynamika.buildwise.identity.enums.Role;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -13,9 +14,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 
-// Le mot de passe n'est pas ici : il est dans Keycloak.
+// Le mot de passe est dans Keycloak, pas ici.
+// DynamicUpdate : n'écrit que les colonnes modifiées, pour ne pas rétablir un lien déjà utilisé.
 @Entity
+@DynamicUpdate
 @Table(name = "user_profile")
 public class UserProfile {
 
@@ -42,6 +46,16 @@ public class UserProfile {
     @JoinColumn(name = "company_id")
     private Company company;
 
+    // Où écrire à la personne quand son e-mail de connexion n'a pas de boîte aux lettres ; null : lui écrire à email.
+    private String contactEmail;
+
+    /** Son dernier lien pour choisir un mot de passe ; un nouveau remplace l'ancien, donc l'annule. */
+    @Embedded
+    private PasswordLink link;
+
+    /** true : choisi par la personne. false : compte ouvert sans mot de passe. null : donné par un autre, on ne sait pas. */
+    private Boolean passwordChosen;
+
     public UserProfile() {
     }
 
@@ -61,4 +75,22 @@ public class UserProfile {
 
     public Company getCompany() { return company; }
     public void setCompany(Company company) { this.company = company; }
+
+    public String getContactEmail() { return contactEmail; }
+    /** Vide = pas d'adresse. */
+    public void setContactEmail(String contactEmail) {
+        this.contactEmail = contactEmail == null || contactEmail.isBlank() ? null : contactEmail.strip();
+    }
+
+    public PasswordLink getLink() { return link; }
+    public void setLink(PasswordLink link) { this.link = link; }
+
+    public Boolean getPasswordChosen() { return passwordChosen; }
+    public void setPasswordChosen(Boolean passwordChosen) { this.passwordChosen = passwordChosen; }
+
+    /** La personne a son mot de passe à elle : le lien en cours, s'il y en a un, ne sert plus. */
+    public void passwordChosen() {
+        passwordChosen = true;
+        if (link != null) link = link.used();
+    }
 }

@@ -1,6 +1,7 @@
 package com.dynamika.buildwise.identity.service;
 
 import com.dynamika.buildwise.identity.client.KeycloakAdminClient;
+import com.dynamika.buildwise.identity.dto.MeUpdateRequest;
 import com.dynamika.buildwise.identity.dto.RegistrationRequest;
 import com.dynamika.buildwise.identity.dto.UserResponse;
 import com.dynamika.buildwise.identity.dto.UserUpdateRequest;
@@ -9,6 +10,7 @@ import com.dynamika.buildwise.identity.exception.ConflictException;
 import com.dynamika.buildwise.identity.exception.NotFoundException;
 import com.dynamika.buildwise.identity.mapper.IdentityMapper;
 import com.dynamika.buildwise.identity.model.Company;
+import com.dynamika.buildwise.identity.model.PasswordLink;
 import com.dynamika.buildwise.identity.model.UserProfile;
 import com.dynamika.buildwise.identity.repository.CompanyRepository;
 import com.dynamika.buildwise.identity.repository.UserProfileRepository;
@@ -53,8 +55,7 @@ public class UserService implements IUserService {
     @Override
     @Transactional(readOnly = true)
     public UserResponse findByKeycloakId(String keycloakId) {
-        return mapper.toResponse(users.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> new NotFoundException("aucun profil pour ce compte : " + keycloakId)));
+        return mapper.toResponse(findByAccount(keycloakId));
     }
 
     // Sans transaction autour : save fait la sienne et son commit a lieu dans le try. Avec une transaction sur toute
@@ -66,7 +67,9 @@ public class UserService implements IUserService {
         if (users.existsByEmailIgnoreCase(request.email())) {
             throw new ConflictException("e-mail déjà utilisé : " + request.email());
         }
-        String keycloakId = keycloak.create(request.email(), request.fullName(), request.password(), request.role(),
+        // sans mot de passe : un mot de passe au hasard, connu de personne ; la personne choisira le sien par un lien
+        String password = request.password() == null ? PasswordLink.randomToken() : request.password();
+        String keycloakId = keycloak.create(request.email(), request.fullName(), password, request.role(),
                 company.getId());
         UserProfile saved;
         try {
@@ -91,6 +94,17 @@ public class UserService implements IUserService {
         return mapper.toResponse(mapper.update(user, request, company));
     }
 
+    // le rôle est donné deux fois, identique : Keycloak ne touche pas aux rôles
+    @Override
+    public UserResponse updateMe(String keycloakId, MeUpdateRequest request) {
+        UserProfile user = findByAccount(keycloakId);
+        keycloak.update(keycloakId, user.getEmail(), request.fullName(), user.getRole(), user.getRole(),
+                user.getCompany().getId());
+        user.setFullName(request.fullName());
+        user.setContactEmail(request.contactEmail());
+        return mapper.toResponse(user);
+    }
+
     @Override
     public void delete(UUID id) {
         UserProfile user = find(id);
@@ -100,6 +114,11 @@ public class UserService implements IUserService {
 
     private UserProfile find(UUID id) {
         return users.findById(id).orElseThrow(() -> new NotFoundException("utilisateur introuvable : " + id));
+    }
+
+    private UserProfile findByAccount(String keycloakId) {
+        return users.findByKeycloakId(keycloakId)
+                .orElseThrow(() -> new NotFoundException("aucun profil pour ce compte : " + keycloakId));
     }
 
     private Company findCompany(UUID id) {

@@ -66,7 +66,11 @@ class RoleRulesTests {
             "GET    | /users          | ADMIN",
             "PUT    | /users/{id}     | ADMIN",
             "DELETE | /users/{id}     | ADMIN",
-            "POST   | /registrations  | ADMIN"})
+            "POST   | /registrations  | ADMIN",
+            "GET    | /registrations/requests             | ADMIN",
+            "POST   | /registrations/requests/{id}/acceptance | ADMIN",
+            "POST   | /registrations/requests/{id}/refusal | ADMIN",
+            "POST   | /users/{id}/access-link             | ADMIN"})
     void everyRoleOnEveryRoute(String method, String url, String allowed) throws Exception {
         String path = url.replace("{id}", UUID.randomUUID().toString());
         for (String role : ROLES.keySet()) {
@@ -131,8 +135,19 @@ class RoleRulesTests {
     @Test
     void meAndAuthStayOpenToEveryCaller() throws Exception {
         mvc.perform(get("/me").with(jwt().jwt(t -> t.subject(K1)))).andExpect(status().isOk());
-        mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}").with(jwt()))
-                .andExpect(status().isBadRequest());
+        for (String url : List.of("/auth/login", "/auth/access-requests", "/auth/password-links", "/auth/password")) {
+            mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{}").with(jwt()))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isBadRequest());
+        }
+        // /me/** : à tous les comptes, jamais sans jeton
+        for (String verb : List.of("PUT /me", "POST /me/password")) {
+            String[] call = verb.split(" ");
+            assertThat(send(call[0], call[1], jwt()).getStatus()).isEqualTo(400);
+            mvc.perform(request(HttpMethod.valueOf(call[0]), call[1]).contentType(MediaType.APPLICATION_JSON)
+                    .content("{}")).andExpect(status().isUnauthorized());
+        }
     }
 
     @Nested

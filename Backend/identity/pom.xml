@@ -95,6 +95,12 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
+        <!-- Envoi des e-mails (SMTP) ; aucun envoi tant que buildwise.mail.enabled=false -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Tests : JUnit, @SpringBootTest, MockMvc -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

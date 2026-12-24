@@ -1,0 +1,36 @@
+/* The message scroller: a stack of lines held by the wrapper's outer edge. They grow towards the conversation and out of the
+   wrapper without taking part in its layout. The side comes from the wrapper's --ai-sc-side (start unless it says end). */
+.ai-sc { position: relative; display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; }
+.ai-sc button { position: relative; flex: 0 1 14px; min-height: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+/* the ring goes around the grown line, not around the slim row that cuts through it */
+.ai-sc button:focus-visible { outline: none; }
+.ai-sc button:focus-visible::after { content: ''; position: absolute; inset-block: -1px; inset-inline: 0 auto; width: 57px; border: 2px solid var(--accent); pointer-events: none; }
+.ai-sc button span {
+  position: absolute; inset-block: 0; inset-inline: 6px auto; margin-block: auto; height: 3px; pointer-events: none;
+  background: color-mix(in srgb, var(--side-text) 45%, var(--side)); transition: inline-size 0.2s cubic-bezier(0.23, 1, 0.32, 1), height 0.2s, background-color 0.2s;
+}
+.ai-sc button span[data-dark] { background: var(--ink); }
+.ai-sc button span[data-hot] { height: 4px; }
+
+.ai-sc-tip {
+  width: max-content; max-width: min(280px, 100vw - 80px); padding: 8px 11px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  box-shadow: 0 14px 30px -12px color-mix(in srgb, #000 40%, transparent); font-size: 0.8125rem; line-height: 1.45; pointer-events: none;
+  opacity: 1; translate: 0 0; transition: opacity 0.16s var(--ease), translate 0.16s var(--ease), display 0.16s allow-discrete, overlay 0.16s allow-discrete;
+}
+.ai-sc-tip p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+.ai-sc-tip:not(:popover-open) { opacity: 0; translate: 0 4px; }
+@starting-style { .ai-sc-tip:popover-open { opacity: 0; translate: 0 4px; } }
+/* `self-`: without it the sides follow the direction of the window, not of the assistant */
+@supports (position-area: self-inline-end) {
+  .ai-sc-tip { inset: auto; margin: 0; margin-inline-start: 34px; position-anchor: --ai-sc-hot; position-area: self-inline-end; }
+}
+
+@container style(--ai-sc-side: end) {
+  .ai-sc button span { inset-inline: auto 6px; }
+  .ai-sc button:focus-visible::after { inset-inline: auto 0; }
+  .ai-sc-tip { margin-inline: 0 34px; position-area: self-inline-start; }
+}
+
+/* There is no wave without a pointer and these rows are too slim for a finger: on touch the conversation is scrolled by hand. */
+@media (pointer: coarse) { .ai-sc { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ai-sc button span, .ai-sc-tip { transition: none; } }

@@ -1,0 +1,124 @@
+@import '@fontsource-variable/figtree/index.css';
+
+/* Jetons BuildWise : une seule couleur de marque (sarcelle profond), le reste en blanc, encre et gris.
+   Chaque jeton a sa valeur claire (-l) et sombre (-d), écrite une seule fois. */
+:root {
+  color-scheme: light dark;
+
+  --brand: #0c4447;          /* panneau, barre latérale : identique dans les deux thèmes */
+  --on-brand: #ffffff;
+  --on-brand-soft: #c5dcdb;  /* texte secondaire sur sarcelle, 9:1 */
+
+  --bg-l: #ffffff;        --bg-d: #0e1616;
+  --canvas-l: #f3f6f5;    --canvas-d: #0a1010;
+  --surface-l: #ffffff;   --surface-d: #131d1d;
+  --ink-l: #14201f;       --ink-d: #e8efee;
+  --muted-l: #586665;     --muted-d: #a0aeac;
+  --line-l: #dde4e3;      --line-d: #263333;
+  --field-line-l: #8a9695; --field-line-d: #6a7a79;
+  --action-l: #0c4447;    --action-d: #1d7377;   /* fond du bouton principal */
+  --accent-l: #0c4447;    --accent-d: #7fd3cc;   /* liens, anneau de focus */
+  --danger-l: #b3261e;    --danger-d: #ffb4ab;
+  --ok-l: #1c6b3c;        --ok-d: #86d6a0;
+  --warn-l: #8a5300;      --warn-d: #f0c068;
+  --series-l: #1a7f84;    --series-d: #4fb5ae;   /* seule couleur de série des graphiques */
+
+  --bg: var(--bg-l);
+  --canvas: var(--canvas-l);
+  --surface: var(--surface-l);
+  --ink: var(--ink-l);
+  --muted: var(--muted-l);
+  --line: var(--line-l);
+  --field-line: var(--field-line-l);
+  --action: var(--action-l);
+  --accent: var(--accent-l);
+  --danger: var(--danger-l);
+  --ok: var(--ok-l);
+  --warn: var(--warn-l);
+  --series: var(--series-l);
+
+  --radius: 8px;
+  --control-h: 44px;
+  --font: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+
+  accent-color: var(--accent);
+}
+
+/* Repli pour les navigateurs sans light-dark() */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--bg-d);
+    --canvas: var(--canvas-d);
+    --surface: var(--surface-d);
+    --ink: var(--ink-d);
+    --muted: var(--muted-d);
+    --line: var(--line-d);
+    --field-line: var(--field-line-d);
+    --action: var(--action-d);
+    --accent: var(--accent-d);
+    --danger: var(--danger-d);
+    --ok: var(--ok-d);
+    --warn: var(--warn-d);
+    --series: var(--series-d);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(var(--bg-l), var(--bg-d));
+    --canvas: light-dark(var(--canvas-l), var(--canvas-d));
+    --surface: light-dark(var(--surface-l), var(--surface-d));
+    --ink: light-dark(var(--ink-l), var(--ink-d));
+    --muted: light-dark(var(--muted-l), var(--muted-d));
+    --line: light-dark(var(--line-l), var(--line-d));
+    --field-line: light-dark(var(--field-line-l), var(--field-line-d));
+    --action: light-dark(var(--action-l), var(--action-d));
+    --accent: light-dark(var(--accent-l), var(--accent-d));
+    --danger: light-dark(var(--danger-l), var(--danger-d));
+    --ok: light-dark(var(--ok-l), var(--ok-d));
+    --warn: light-dark(var(--warn-l), var(--warn-d));
+    --series: light-dark(var(--series-l), var(--series-d));
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 0.9375rem/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+a { color: var(--accent); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon { flex: none; }
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  --mark-bg: var(--action); /* plus clair en thème sombre, pour se détacher du fond */
+  --mark-fg: #ffffff;
+}
+.brand-name { font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.01em; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Apparence fixée dans les Préférences : la balise meta la porte dès le premier affichage (script de index.html), le CSS la suit. */
+:root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }

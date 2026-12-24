@@ -106,6 +106,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 18px 28px 0; }
 .workforce-search {
+  width: 220px;
   height: 36px;
   max-width: 100%;
   padding: 0 12px;

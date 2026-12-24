@@ -144,6 +144,18 @@ class SecurityAndEventsTests {
                 any(MessagePostProcessor.class));   // toujours un seul
     }
 
+    // Repasser à ORDERED puis à DELIVERED compterait deux fois le stock et le coût.
+    @Test
+    void aDeliveredOrderKeepsItsStatus() throws Exception {
+        when(materials.existsById(M1)).thenReturn(true);
+        when(orders.findById(O1)).thenReturn(
+                Optional.of(new MaterialOrder(O1, P1, M1, new BigDecimal("50"), OrderStatus.DELIVERED)));
+        mvc.perform(put("/material-orders/" + O1).with(as("PURCHASING_MANAGER")).contentType(MediaType.APPLICATION_JSON)
+                        .content(order(OrderStatus.ORDERED)))
+                .andExpect(status().isConflict());
+        verify(orders, never()).save(any());
+    }
+
     @Test
     void cancellingAnOrderAnnouncesNothing() throws Exception {
         when(orders.save(any())).then(returnsFirstArg());

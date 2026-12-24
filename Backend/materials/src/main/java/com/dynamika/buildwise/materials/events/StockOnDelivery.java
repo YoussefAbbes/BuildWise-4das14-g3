@@ -23,7 +23,6 @@ public class StockOnDelivery {
     }
 
     // Pas encore de ligne pour ce couple (chantier, matériau) : elle est créée, seuil 0 (à régler ensuite par PUT).
-    // ponytail: quitter DELIVERED ne retire pas la quantité (et re-livrer l'ajoute encore) ; compter par commande si besoin.
     // ponytail: lecture puis écriture sans transaction ni $inc, deux livraisons simultanées peuvent n'en compter qu'une.
     @EventListener
     public void add(MaterialDelivered delivery) {

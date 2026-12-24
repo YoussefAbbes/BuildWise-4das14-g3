@@ -10,4 +10,3 @@ public interface MaterialOrderRepository extends MongoRepository<MaterialOrder, 
 
     boolean existsByMaterialId(UUID materialId);
 }
-

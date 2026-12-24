@@ -24,7 +24,8 @@ public class MaterialOrderService implements IMaterialOrderService {
     private final ProjectCheck projects;
     private final ApplicationEventPublisher events;
 
-    public MaterialOrderService(MaterialOrderRepository orders, MaterialRepository materials, MaterialsMapper mapper,  ProjectCheck projects, ApplicationEventPublisher events) {
+    public MaterialOrderService(MaterialOrderRepository orders, MaterialRepository materials, MaterialsMapper mapper,
+                                ProjectCheck projects, ApplicationEventPublisher events) {
         this.orders = orders;
         this.materials = materials;
         this.mapper = mapper;
@@ -54,7 +55,7 @@ public class MaterialOrderService implements IMaterialOrderService {
     }
 
     // Le chantier n'est revérifié que s'il change : livrer une commande ne dépend pas de planning.
-    // Plus tard : passer à DELIVERED ajoutera la quantité au stock du chantier (pas fait ici).
+    // Passer à DELIVERED ajoute la quantité au stock du chantier : voir events/StockOnDelivery.
     @Override
     public MaterialOrderResponse update(UUID id, MaterialOrderUpdateRequest request) {
         MaterialOrderResponse old = findById(id);
@@ -80,7 +81,6 @@ public class MaterialOrderService implements IMaterialOrderService {
         if (!materials.existsById(materialId)) {
             throw new NotFoundException("matériau introuvable : " + materialId);
         }
-
     }
 
     // Annonce interne ; events/EventRelay l'envoie à RabbitMQ s'il est activé (sinon rien).

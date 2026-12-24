@@ -1,30 +1,45 @@
 package com.dynamika.buildwise.budget.service;
 
+import com.dynamika.buildwise.budget.client.ProgressSource;
 import com.dynamika.buildwise.budget.dto.BudgetLineRequest;
 import com.dynamika.buildwise.budget.dto.BudgetLineResponse;
 import com.dynamika.buildwise.budget.dto.ProjectBudget;
+import com.dynamika.buildwise.budget.events.BudgetOverrunRisk;
 import com.dynamika.buildwise.budget.exception.NotFoundException;
 import com.dynamika.buildwise.budget.mapper.BudgetMapper;
 import com.dynamika.buildwise.budget.model.BudgetLine;
 import com.dynamika.buildwise.budget.repository.BudgetLineRepository;
 import com.dynamika.buildwise.budget.repository.CostEntryRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
 public class BudgetLineService implements IBudgetLineService {
+    private static final Logger log = LoggerFactory.getLogger(BudgetLineService.class);
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
     private final BudgetLineRepository lines;
     private final CostEntryRepository costs;
     private final BudgetMapper mapper;
+    private final ProgressSource progress;
+    private final ApplicationEventPublisher events;
 
-    public BudgetLineService(BudgetLineRepository lines, CostEntryRepository costs, BudgetMapper mapper) {
+    public BudgetLineService(BudgetLineRepository lines, CostEntryRepository costs, BudgetMapper mapper,
+                             ProgressSource progress, ApplicationEventPublisher events) {
         this.lines = lines;
         this.costs = costs;
         this.mapper = mapper;
+        this.progress = progress;
+        this.events = events;
     }
 
     @Override
@@ -64,6 +79,32 @@ public class BudgetLineService implements IBudgetLineService {
         BigDecimal total = lines.total(projectId);
         BigDecimal spent = costs.spent(projectId);
         return new ProjectBudget(projectId, total, spent, total.subtract(spent));
+    }
+
+    // Annonce interne ; events/EventRelay l'envoie à RabbitMQ s'il est activé (sinon rien).
+    // La projection n'est pas dans ProjectBudget : elle ne sert qu'à cet événement.
+    @Override
+    @Transactional(readOnly = true)
+    public void checkOverrun(UUID projectId) {
+        BigDecimal total = lines.total(projectId);
+        BigDecimal projection = projection(projectId, costs.spent(projectId));
+        if (projection.compareTo(total) > 0) {
+            events.publishEvent(new BudgetOverrunRisk(projectId, total, projection, projection.subtract(total)));
+        }
+    }
+
+    // Coût final estimé = dépensé / avancement. Avancement inconnu (synchro éteinte, 0 %, planning en échec) :
+    // le dépensé, qui est le minimum certain du coût final.
+    private BigDecimal projection(UUID projectId, BigDecimal spent) {
+        try {
+            OptionalInt done = progress.progress(projectId);
+            if (done.isPresent() && done.getAsInt() > 0) {
+                return spent.multiply(HUNDRED).divide(BigDecimal.valueOf(done.getAsInt()), 2, RoundingMode.HALF_UP);
+            }
+        } catch (RuntimeException e) {
+            log.warn("avancement du chantier {} indisponible, projection = dépensé : {}", projectId, e.toString());
+        }
+        return spent;
     }
 
     private BudgetLine find(UUID id) {

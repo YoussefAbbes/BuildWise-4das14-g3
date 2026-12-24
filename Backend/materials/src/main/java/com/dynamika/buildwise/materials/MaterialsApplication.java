@@ -13,11 +13,10 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 @EnableCaching
 @OpenAPIDefinition(info = @Info(title = "BuildWise - materials", version = "1.0",
         description = "Catalogue des matériaux, stocks de chantier, pénuries et commandes"),
-// "/" : "Try it out" appelle l'adresse d'où vient la page Swagger (la Gateway, ou le service en direct)
+        // "/" : "Try it out" appelle l'adresse d'où vient la page Swagger (la Gateway, ou le service en direct)
         servers = @Server(url = "/", description = "Gateway ou service"))
 public class MaterialsApplication {
     public static void main(String[] args) {
         SpringApplication.run(MaterialsApplication.class, args);
     }
 }
-

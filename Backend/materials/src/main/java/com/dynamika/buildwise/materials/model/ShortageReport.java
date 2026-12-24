@@ -9,4 +9,3 @@ import org.springframework.data.mongodb.core.mapping.Document;
 // ShortageReport * -- 1 SiteStock : la relation est le champ siteStockId.
 @Document("shortage_reports")
 public record ShortageReport(@Id UUID id, UUID siteStockId, BigDecimal missingQty, Instant reportedAt) {}
-

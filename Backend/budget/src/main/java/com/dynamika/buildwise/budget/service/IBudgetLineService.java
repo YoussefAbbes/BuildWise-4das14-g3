@@ -21,4 +21,7 @@ public interface IBudgetLineService {
 
     /** Budget prévu, dépensé et restant d'un chantier ; 0 partout s'il n'a rien. */
     ProjectBudget budget(UUID projectId);
+
+    /** Publie BudgetOverrunRisk si la projection du coût final dépasse le budget du chantier. */
+    void checkOverrun(UUID projectId);
 }

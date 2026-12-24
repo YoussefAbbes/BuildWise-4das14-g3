@@ -101,6 +101,27 @@
             <artifactId>s3</artifactId>
         </dependency>
 
+        <!-- Vérifie les jetons de Keycloak ; sans effet tant que buildwise.security.enabled=false -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+        <!-- RabbitMQ : publie et écoute les événements ; aucune connexion tant que buildwise.events.enabled=false -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+        <!-- OpenFeign : appeler planning par son nom dans Eureka ; aucun client tant que buildwise.sync.enabled=false -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+        <!-- Resilience4j : disjoncteur autour de l'appel Feign -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+        </dependency>
+
         <!-- MapStruct : écrit le code des mappers (model <-> dto) à la compilation -->
         <dependency>
             <groupId>org.mapstruct</groupId>
@@ -112,6 +133,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Tests : jwt() et les filtres de sécurité dans MockMvc -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- Base en mémoire pour les tests : pas besoin de PostgreSQL -->

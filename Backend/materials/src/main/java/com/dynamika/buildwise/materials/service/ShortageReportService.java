@@ -40,6 +40,7 @@ public class ShortageReportService implements IShortageReportService {
     }
 
     // Le mapper crée l'id et met l'heure de création dans reportedAt.
+    // Annonce interne : le chantier et le matériau sont ceux de la ligne de stock signalée.
     @Override
     public ShortageReportResponse create(ShortageReportRequest request) {
         checkSiteStock(request.siteStockId());

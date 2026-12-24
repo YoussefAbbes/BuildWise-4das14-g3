@@ -14,4 +14,3 @@ public record MaterialRequest(
         @Schema(example = "12.90") @NotNull @Positive BigDecimal unitPrice,
         @Schema(example = "ciment") @NotBlank String category,
         @Schema(example = "{\"classe\":\"42,5 N\",\"poidsSacKg\":50}") Map<String, Object> specs) {}
-

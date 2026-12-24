@@ -2,6 +2,8 @@ package com.dynamika.buildwise.budget.service;
 
 import com.dynamika.buildwise.budget.dto.CostEntryRequest;
 import com.dynamika.buildwise.budget.dto.CostEntryResponse;
+import com.dynamika.buildwise.budget.enums.Category;
+import com.dynamika.buildwise.budget.enums.CostSource;
 import com.dynamika.buildwise.budget.exception.ConflictException;
 import com.dynamika.buildwise.budget.exception.NotFoundException;
 import com.dynamika.buildwise.budget.mapper.BudgetMapper;
@@ -9,14 +11,20 @@ import com.dynamika.buildwise.budget.model.BudgetLine;
 import com.dynamika.buildwise.budget.model.CostEntry;
 import com.dynamika.buildwise.budget.repository.BudgetLineRepository;
 import com.dynamika.buildwise.budget.repository.CostEntryRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
 public class CostEntryService implements ICostEntryService {
+    private static final Logger log = LoggerFactory.getLogger(CostEntryService.class);
+
     private final CostEntryRepository costs;
     private final BudgetLineRepository lines;
     private final BudgetMapper mapper;
@@ -71,6 +79,25 @@ public class CostEntryService implements ICostEntryService {
     @Transactional(readOnly = true)
     public List<CostEntryResponse> findByProject(UUID projectId) {
         return costs.findByBudgetLineProjectId(projectId).stream().map(mapper::toResponse).toList();
+    }
+
+    // Un message livré deux fois : l'eventId est déjà là, rien n'est ajouté. Montant arrondi au centime (NUMERIC(14,2)).
+    @Override
+    public boolean addFromEvent(UUID eventId, UUID projectId, CostSource source, BigDecimal amount) {
+        if (costs.existsByEventId(eventId)) {
+            log.info("événement {} déjà compté, ignoré", eventId);
+            return false;
+        }
+        Category category = source == CostSource.LABOR ? Category.LABOR : Category.MATERIALS;
+        BudgetLine line = lines.findFirstByProjectIdAndCategory(projectId, category).orElse(null);
+        if (line == null) {
+            log.warn("chantier {} sans ligne de budget {} : coût {} de l'événement {} ignoré", projectId, category, amount, eventId);
+            return false;
+        }
+        CostEntry entry = mapper.toModel(new CostEntryRequest(source, amount.setScale(2, RoundingMode.HALF_UP), eventId, null));
+        line.addCostEntry(entry);
+        costs.save(entry);
+        return true;
     }
 
     private BudgetLine findLine(UUID lineId) {

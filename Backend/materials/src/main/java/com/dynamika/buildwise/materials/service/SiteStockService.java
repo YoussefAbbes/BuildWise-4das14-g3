@@ -23,7 +23,7 @@ public class SiteStockService implements ISiteStockService {
     private final ProjectCheck projects;
 
     public SiteStockService(SiteStockRepository stocks, MaterialRepository materials,
-                            ShortageReportRepository shortages, MaterialsMapper mapper,  ProjectCheck projects) {
+                            ShortageReportRepository shortages, MaterialsMapper mapper, ProjectCheck projects) {
         this.stocks = stocks;
         this.materials = materials;
         this.shortages = shortages;
@@ -46,6 +46,7 @@ public class SiteStockService implements ISiteStockService {
     }
 
     // Le mapper crée l'id ; on le lit avant d'enregistrer pour vérifier l'unicité.
+    // Le chantier est vérifié dans planning si buildwise.sync.enabled=true (sinon ProjectCheck ne fait rien).
     @Override
     public SiteStockResponse create(UUID materialId, SiteStockRequest request) {
         checkMaterial(materialId);

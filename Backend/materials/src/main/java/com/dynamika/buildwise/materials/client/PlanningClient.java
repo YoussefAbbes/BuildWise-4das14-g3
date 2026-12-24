@@ -1,10 +1,12 @@
 package com.dynamika.buildwise.materials.client;
 
 import com.dynamika.buildwise.materials.dto.PlanningProject;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
 // Disjoncteur Resilience4j nommé d'après cette méthode : PlanningClientprojectUUID.
 // N'est créé que si buildwise.sync.enabled=true (voir SyncConfig).
@@ -12,4 +14,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface PlanningClient {
     @GetMapping("/projects/{id}")
     PlanningProject project(@PathVariable("id") UUID id);
+
+    // Les chantiers d'une entreprise (voir CompanyScope). Disjoncteur : PlanningClientprojectsUUID.
+    @GetMapping("/projects")
+    List<PlanningProject> projects(@RequestParam("companyId") UUID companyId);
 }

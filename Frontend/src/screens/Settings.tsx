@@ -5,7 +5,10 @@ import { endpoints } from '../config'
 import { api } from '../api/http'
 import { useMock } from '../mock/store'
 import { users } from '../mock/data'
+import { DitherArea } from '@/components/ui/dither-area'
 import { Preferences } from './Account'
+import { Blocks } from './common'
+import { niceTop } from './DashboardShared'
 import { Avatar, Block, Btn, DataTable, EmptyState, FormPanel, Page, Select, Skeleton, StatTiles, type Col } from '../ui/kit'
 
 interface Provider { id: string; label: string; model: string; available: boolean; allowed: boolean }
@@ -46,7 +49,7 @@ function Usage({ limit }: { limit: Limit }) {
   const share = limit.maxCostUsd ? Math.min(1, limit.spentUsd / limit.maxCostUsd) : 1
   return (
     <div className="usage">
-      <div className="usage-bar" role="meter" aria-valuemin={0} aria-valuemax={limit.maxCostUsd} aria-valuenow={limit.spentUsd} aria-label="Dépense de la période" data-high={share >= 0.8 || undefined}><span style={{ width: `${share * 100}%` }} /></div>
+      <Blocks value={Math.round(share * 100)} label={`Dépense de la période : ${Math.round(share * 100)} % de la limite`} hot={share >= 0.8} />
       <p><strong>{usd(limit.spentUsd)}</strong> sur {usd(limit.maxCostUsd)} pour toute l’équipe, par période de {period(limit)}{limit.resetsAt ? `. Remise à zéro le ${when(limit.resetsAt)}.` : '. La période commence à la prochaine question.'}</p>
     </div>
   )
@@ -100,15 +103,8 @@ export function SettingsPage() {
 
 // ---------- Administration › Assistant ----------
 function Days({ days }: { days: Spending['days'] }) {
-  const max = Math.max(...days.map((d) => d.usd), 0.01)
-  const label = (iso: string) => iso.slice(5).split('-').reverse().join('/')
-  return (
-    <figure className="spend">
-      <p className="spend-max">{usd(max)}</p>
-      <ol>{days.map((d) => <li key={d.date} tabIndex={0} aria-label={`${label(d.date)} : ${usd(d.usd)}, ${d.requests} questions`} data-tip={`${label(d.date)} · ${usd(d.usd)}`}><span style={{ height: `${d.usd ? Math.max(2, (d.usd / max) * 100) : 0}%` }} /></li>)}</ol>
-      <figcaption><span>{label(days[0].date)}</span><span>{label(days[days.length - 1].date)}</span></figcaption>
-    </figure>
-  )
+  const max = niceTop(Math.max(...days.map((d) => d.usd), 0.1))
+  return <DitherArea label="Dépense par jour, en dollars" labels={days.map((d) => d.date.slice(5).split('-').reverse().join('/'))} values={days.map((d) => Math.round(d.usd * 100) / 100)} max={max} step={max / 4} unit=" $" />
 }
 
 export function AssistantAdminPage() {
@@ -139,7 +135,7 @@ export function AssistantAdminPage() {
             { label: 'Dépense totale', value: usd(d.totalUsd), icon: 'chartLine', note: `Sur ${range} jours` },
             { label: 'Questions posées', value: String(d.days.reduce((a, x) => a + x.requests, 0)), icon: 'help', note: `Par ${d.users.filter((u) => u.id).length} personne${d.users.filter((u) => u.id).length > 1 ? 's' : ''}` },
           ]} />
-          <Block title="Dépense par jour"><Days days={d.days} /></Block>
+          <Block title="Dépense par jour" info="En dollars, toutes personnes et tous modèles." className="figure"><Days days={d.days} /></Block>
           <Block title="Par utilisateur" flush><DataTable label="Dépense par utilisateur" cols={byUser} rows={d.users} empty="Personne n’a encore utilisé l’assistant sur cette période." /></Block>
           <Block title="Par modèle" flush><DataTable label="Dépense par modèle" cols={byModel} rows={d.models} empty="Aucun appel sur cette période." /></Block>
         </>

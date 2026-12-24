@@ -242,13 +242,10 @@
 .login-field-err { margin: -12px 0 14px; color: var(--danger); font-size: 0.8125rem; font-weight: 500; }
 .field input[aria-invalid='true'] { border-color: var(--danger); }
 
-/* demande d'accès, mot de passe oublié, lien reçu : mêmes champs, sans icône */
-.field-plain input, .field-plain select { padding: 0 12px; }
-.field-plain select, .field-plain textarea { width: 100%; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; }
-.field-plain select { height: var(--control-h); }
-.field-plain textarea { padding: 10px 12px; resize: vertical; }
-.field-plain :is(select, textarea):focus-visible { outline-offset: 0; border-color: var(--accent); }
-.field-plain :is(select, textarea)[aria-invalid='true'] { border-color: var(--danger); }
+/* demande d'accès, mot de passe oublié, lien reçu : le formulaire de l'application, avec le bouton pleine largeur de cette colonne */
+.login .form { display: grid; }
+.login .form label { margin-bottom: 0; }
+.login .form-foot .b { width: 100%; height: var(--control-h); justify-content: center; }
 .login-done { margin-top: 14px; display: grid; gap: 12px; color: var(--muted); line-height: 1.5; }
 .login-done strong { color: var(--ink); overflow-wrap: anywhere; }
 .login h1:focus { outline: none; }

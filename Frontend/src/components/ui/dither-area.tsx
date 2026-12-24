@@ -11,12 +11,13 @@ const AXIS = 34, CELL = 3
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] // trame ordonnée 4 × 4
 
 export function DitherArea({ labels, values, planned, max, step, unit, label, height = 236 }: {
-  labels: string[]; values: number[]; planned: number[]; max: number; step: number; unit: string; label: string; height?: number
+  labels: string[]; values: number[]; planned?: number[] /* sans elle : une seule série, l'étiquette ne parle pas de prévu */; max: number; step: number; unit: string; label: string; height?: number
 }) {
   const hovered = React.useRef(-1)
   const start = React.useRef(0)
   const tip = React.useRef<HTMLSpanElement>(null)
   const last = values.length - 1
+  const say = (i: number) => `${labels[i]} : ${values[i].toLocaleString('fr-FR')}${unit}${planned ? ` réalisé, ${planned[i].toLocaleString('fr-FR')}${unit} prévu` : ''}`
 
   const { ref, redraw } = usePixelCanvas((f) => {
     const { context: g, palette, canvas, width: w, height: h, time } = f
@@ -33,7 +34,7 @@ export function DitherArea({ labels, values, planned, max, step, unit, label, he
     for (let v = 0; v <= max; v += step) {
       for (let x = AXIS; x < w; x += 6) f.dot(x, py(v), ink, 0.14, 1.6)
       g.globalAlpha = 1; g.textAlign = 'right'; g.fillStyle = rgba(palette.muted)
-      g.fillText(String(v), AXIS - 8, py(v))
+      g.fillText((+v.toFixed(2)).toLocaleString('fr-FR'), AXIS - 8, py(v))
     }
     // remplissage : trame de plus en plus claire vers le bas, crête pleine
     for (let x = AXIS, c = 0; x <= right - CELL + 1; x += CELL, c++) {
@@ -47,9 +48,10 @@ export function DitherArea({ labels, values, planned, max, step, unit, label, he
     g.globalAlpha = 1; g.strokeStyle = rgba(series); g.lineWidth = 2.5; g.lineJoin = 'round'
     g.beginPath(); values.forEach((v, i) => g.lineTo(px(i), py(v * grow))); g.stroke()
     // prévu : pointillé carré dans l'encre
-    for (let x = AXIS; x <= right; x += 8) f.dot(x, py(at(planned, x)) - 1.5, ink, 0.85 * grow, 3)
+    if (planned) for (let x = AXIS; x <= right; x += 8) f.dot(x, py(at(planned, x)) - 1.5, ink, 0.85 * grow, 3)
     g.globalAlpha = 1; g.fillStyle = rgba(palette.muted)
-    labels.forEach((l, i) => { g.textAlign = i === 0 ? 'left' : i === last ? 'right' : 'center'; g.fillText(l, i === last ? right + 6 : px(i), h - 9) })
+    const every = Math.ceil(labels.length / 8) // longue série : une étiquette sur `every`, et toujours la dernière
+    labels.forEach((l, i) => { if (i !== last && (i % every || last - i < every)) return; g.textAlign = i === 0 ? 'left' : i === last ? 'right' : 'center'; g.fillText(l, i === last ? right + 6 : px(i), h - 9) })
     // curseur : au survol, sinon posé sur le dernier point
     const i = hovered.current < 0 ? last : hovered.current
     const x = px(i), y = py(values[i] * grow)
@@ -61,10 +63,10 @@ export function DitherArea({ labels, values, planned, max, step, unit, label, he
     const el = tip.current
     if (el) {
       el.hidden = false
-      el.textContent = `${labels[i]} : ${values[i].toLocaleString('fr-FR')}${unit} réalisé, ${planned[i].toLocaleString('fr-FR')}${unit} prévu`
+      el.textContent = say(i)
       const half = el.offsetWidth / 2
       el.style.left = `${clamp(x, AXIS + half, w - half)}px`
-      el.style.top = `${Math.max(24, py(planned[i]) - 10)}px`
+      el.style.top = `${Math.max(24, py((planned ?? values)[i]) - (planned ? 10 : 16))}px`
     }
     return grow < 1
   })
@@ -74,7 +76,7 @@ export function DitherArea({ labels, values, planned, max, step, unit, label, he
     <div className="px-chart">
       <canvas
         ref={ref} tabIndex={0} role="img" style={{ height }}
-        aria-label={`${label}. ${labels.map((l, i) => `${l} : ${values[i]}${unit} réalisé, ${planned[i]}${unit} prévu`).join(' ; ')}`}
+        aria-label={`${label}. ${labels.map((_, i) => say(i)).join(' ; ')}`}
         onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); set(clamp(Math.round(((e.clientX - r.left - AXIS) / (r.width - AXIS - 14)) * last), 0, last)) }}
         onPointerLeave={() => set(-1)} onBlur={() => set(-1)}
         onKeyDown={(e) => {

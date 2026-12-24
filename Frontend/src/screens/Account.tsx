@@ -133,11 +133,10 @@ function LinkDrawer({ link, onClose }: { link: Shown | null; onClose: () => void
   }
   return (
     <Drawer open title={`Lien d’accès de ${link.name}`} onClose={onClose}>
-      <div className="access-link">
+      <div className="form" style={{ ['--cols' as string]: 1 }}>
         <p>{link.sent ? <>Un e-mail vient de partir à <strong>{link.sentTo}</strong>. Vous pouvez aussi donner ce lien vous-même.</> : 'Aucun e-mail n’est parti : copiez ce lien et envoyez-le à la personne, par message par exemple.'}</p>
-        <label htmlFor="access-url">Lien</label>
-        <input id="access-url" ref={field} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
-        <Btn kind="primary" icon="check" onClick={copy}>Copier le lien</Btn>
+        <label><span>Lien</span><input ref={field} readOnly value={url} onFocus={(e) => e.currentTarget.select()} /></label>
+        <div className="form-foot"><Btn kind="primary" icon="check" onClick={copy}>Copier le lien</Btn></div>
         <p className="muted">Il sert une seule fois, jusqu’au {new Date(link.expiresAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. La personne y choisit son mot de passe. Un nouveau lien annule celui-ci.</p>
       </div>
     </Drawer>

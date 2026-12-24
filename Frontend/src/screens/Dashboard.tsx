@@ -48,8 +48,8 @@ function FirstSteps() {
     <Block title="Premiers pas" info="Ce bloc disparaît quand les quatre étapes sont faites.">
       <ol className="first-steps">
         {steps.map(([done, title, text, to], i) => (
-          <li key={to} data-done={done || undefined} aria-current={i === next ? 'step' : undefined}>
-            <span className="first-n" aria-hidden="true">{done ? <Icon name="check" size={16} weight="bold" /> : i + 1}</span>
+          <li key={to} className={done ? 'done' : i === next ? 'on' : undefined} aria-current={i === next ? 'step' : undefined}>
+            <span className="ws-n" aria-hidden="true">{done ? <Icon name="check" size={14} /> : i + 1}</span>
             <span><strong>{title}</strong><small>{done ? 'Fait' : text}</small></span>
             {i === next && <Btn small kind="primary" to={to}>Commencer</Btn>}
           </li>

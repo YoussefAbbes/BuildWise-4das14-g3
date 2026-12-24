@@ -168,7 +168,7 @@
 :root[data-version='C'] .demo-accounts li + li { border-top: 1px solid var(--line); }
 :root[data-version='C'] .demo-accounts button { border: 0; border-radius: 0; }
 :root[data-version='C'] .demo-accounts button:hover { background: var(--tray); }
-:root[data-version='C'] .login .field :is(input, select, textarea), :root[data-version='C'] .login .btn { border-radius: var(--r-ctl); }
+:root[data-version='C'] .login .field input, :root[data-version='C'] .login .btn { border-radius: var(--r-ctl); }
 :root[data-version='C'] .login-error { border-radius: 0; }
 .login-art { position: sticky; top: 0; display: grid; height: 100dvh; min-height: 640px; }
 .login-art > .bw-panel { min-height: 0; }

@@ -1,0 +1,154 @@
+package com.dynamika.buildwise.identity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.dynamika.buildwise.identity.client.KeycloakAdminClient;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+// Qui peut faire quoi (security/RoleRules). Sécurité allumée, sauf dans SecurityOff.
+@SpringBootTest(properties = "buildwise.security.enabled=true")
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class RoleRulesTests {
+
+    static final String COMPANY = "c0000000-0000-0000-0000-00000000000a";
+    static final Map<String, String> ROLES = Map.of("ADMIN", "ADMIN", "PM", "PROJECT_MANAGER", "SITE", "SITE_MANAGER",
+            "ACHATS", "PURCHASING_MANAGER", "DIR", "EXECUTIVE");
+
+    @Autowired MockMvc mvc;
+    @MockitoBean KeycloakAdminClient keycloak;
+
+    // du jeu d'exemple : l'utilisateur 1 et son compte Keycloak, deux entreprises
+    static final String U1 = "80000000-0000-0000-0000-000000000001";
+    static final String K1 = "10000000-0000-0000-0000-000000000001";
+    static final String U2 = "80000000-0000-0000-0000-000000000002";
+    static final String C1 = "c0000000-0000-0000-0000-000000000001";
+    static final String C2 = "c0000000-0000-0000-0000-000000000002";
+    static final List<String> NOT_ADMIN = List.of("PROJECT_MANAGER", "SITE_MANAGER", "PURCHASING_MANAGER", "EXECUTIVE");
+
+    static RequestPostProcessor caller(String subject, String... roles) {
+        return jwt().jwt(t -> t.subject(subject).claim("companyId", COMPANY)
+                .claim("realm_access", Map.of("roles", List.of(roles))));
+    }
+
+    // Les cinq rôles sur chaque route. Un id inconnu et un corps vide : un rôle autorisé reçoit 200, 400 ou 404,
+    // jamais 403 ; un rôle refusé reçoit 403 avant toute lecture.
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "GET    | /companies      | ADMIN",
+            "POST   | /companies      | ADMIN",
+            "PUT    | /companies/{id} | ADMIN",
+            "DELETE | /companies/{id} | ADMIN",
+            "GET    | /users          | ADMIN",
+            "PUT    | /users/{id}     | ADMIN",
+            "DELETE | /users/{id}     | ADMIN",
+            "POST   | /registrations  | ADMIN"})
+    void everyRoleOnEveryRoute(String method, String url, String allowed) throws Exception {
+        String path = url.replace("{id}", UUID.randomUUID().toString());
+        for (String role : ROLES.keySet()) {
+            MockHttpServletResponse answer = send(method, path, caller("u1", ROLES.get(role), "offline_access"));
+            if (List.of(allowed.split(" ")).contains(role)) {
+                assertThat(answer.getStatus()).as(role).isIn(200, 201, 400, 404);
+            } else {
+                assertThat(answer.getStatus()).as(role).isEqualTo(403);
+                assertThat(answer.getContentType()).isEqualTo("application/problem+json");
+                assertThat(answer.getContentAsString(StandardCharsets.UTF_8)).contains("Le rôle ", " ne peut pas ");
+            }
+        }
+        assertThat(send(method, path, caller("u1", "offline_access")).getStatus()).as("aucun rôle").isEqualTo(403);
+        assertThat(send(method, path, jwt()).getStatus()).as("pas de realm_access").isEqualTo(403);
+    }
+
+    MockHttpServletResponse send(String method, String path, RequestPostProcessor caller) throws Exception {
+        return mvc.perform(request(HttpMethod.valueOf(method), path).contentType(MediaType.APPLICATION_JSON)
+                .content("{}").with(caller)).andReturn().getResponse();
+    }
+
+    @Test
+    void actuatorAndSwaggerAreNeverRefused() throws Exception {
+        for (String url : List.of("/actuator/info", "/v3/api-docs", "/swagger-ui/index.html")) {
+            mvc.perform(get(url)).andExpect(status().isOk());
+            mvc.perform(get(url).with(jwt())).andExpect(status().isOk());
+        }
+    }
+
+    static RequestPostProcessor userOfC1(String role) {
+        return jwt().jwt(t -> t.subject(K1).claim("companyId", C1).claim("realm_access", Map.of("roles", List.of(role))));
+    }
+
+    @Test
+    void everyoneReadsHisOwnCompanyAndTheAdminReadsAny() throws Exception {
+        for (String role : NOT_ADMIN) {
+            mvc.perform(get("/companies/" + C1).with(userOfC1(role))).andExpect(status().isOk());
+            mvc.perform(get("/companies/" + C2).with(userOfC1(role))).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.detail").value("Vous ne pouvez consulter que votre propre entreprise."));
+        }
+        mvc.perform(get("/companies/" + C2).with(userOfC1("ADMIN"))).andExpect(status().isOk());
+        // sans companyId dans le jeton, ou sans rôle : refusé
+        mvc.perform(get("/companies/" + C1).with(jwt().jwt(t -> t.claim("realm_access",
+                Map.of("roles", List.of("EXECUTIVE")))))).andExpect(status().isForbidden());
+        mvc.perform(get("/companies/" + C1).with(userOfC1("offline_access"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void everyoneReadsHisOwnProfileAndTheAdminReadsAny() throws Exception {
+        for (String role : NOT_ADMIN) {
+            mvc.perform(get("/users/" + U1).with(userOfC1(role))).andExpect(status().isOk());
+            for (String other : List.of(U2, UUID.randomUUID().toString())) {
+                mvc.perform(get("/users/" + other).with(userOfC1(role))).andExpect(status().isForbidden())
+                        .andExpect(jsonPath("$.detail").value("Vous ne pouvez consulter que votre propre profil."));
+            }
+        }
+        mvc.perform(get("/users/" + U2).with(userOfC1("ADMIN"))).andExpect(status().isOk());
+        mvc.perform(get("/users/" + U1).with(userOfC1("offline_access"))).andExpect(status().isForbidden());
+    }
+
+    // /me et /auth : comme avant, même pour un jeton sans rôle.
+    @Test
+    void meAndAuthStayOpenToEveryCaller() throws Exception {
+        mvc.perform(get("/me").with(jwt().jwt(t -> t.subject(K1)))).andExpect(status().isOk());
+        mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}").with(jwt()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Nested
+    @TestPropertySource(properties = "buildwise.security.enabled=false")
+    class SecurityOff {
+        @Autowired MockMvc open;
+
+        @Test
+        void nothingIsRefused() throws Exception {
+            // ce service lit un jeton même quand la sécurité est éteinte (pour /me) : il ne change rien aux autres routes
+            for (String url : List.of("/companies", "/users", "/users/" + U2, "/companies/" + C2)) {
+                open.perform(get(url)).andExpect(status().isOk());
+                open.perform(get(url).with(jwt())).andExpect(status().isOk());
+            }
+            open.perform(post("/registrations").contentType(MediaType.APPLICATION_JSON).content("{}").with(jwt()))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+}

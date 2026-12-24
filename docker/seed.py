@@ -99,7 +99,7 @@ zarzis = project('Entrepôt Zarzis', 'Zone industrielle, Zarzis', -190, 80, 'IN_
     ('Charpente', [('Pose de la charpente métallique', 4, 'WELDER', 30, 'BLOCKED')]),
     ('Dallage', [('Dallage industriel', 31, 'MASON', 0, 'TODO')]),
 ])
-project('École Ennasr', 'Cité Ennasr 2, Ariana', 45, 350, 'PLANNED', [('Terrassement', [('Terrassement général', 75, 'CRANE_OPERATOR', 0, 'TODO')])])
+ennasr = project('École Ennasr', 'Cité Ennasr 2, Ariana', 45, 350, 'PLANNED', [('Terrassement', [('Terrassement général', 75, 'CRANE_OPERATOR', 0, 'TODO')])])
 
 # ---- workforce : ouvriers, affectations, pointages ----
 def worker(name, rate, skills):
@@ -170,4 +170,4 @@ for (pid, cat), months in [((lac['id'], 'LABOR'), [150, 170, 180, 190, 200, 210]
                            ((zarzis['id'], 'LABOR'), [20, 30, 40, 40, 35, 35]), ((zarzis['id'], 'MATERIALS'), [50, 80, 90, 80, 70, 70])]:
     for i, k in enumerate(months):
         post(f'/budget-lines/{lines[(pid, cat)]}/costs', {'source': 'MANUAL', 'amount': k * 1000, 'occurredAt': T(-(5 - i) * 30 - 3)})
-print('rempli :', len(task), 'tâches,', len(W), 'ouvriers,', len(mats), 'matériaux')
+print('rempli :', len(task) + len(ennasr['tasks']), 'tâches,', len(W), 'ouvriers,', len(mats), 'matériaux')

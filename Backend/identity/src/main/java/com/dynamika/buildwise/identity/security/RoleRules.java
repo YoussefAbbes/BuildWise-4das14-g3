@@ -51,6 +51,7 @@ public class RoleRules implements HandlerInterceptor {
             new Rule(READ, "/users/*", "un utilisateur", Set.of(ADMIN, PM, SITE, ACHATS, DIR)),
             new Rule(READ, "/users", "la liste des utilisateurs", Set.of(ADMIN)),
             new Rule(WRITE, "/users/**", "un utilisateur", Set.of(ADMIN)),
+            new Rule(READ, "/registrations/**", "les demandes d'accès", Set.of(ADMIN)),
             new Rule(WRITE, "/registrations/**", "un utilisateur", Set.of(ADMIN)));
 
     private static final AntPathMatcher PATHS = new AntPathMatcher();

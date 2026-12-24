@@ -25,7 +25,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 /**
- * Les appels à l'API d'administration de Keycloak : créer, modifier et supprimer un compte.
+ * Les appels à l'API d'administration de Keycloak : créer, modifier et supprimer un compte, changer son mot de passe.
  * Le client identity-service a un compte de service avec les rôles manage-users et view-realm de realm-management.
  */
 @Component
@@ -96,6 +96,18 @@ public class KeycloakAdminClient {
             }
             return null;
         });
+    }
+
+    /** Remplace le mot de passe. 400 (HttpClientErrorException) si Keycloak le refuse : l'ancien reste. */
+    public void setPassword(String id, String password) {
+        call(() -> admin().put().uri("/users/{id}/reset-password", id)
+                .body(Map.of("type", "password", "value", password, "temporary", false))
+                .retrieve().toBodilessEntity());
+    }
+
+    /** Ferme toutes ses sessions : les refresh tokens déjà donnés ne marchent plus. */
+    public void closeSessions(String id) {
+        call(() -> admin().post().uri("/users/{id}/logout", id).retrieve().toBodilessEntity());
     }
 
     /** Un compte déjà absent de Keycloak n'est pas une erreur. */

@@ -7,7 +7,7 @@ export type ScreenId =
   | 'dashboard' | 'projects' | 'projectNew' | 'project' | 'tasks' | 'task'
   | 'workers' | 'worker' | 'assignments' | 'timesheets' | 'reviews'
   | 'catalog' | 'stock' | 'shortages' | 'orders' | 'budget'
-  | 'search' | 'alerts' | 'profile' | 'users' | 'companies' | 'planning' | 'help'
+  | 'search' | 'alerts' | 'profile' | 'settings' | 'assistantAdmin' | 'users' | 'companies' | 'planning' | 'help'
 
 type Access = Partial<Record<Role, 'r' | 'w'>>
 const all: Access = { PROJECT_MANAGER: 'r', SITE_MANAGER: 'r', PURCHASING_MANAGER: 'r', EXECUTIVE: 'r', ADMIN: 'r' }
@@ -34,11 +34,13 @@ export const screens: Screen[] = [
   { id: 'search', pattern: '/recherche', title: 'Recherche', section: 'Barre supérieure', icon: 'search', access: all },
   { id: 'alerts', pattern: '/alertes', title: 'Alertes', section: 'Suivi', icon: 'alert', access: { PROJECT_MANAGER: 'r', PURCHASING_MANAGER: 'r', EXECUTIVE: 'r' } },
   { id: 'profile', pattern: '/profil', title: 'Mon profil', section: 'Compte', icon: 'user', access: all },
+  { id: 'settings', pattern: '/parametres', title: 'Paramètres', section: 'Compte', icon: 'settings', access: all },
   // v4 : le planning (retour de l'équipe) remplace l'entrée « Calendrier », qui n'ouvrait que la page « Bientôt disponible ».
   { id: 'planning', pattern: '/planning', title: 'Planning', section: 'Chantiers', icon: 'calendar', access: { PROJECT_MANAGER: 'w', SITE_MANAGER: 'r', EXECUTIVE: 'r' } },
   { id: 'help', pattern: '/aide', title: 'Aide', section: 'Compte', icon: 'help', access: all }, // v3 : lien utilitaire de la barre, page « Bientôt disponible »
   { id: 'users', pattern: '/admin/utilisateurs', title: 'Utilisateurs', section: 'Administration', icon: 'users', access: { ADMIN: 'w' } },
   { id: 'companies', pattern: '/admin/entreprises', title: 'Entreprises', section: 'Administration', icon: 'company', access: { ADMIN: 'w' } },
+  { id: 'assistantAdmin', pattern: '/admin/assistant', title: 'Assistant', section: 'Administration', icon: 'chartBars', access: { ADMIN: 'w' } },
 ]
 
 export const screenById = Object.fromEntries(screens.map((s) => [s.id, s])) as Record<ScreenId, Screen>
@@ -51,7 +53,7 @@ export const nav: [string, ScreenId[]][] = [
   ['Matériaux', ['catalog', 'stock', 'shortages', 'orders']],
   ['Finances', ['budget']],
   ['Suivi', ['alerts']],
-  ['Administration', ['users', 'companies']],
+  ['Administration', ['users', 'companies', 'assistantAdmin']],
 ]
 
 /**

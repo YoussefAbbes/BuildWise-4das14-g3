@@ -3,7 +3,7 @@ import { createContext, startTransition, useCallback, useContext, useEffect, use
 import { defaultPalette, type Palette } from './default-palette'
 import type { Theme } from './themes'
 import { demoAccounts, setLive, users, type Role, type User } from './data'
-import { ApiError, getSession, onSessionExpired, signIn as apiSignIn, signOut as apiSignOut } from '../api/http'
+import { ApiError, getSession, onSessionExpired, setSessionUser, signIn as apiSignIn, signOut as apiSignOut } from '../api/http'
 import type { Kind, Values } from '../api/actions'
 
 // A = BMS, B = BuildIQ (v2, gardées comme sources de composants) ; C = v3 (cadre Browserbase, une seule mise en page)
@@ -262,6 +262,8 @@ interface Ctx {
   signInAs: (role: Role) => void
   signOut: () => void
   // ---- services ----
+  /** Le profil du compte ouvert vient d'être modifié. */
+  updateMe: (u: User) => void
   /** true : les données viennent des services (compte réel) ; false : données d'exemple. */
   live: boolean
   /** Premier chargement des données réelles en cours (page de chargement). */
@@ -424,6 +426,7 @@ export function MockProvider({ children }: { children: ReactNode }) {
     const u = await apiSignIn(email, password) as User
     setLive(true); setLoading(true); setAccount(u); location.hash = '/'
   }, [])
+  const updateMe = useCallback((u: User) => { setSessionUser(u); setAccount(u) }, [])
   const signInAs = useCallback((role: Role) => { apiSignOut(); setLive(false); setAccount(null); setDown((p) => (p.length ? [] : p)); set({ userId: demoAccounts[role].id }); location.hash = '/' }, [set])
   const signOut = useCallback(() => { apiSignOut(); leave(); set({ userId: null }) }, [leave, set])
 
@@ -451,10 +454,10 @@ export function MockProvider({ children }: { children: ReactNode }) {
 
   const live = Boolean(account)
   const value = useMemo(
-    () => ({ settings, set, setPalette, setTheme, ...route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, reload, save, grace, remove, act, ask }),
+    () => ({ settings, set, setPalette, setTheme, ...route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, updateMe, reload, save, grace, remove, act, ask }),
     // rev force un nouveau contexte quand les tableaux partagés de data.ts changent
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings, set, setPalette, setTheme, route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, reload, save, grace, remove, act, ask, rev],
+    [settings, set, setPalette, setTheme, route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, updateMe, reload, save, grace, remove, act, ask, rev],
   )
   const overlays = useMemo(() => ({ toasts, dismiss, question }), [toasts, dismiss, question])
   return (

@@ -519,3 +519,39 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 .pref-hint { margin: 8px 0 0; color: var(--muted); font-size: 0.8125rem; }
 .mock-note { margin: 0; color: var(--muted); font-size: 0.8125rem; }
 .mock-note a { color: var(--action-ink); font-weight: 600; }
+
+/* ---------- Comptes, paramètres et assistant ---------- */
+/* phrase utile à l'utilisateur, montrée aussi dans la version livrée (.gap-note, elle, n'explique que la maquette) */
+.notice { max-width: 90ch; color: var(--muted); font-size: 0.8125rem; line-height: 1.5; }
+.block-body > .notice { margin-top: 14px; }
+.contact-mail { display: block; color: var(--muted); font-size: 0.75rem; }
+.req-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.req-message { margin: 0 0 18px; padding: 10px 14px; border-left: 3px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
+.access-link { display: grid; gap: 12px; }
+.access-link label { font-size: 0.8125rem; font-weight: 600; }
+.access-link input { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.8125rem; }
+.usage { display: grid; gap: 8px; max-width: 560px; }
+.usage-bar { height: 10px; border: 1px solid var(--line); background: var(--soft); }
+.usage-bar span { display: block; height: 100%; background: var(--series); }
+.usage-bar[data-high] span { background: var(--danger); }
+.usage p { font-size: 0.875rem; }
+.spend { margin: 0; }
+.spend-max, .spend figcaption { color: var(--muted); font-size: 0.75rem; }
+.spend-max { padding-bottom: 4px; border-bottom: 1px dashed var(--line); }
+.spend ol { display: flex; align-items: flex-end; gap: 3px; height: 160px; border-bottom: 1px solid var(--line); }
+.spend li { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.spend li span { width: 100%; background: var(--series); }
+.spend li:is(:hover, :focus-visible) span { background: var(--action); }
+.spend li:is(:hover, :focus-visible)::after { content: attr(data-tip); position: absolute; z-index: 1; bottom: calc(100% - 24px); left: 50%; translate: -50%; padding: 3px 8px; border-radius: var(--r-sm); background: var(--ink); color: var(--surface); font-size: 0.75rem; white-space: nowrap; pointer-events: none; }
+.spend li:nth-child(-n + 4)::after { left: 0; translate: 0; }
+.spend li:nth-last-child(-n + 4)::after { left: auto; right: 0; translate: 0; }
+.spend figcaption { display: flex; justify-content: space-between; margin-top: 6px; }
+
+.first-steps { display: grid; gap: 0; }
+.first-steps li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.first-steps li:first-child { border-top: 0; padding-top: 0; }
+.first-steps li > span:nth-child(2) { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.first-steps small { color: var(--muted); font-size: 0.8125rem; }
+.first-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1px solid var(--line); font-size: 0.8125rem; font-weight: 600; }
+.first-steps [aria-current] .first-n { border-color: var(--action); background: var(--action); color: var(--on-action); }
+.first-steps [data-done] strong { color: var(--muted); font-weight: 500; }

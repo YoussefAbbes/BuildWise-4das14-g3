@@ -43,7 +43,7 @@ export const companies: Company[] = [
   { id: 'co3', name: 'Djerba Habitat', city: 'Médenine' },
 ]
 
-export interface User { id: string; fullName: string; email: string; role: Role; companyId: string | null; keycloakId?: string }
+export interface User { id: string; fullName: string; email: string; role: Role; companyId: string | null; keycloakId?: string; contactEmail?: string | null /* où écrire, quand l'identifiant n'a pas de boîte */ }
 export const users: User[] = [
   { id: 'u1', fullName: 'Sana Ben Ali', email: 'sana.benali@carthage-btp.tn', role: 'PROJECT_MANAGER', companyId: 'co1' },
   { id: 'u2', fullName: 'Hatem Gharbi', email: 'hatem.gharbi@carthage-btp.tn', role: 'SITE_MANAGER', companyId: 'co1' },

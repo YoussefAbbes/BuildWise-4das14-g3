@@ -38,7 +38,7 @@ export function shortName(name: string) {
 // ---- Réponse d'un service → forme des écrans. Les champs absents du service gardent une valeur neutre. ----
 export const map = {
   company: (c: Dto): d.Company => ({ id: c.id, name: c.name, city: c.city ?? '' }),
-  user: (u: Dto): d.User => ({ id: u.id, fullName: u.fullName, email: u.email, role: u.role, companyId: u.companyId ?? null, keycloakId: u.keycloakId }),
+  user: (u: Dto): d.User => ({ id: u.id, fullName: u.fullName, email: u.email, role: u.role, companyId: u.companyId ?? null, keycloakId: u.keycloakId, contactEmail: u.contactEmail ?? null }),
   project: (p: Dto) => ({ id: p.id as string, name: p.name as string, short: shortName(p.name), address: p.address as string, ...place(p.address ?? ''), start: p.startDate as string, end: p.endDate as string, status: p.status as d.ProjectStatus }),
   phase: (p: Dto): d.Phase => ({ id: p.id, projectId: p.projectId, name: p.name, position: p.position }),
   task: (t: Dto) => ({ id: t.id as string, projectId: t.projectId as string, phaseId: t.phaseId as string, name: t.name as string, status: t.status as d.TaskStatus, progress: t.progress as number, due: t.plannedEnd as string, skill: t.requiredSkill as d.Skill, ref: String(t.id).slice(-5).toUpperCase() }),
@@ -199,7 +199,7 @@ const ago = (instant: string) => {
   const n = diffDays(day(instant), d.TODAY)
   return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j`
 }
-const notifTarget = (type: string) => (/BUDGET/.test(type) ? '/budget' : /SHORTAGE|MATERIAL|ORDER|DELIVER/.test(type) ? '/materiaux/penuries' : /TASK|DELAY/.test(type) ? '/taches' : /USER|ACCOUNT/.test(type) ? '/profil' : '/alertes')
+const notifTarget = (type: string) => (/BUDGET/.test(type) ? '/budget' : /SHORTAGE|MATERIAL|ORDER|DELIVER/.test(type) ? '/materiaux/penuries' : /TASK|DELAY/.test(type) ? '/taches' : /ACCESS_REQUEST/.test(type) ? '/admin/utilisateurs' : /USER|ACCOUNT/.test(type) ? '/profil' : '/alertes')
 
 function derive() {
   // tâche : début = première affectation (le service ne garde que la fin prévue) ; à défaut, la fin elle-même

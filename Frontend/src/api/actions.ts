@@ -44,8 +44,8 @@ const defs = {
   },
   user: {
     list: d.users, service: 'identity', url: () => E.registrations, item: E.user,
-    form: (r) => ({ fullName: r.fullName, email: r.email, role: r.role, companyId: s(r.companyId) }),
-    body: (v, _u, editing) => ({ fullName: v.fullName.trim(), role: v.role, companyId: v.companyId || null, ...(editing ? {} : { email: v.email.trim(), password: v.password }) }),
+    form: (r) => ({ fullName: r.fullName, email: r.email, role: r.role, companyId: s(r.companyId), contactEmail: s(r.contactEmail) }),
+    body: (v, _u, editing) => ({ fullName: v.fullName.trim(), role: v.role, companyId: v.companyId || null, contactEmail: v.contactEmail?.trim() || null, ...(editing ? {} : { email: v.email.trim() }) }),
     row: (b, v) => map.user({ ...b, email: v.email }),
   },
   project: {

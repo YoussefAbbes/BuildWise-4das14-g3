@@ -85,6 +85,14 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' 
   const res = await send(method, path, body)
   return (res.status === 204 ? undefined : await res.json().catch(() => undefined)) as T
 }
+/** Requête sans session (demande d'accès, mot de passe oublié, lien reçu) : aucun jeton n'est joint, même s'il y en a un. */
+export async function open<T = unknown>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  const res = await raw(method, path, body, true)
+  if (!res.ok) await fail(res)
+  return (res.status === 204 ? undefined : await res.json().catch(() => undefined)) as T
+}
+/** Le profil vient de changer : la session gardée dans l'onglet le suit. */
+export const setSessionUser = (user: User) => { if (session) setSession({ ...session, user }) }
 /** Fichier (bon de livraison, facture, certification) : le jeton doit accompagner la requête, un simple lien ne suffit pas. */
 export const download = async (path: string) => (await send('GET', path)).blob()
 

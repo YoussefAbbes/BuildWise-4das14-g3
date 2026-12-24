@@ -99,7 +99,8 @@ export default function Shell() {
       </main>
     </div>
     {/* à côté de la page et non dedans : en plein écran, elle est rendue inerte. Il parle aux services avec la session : pas pour un compte de démonstration. */}
-    {live && <Suspense fallback={null}><Assistant name={user.fullName.split(' ')[0]} slots={{ row, icon }} onView={onAssistant} /></Suspense>}
+    {/* l'administrateur ne lit aucun chantier : l'assistant n'aurait rien à lui dire. Il le règle dans Administration › Assistant. */}
+    {live && user.role !== 'ADMIN' && <Suspense fallback={null}><Assistant name={user.fullName.split(' ')[0]} slots={{ row, icon }} onView={onAssistant} /></Suspense>}
     </>
   )
 }
@@ -168,7 +169,8 @@ function SideC({ activeId, assistant }: { activeId?: ScreenId; assistant: ReactN
         {util('search', '#/recherche', 'search', 'Recherche')}
         <li><button type="button" onClick={notif.show} title="Notifications"><Icon name="bell" size={21} weight="duotone" /><span className="nav-text">Notifications</span>{unread > 0 && <span className="badge">{unread}</span>}</button></li>
         {util('help', '#/aide', 'help', 'Aide')}
-        {util('profile', '#/profil', 'settings', 'Mon profil')}
+        {util('settings', '#/parametres', 'settings', 'Paramètres')}
+        {util('profile', '#/profil', 'user', 'Mon profil')}
       </ul>
       <details className="side-user">
         <summary>

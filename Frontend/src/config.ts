@@ -20,6 +20,10 @@ const files = (base: (x: string) => string) => (x: string, name?: string) => `${
 export const endpoints = {
   // identity
   login: '/auth/login', refresh: '/auth/refresh', logout: '/auth/logout', me: '/me',
+  // demande d'accès, mot de passe oublié et lien à usage unique : sans jeton, comme la connexion
+  accessRequests: '/auth/access-requests', passwordForgot: '/auth/password/forgot', password: '/auth/password', passwordLink: id('/auth/password/links'),
+  myPassword: '/me/password', requests: '/registrations/requests', requestAccept: (r: string) => `/registrations/requests/${r}/accept`,
+  requestRefuse: (r: string) => `/registrations/requests/${r}/refuse`, accessLink: (u: string) => `/users/${u}/access-link`,
   registrations: '/registrations', users: '/users', user: id('/users'), companies: '/companies', company: id('/companies'),
   // planning
   projects: '/projects', project: id('/projects'), projectProgress: (p: string) => `/projects/${p}/progress`,
@@ -42,6 +46,8 @@ export const endpoints = {
   budgetLines: '/budget-lines', budgetLine: id('/budget-lines'),
   costs: (line: string) => `/budget-lines/${line}/costs`, cost: (line: string, c: string) => `/budget-lines/${line}/costs/${c}`,
   projectCosts: (p: string) => `/projects/${p}/costs`, invoices: files((l) => `/budget-lines/${l}/invoices`),
+  // assistant
+  assistantSettings: '/assistant/settings', assistantMine: '/assistant/settings/mine', assistantSpending: (days: number) => `/assistant/spending?days=${days}`,
   // search
   search: (q: string) => `/search?q=${encodeURIComponent(q)}`,
   // notification

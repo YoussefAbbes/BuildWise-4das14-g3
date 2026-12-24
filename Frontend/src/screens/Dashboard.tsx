@@ -3,9 +3,9 @@
 import { lazy, Suspense, useState } from 'react'
 import { useMock } from '../mock/store'
 import {
-  alerts, assignments, LIVE, mdt, projectById, projects, projectStatusLabel, shortDate, taskById, tasks, timesheets, TODAY,
+  alerts, assignments, budgetLines, LIVE, mdt, projectById, projects, projectStatusLabel, shortDate, taskById, tasks, timesheets, TODAY, workers,
 } from '../mock/data'
-import { Block, Data, Page, StatTiles } from '../ui/kit'
+import { Block, Btn, Data, Page, StatTiles } from '../ui/kit'
 import { Ring } from '../ui/dither'
 import { Flip } from '../ui/Flip'
 import { PxSelect } from '@/components/ui/px-select'
@@ -34,6 +34,32 @@ export default function Dashboard() {
   return <Page title="Tableau de bord">{body[user.role]}</Page>
 }
 
+// ---------- Premiers pas : une entreprise qui vient d'arriver n'a rien à suivre encore ----------
+// Chaque étape se coche d'après les données ; le bloc disparaît quand toutes le sont. L'ordre est celui que demandent les services.
+const firstSteps = (): [boolean, string, string, string][] => [
+  [projects.length > 0, 'Créer un chantier', 'Avec ses phases et ses tâches.', '/chantiers/nouveau'],
+  [workers.length > 0, 'Ajouter vos ouvriers', 'Leurs métiers et leur taux horaire.', '/equipe/ouvriers'],
+  [budgetLines.length > 0, 'Fixer le budget', 'Un poste par catégorie : les heures et les livraisons s’y ajoutent seules.', '/budget'],
+  [assignments.length > 0, 'Affecter un ouvrier', 'À une tâche, sur une période.', '/equipe/affectations'],
+]
+function FirstSteps() {
+  const steps = firstSteps(), next = steps.findIndex(([done]) => !done)
+  return (
+    <Block title="Premiers pas" info="Ce bloc disparaît quand les quatre étapes sont faites.">
+      <ol className="first-steps">
+        {steps.map(([done, title, text, to], i) => (
+          <li key={to} data-done={done || undefined} aria-current={i === next ? 'step' : undefined}>
+            <span className="first-n" aria-hidden="true">{done ? <Icon name="check" size={16} weight="bold" /> : i + 1}</span>
+            <span><strong>{title}</strong><small>{done ? 'Fait' : text}</small></span>
+            {i === next && <Btn small kind="primary" to={to}>Commencer</Btn>}
+          </li>
+        ))}
+      </ol>
+      <p className="notice">Vos collègues ont chacun leur compte et leur rôle : ils le demandent depuis l’écran de connexion, avec le nom de votre entreprise.</p>
+    </Block>
+  )
+}
+
 // ---------- Chef de projet, v3 (cadre Browserbase) : bande de chantiers, rangée de titre avec période, puis deux plateaux :
 // indicateurs, et carte + alertes. Les composants viennent de v2 (carte BMS) et changent de forme pour le cadre.
 type Period = '7' | '30' | '90'
@@ -49,8 +75,11 @@ function ProjectManagerV3() {
   const { settings } = useMock()
   // la bande tient sur une rangée : six chantiers au plus, ceux en cours d'abord ; les autres sont dans « Chantiers »
   const open = projects.filter((p) => p.status !== 'DONE' && p.status !== 'CANCELLED').sort((a, b) => Number(b.status === 'IN_PROGRESS') - Number(a.status === 'IN_PROGRESS')).slice(0, 6)
+  const starting = LIVE && firstSteps().some(([done]) => !done)
+  if (starting && !projects.length) return <FirstSteps /> // rien à montrer d'autre : des indicateurs à zéro n'aideraient pas
   return (
     <>
+      {starting && <FirstSteps />}
       {settings.data !== 'empty' && open.length > 0 && <nav className="site-strip" aria-label="Mes chantiers">
         {open.map((p) => {
           const mine = alerts.filter((a) => a.projectId === p.id)

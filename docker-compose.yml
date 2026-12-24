@@ -96,7 +96,14 @@ services:
       SPRING_DATASOURCE_USERNAME: identity
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-buildwise-db}
       BUILDWISE_KEYCLOAK_CLIENTSECRET: ${IDENTITY_CLIENT_SECRET:-buildwise-identity-local}
+      # liens d'accès : l'adresse du front qu'ils ouvrent, et le serveur d'e-mails ci-dessous
+      BUILDWISE_FRONT_URL: ${FRONT_URL:-http://localhost:3000}
+      BUILDWISE_MAIL_ENABLED: "true"
+      BUILDWISE_MAIL_FROM: ${MAIL_FROM:-BuildWise <ne-pas-repondre@buildwise.local>}
+      SPRING_MAIL_HOST: mail
+      SPRING_MAIL_PORT: 1025
     depends_on:
+      mail: { condition: service_started }
       mysql: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       eureka: { condition: service_started }
@@ -266,6 +273,21 @@ services:
       retries: 30
       start_period: 10s
 
+  # serveur d'e-mails : garde une copie de tout (http://localhost:8025). Avec SMTP_HOST dans .env, il transmet aussi à la vraie adresse
+  mail:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_SMTP_RELAY_HOST: ${SMTP_HOST:-}
+      MP_SMTP_RELAY_PORT: ${SMTP_PORT:-587}
+      MP_SMTP_RELAY_STARTTLS: "true"
+      MP_SMTP_RELAY_AUTH: plain
+      MP_SMTP_RELAY_USERNAME: ${SMTP_USER:-}
+      MP_SMTP_RELAY_PASSWORD: ${SMTP_PASSWORD:-}
+      MP_SMTP_RELAY_ALL: ${SMTP_HOST:+true}
+    volumes: ["mail-data:/data"]
+    ports: ["127.0.0.1:8025:8025"]   # cette machine seulement : on y lit les liens d'accès
+
   s3:
     image: floci/floci:latest-compat
 
@@ -295,3 +317,4 @@ volumes:
   postgres-data:
   mongo-data:
   meili-data:
+  mail-data:

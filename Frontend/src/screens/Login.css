@@ -241,3 +241,11 @@
 /* contrôle de saisie : message sous le champ refusé (le champ garde sa marge, le message remonte dedans) */
 .login-field-err { margin: -12px 0 14px; color: var(--danger); font-size: 0.8125rem; font-weight: 500; }
 .field input[aria-invalid='true'] { border-color: var(--danger); }
+
+/* demande d'accès, mot de passe oublié, lien reçu : le formulaire de l'application, avec le bouton pleine largeur de cette colonne */
+.login .form { display: grid; }
+.login .form label { margin-bottom: 0; }
+.login .form-foot .b { width: 100%; height: var(--control-h); justify-content: center; }
+.login-done { margin-top: 14px; display: grid; gap: 12px; color: var(--muted); line-height: 1.5; }
+.login-done strong { color: var(--ink); overflow-wrap: anywhere; }
+.login h1:focus { outline: none; }

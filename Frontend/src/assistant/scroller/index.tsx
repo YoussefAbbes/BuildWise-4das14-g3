@@ -1,8 +1,5 @@
-// A minimap of the conversation: one line per question, dark for those on screen. Lines grow in a wave around the pointer, the
-// question is previewed, a click goes to it. The "Message Scroller" of 21st.dev 36527, with the app's square ends.
-//
-// Contract with the frame: it stands in a slim wrapper (about 30 px, the height of the visible conversation, its outer side on an edge) that says on which side
-// of the conversation it is: `--ai-sc-side: start` (also when unset) or `end`. scroller.css reads it with a container style query.
+// A minimap of the conversation, one line per question, after "Message Scroller" (21st.dev 36527).
+// Its wrapper must set `--ai-sc-side: start` (default) or `end`; scroller.css reads it with a container style query.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import { useGT } from '../i18n'
 import './strings'

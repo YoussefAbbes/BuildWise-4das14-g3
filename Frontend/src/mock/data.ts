@@ -1,6 +1,5 @@
-// Les données que lisent les écrans. Mêmes énumérations que les services (planning, workforce, materials, budget, search).
-// Compte de démonstration : les valeurs d'exemple ci-dessous, et aujourd'hui = mardi 8 décembre 2026.
-// Compte réel : les mêmes tableaux, vidés puis remplis par api/live.ts, et aujourd'hui = la date du jour (voir setLive, en bas).
+// Les données que lisent les écrans, avec les énumérations des services. Démonstration : exemples ci-dessous, au mardi 8 décembre 2026.
+// Compte réel : les mêmes tableaux, vidés puis remplis par api/live.ts, à la date du jour (voir setLive, en bas).
 
 const DEMO_TODAY = '2026-12-08'
 export let TODAY = DEMO_TODAY
@@ -43,7 +42,8 @@ export const companies: Company[] = [
   { id: 'co3', name: 'Djerba Habitat', city: 'Médenine' },
 ]
 
-export interface User { id: string; fullName: string; email: string; role: Role; companyId: string | null; keycloakId?: string }
+// contactEmail : où écrire, quand l'identifiant n'a pas de boîte
+export interface User { id: string; fullName: string; email: string; role: Role; companyId: string | null; keycloakId?: string; contactEmail?: string | null }
 export const users: User[] = [
   { id: 'u1', fullName: 'Sana Ben Ali', email: 'sana.benali@carthage-btp.tn', role: 'PROJECT_MANAGER', companyId: 'co1' },
   { id: 'u2', fullName: 'Hatem Gharbi', email: 'hatem.gharbi@carthage-btp.tn', role: 'SITE_MANAGER', companyId: 'co1' },
@@ -65,7 +65,7 @@ export const demoAccounts: Record<Role, User> = {
 }
 
 export interface Project {
-  id: string; name: string; short: string; city: string; address: string; start: string; end: string // short : étiquettes de graphique et de kanban
+  id: string; name: string; short: string; city: string; address: string; start: string; end: string // short : graphiques et kanban
   status: ProjectStatus; progress: number; budget: number; cost: number; manager: string
   pos: [number, number] | null // latitude, longitude (approchées, d'après l'adresse) ; null si la ville est inconnue
 }
@@ -182,10 +182,8 @@ export const criteriaOf: Record<string, number[]> = {
   w5: [5, 4.7, 4.6, 4.8, 4.9], w6: [4.4, 3.9, 3.4, 3.7, 4.6], w7: [3.9, 3.1, 3.6, 3, 3.9], w8: [4.6, 4.8, 5, 4.7, 4.4],
   w9: [4.1, 4.4, 3.9, 4.5, 4.1], w10: [3.8, 4.3, 4, 3.2, 4.2], w11: [4.9, 4.3, 4.5, 4.7, 4.1],
 }
-/**
- * Les cinq critères d'un avis voyagent à la fin de son commentaire, « … [Q4 D5 S3 A4 P5] » : le service d'évaluation ne garde
- * qu'une note et un commentaire. ponytail: à remplacer par un champ `criteria` dans le service d'évaluation, sans rien changer aux écrans.
- */
+/** Les cinq critères d'un avis voyagent à la fin de son commentaire (« … [Q4 D5 S3 A4 P5] ») : le service ne garde qu'une note et un texte.
+ *  ponytail: à remplacer par un champ `criteria` dans le service d'évaluation. */
 const TAIL = /\s*\[Q([1-5]) D([1-5]) S([1-5]) A([1-5]) P([1-5])\]\s*$/
 export function splitCriteria(comment: string): { comment: string; criteria?: number[] } {
   const m = TAIL.exec(comment)
@@ -193,10 +191,8 @@ export function splitCriteria(comment: string): { comment: string; criteria?: nu
 }
 export const joinCriteria = (comment: string, c: number[]) => `${comment.replace(TAIL, '').trim()} [Q${c[0]} D${c[1]} S${c[2]} A${c[3]} P${c[4]}]`.trim()
 const round1 = (n: number) => Math.round(n * 10) / 10
-/**
- * Les cinq critères d'un ouvrier : la moyenne de ses avis (un avis sans détail compte sa note sur chaque critère).
- * Données d'exemple : le jeu fixe ci-dessus tant qu'aucun de ses avis ne porte de détail. `null` : aucun avis.
- */
+/** Les cinq critères d'un ouvrier : la moyenne de ses avis (sans détail, la note compte pour chaque critère). `null` : aucun avis.
+ *  Données d'exemple : le jeu fixe ci-dessus tant qu'aucun de ses avis ne porte de détail. */
 export function workerCriteria(id: string): number[] | null {
   const mine = reviews.filter((r) => r.workerId === id)
   if (!LIVE && criteriaOf[id] && !mine.some((r) => r.criteria)) return criteriaOf[id]
@@ -220,7 +216,8 @@ export const reviews: Review[] = [
   { id: 'r5', workerId: 'w5', taskId: 't2', score: 5, comment: 'Menuiseries posées sans reprise.', date: '2026-12-01' },
 ]
 
-export interface Material { id: string; name: string; unit: string; price: number; category?: string; specs?: Record<string, unknown> } // category, specs : gardés tels quels pour le service
+// category, specs : gardés tels quels pour le service
+export interface Material { id: string; name: string; unit: string; price: number; category?: string; specs?: Record<string, unknown> }
 export const materials: Material[] = [
   { id: 'm1', name: 'Ciment CEM II 42,5', unit: 'sac 50 kg', price: 18.5 },
   { id: 'm2', name: 'Acier HA12', unit: 'tonne', price: 2950 },
@@ -276,7 +273,8 @@ export const budgetLines: BudgetLine[] = [
   { id: 'b10', projectId: 'p4', category: 'LABOR', amount: 500_000, actual: 200_000, invoices: [] },
 ]
 
-export interface Cost { id: string; projectId: string; lineId?: string; date: string; source: CostSource; label: string; amount: number } // lineId : le poste budgétaire du coût (services)
+// lineId : le poste budgétaire du coût (services)
+export interface Cost { id: string; projectId: string; lineId?: string; date: string; source: CostSource; label: string; amount: number }
 export const costs: Cost[] = [
   { id: 'c1', projectId: 'p2', date: '2026-12-08', source: 'LABOR', label: 'Pointage, coulage niveau 5', amount: 1_840 },
   { id: 'c2', projectId: 'p2', date: '2026-12-07', source: 'LABOR', label: 'Pointage, coulage niveau 5', amount: 2_060 },
@@ -299,7 +297,8 @@ export const alertWeeks: { labels: string[] } & Record<AlertKind, number[]> = {
   TASK_DELAY: [1, 2, 2, 1, 3, 2, 2, 1], MATERIAL_SHORTAGE: [0, 1, 1, 0, 1, 1, 2, 2], BUDGET_OVERRUN: [0, 0, 0, 0, 0, 1, 1, 1],
 }
 
-export interface Alert { id: string; kind: AlertKind; projectId: string; detail: string; age: string; by: string; to?: string } // to : l'écran où la corriger (alertes calculées)
+// to : l'écran où la corriger (alertes calculées)
+export interface Alert { id: string; kind: AlertKind; projectId: string; detail: string; age: string; by: string; to?: string }
 export const alerts: Alert[] = [
   { id: 'a1', kind: 'BUDGET_OVERRUN', projectId: 'p2', detail: 'Le poste Matériaux dépasse la projection de 12 % à 48 % d’avancement.', age: 'il y a 5 h', by: 'Sana Ben Ali' },
   { id: 'a2', kind: 'MATERIAL_SHORTAGE', projectId: 'p4', detail: 'Acier HA12 sous le seuil : 0,8 t pour 3 t. La charpente est bloquée.', age: 'il y a 4 j', by: 'Leila Chaabane' },

@@ -17,6 +17,8 @@ export interface LoginProps {
   // v3 : panneau de droite fourni (DesignWarehouse login-panel) ; le formulaire perd alors le logo (le nom vit dans le panneau),
   // la phrase d'introduction et les connexions Google / Apple.
   panel?: ReactNode
+  // à la place du formulaire de connexion : demande d'accès, mot de passe oublié, lien reçu
+  instead?: ReactNode
 }
 
 // Entreprises fictives : un glyphe simple + un nom.
@@ -31,7 +33,7 @@ const clients = [
   ['Hammamet Immo', 'M4 20V8h7v12M11 20V4h9v16M2 20h20'],
 ] as const
 
-export default function Login({ onSignIn, demo, panel }: LoginProps) {
+export default function Login({ onSignIn, demo, panel, instead }: LoginProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [bad, setBad] = useState<{ email?: string; password?: string }>({}) // contrôle de saisie, par champ
@@ -65,6 +67,7 @@ export default function Login({ onSignIn, demo, panel }: LoginProps) {
           {!panel && <Brand />}
 
           <div className="login-body">
+            {instead ?? <>
             <h1>Bon retour !</h1>
             {!panel && (
               <p className="login-intro">
@@ -105,7 +108,7 @@ export default function Login({ onSignIn, demo, panel }: LoginProps) {
 
               {bad.password && <p id="password-err" className="login-field-err">{bad.password}</p>}
 
-              <a className="login-forgot" href="#">Mot de passe oublié ?</a>
+              <a className="login-forgot" href="#/mot-de-passe">Mot de passe oublié ?</a>
 
               <button type="submit" className="btn btn-primary" aria-disabled={busy} aria-busy={busy}>
                 {busy && <Suspense fallback={null}><BwMark texture={false} className="btn-mark" /></Suspense>}
@@ -134,7 +137,8 @@ export default function Login({ onSignIn, demo, panel }: LoginProps) {
             </button>
             </>}
 
-            <p className="login-signup">Pas encore de compte ? <a href="#">Créer un compte</a></p>
+            <p className="login-signup">Pas encore de compte ? <a href="#/demande">Demander un accès</a></p>
+            </>}
           </div>
         </div>
       </main>

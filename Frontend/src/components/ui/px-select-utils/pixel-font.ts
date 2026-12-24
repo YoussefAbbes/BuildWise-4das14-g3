@@ -1,8 +1,4 @@
-/**
- * LumeSec Elements: the 5x7 pixel font and the bitmap icons of the Pixel UI components (check marks, alerts and
- * status icons). The font draws pixel lettering on a canvas; the components themselves show text as real,
- * selectable text. Pure; safe on the server.
- */
+/** LumeSec Elements: the 5x7 pixel font and the bitmap icons of the Pixel UI components. Pure; safe on the server. */
 import type { ThemeColorName } from "@/components/ui/px-select-utils/color";
 import { rgba, type RGB } from "@/components/ui/px-select-utils/math";
 
@@ -85,10 +81,8 @@ export function glyph(character: string): string[] {
 export const pixelTextWidth = (text: string, scale: number, gap = 1) =>
   Math.max(0, text.length * (GLYPH_WIDTH + gap) * scale - gap * scale);
 
-/**
- * Draw `text` in the pixel font with its top-left at `(x, y)`. `fill` is the share of each cell that is
- * painted, which leaves the hairline gaps that make the type read as pixels.
- */
+/** Draw `text` in the pixel font with its top-left at `(x, y)`.
+ *  `fill` is the share of each cell that is painted; the rest is the hairline gap between pixels. */
 export function drawPixelText(
   context: CanvasRenderingContext2D,
   text: string,

@@ -3,7 +3,7 @@ import { createContext, startTransition, useCallback, useContext, useEffect, use
 import { defaultPalette, type Palette } from './default-palette'
 import type { Theme } from './themes'
 import { demoAccounts, setLive, users, type Role, type User } from './data'
-import { ApiError, getSession, onSessionExpired, signIn as apiSignIn, signOut as apiSignOut } from '../api/http'
+import { ApiError, getSession, onSessionExpired, setSessionUser, signIn as apiSignIn, signOut as apiSignOut } from '../api/http'
 import type { Kind, Values } from '../api/actions'
 
 // A = BMS, B = BuildIQ (v2, gardées comme sources de composants) ; C = v3 (cadre Browserbase, une seule mise en page)
@@ -13,7 +13,8 @@ export type Mode = 'light' | 'dark'
 export type Scheme = 'system' | Mode
 export const systemMode = (): Mode => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 export type DataState = 'filled' | 'empty' | 'loading' | 'error'
-export type Outage = 'none' | 'loading' | 'down' | 'maintenance' // page de chargement, panne simulée : 503 dans la zone principale, ou maintenance sur toute l'application
+// loading : page de chargement ; down : 503 dans la zone principale ; maintenance : toute l'application
+export type Outage = 'none' | 'loading' | 'down' | 'maintenance'
 
 export interface Settings {
   version: Version
@@ -26,11 +27,9 @@ export interface Settings {
   userId: string | null // session de démonstration (aucun appel à Keycloak)
 }
 
-// v3 garde ses propres réglages : v1 et v2 (même origine) lisent 'bw-mockui' et ne connaissent pas la version C.
-// Au premier passage, v3 reprend la session et les réglages de 'bw-mockui'.
-// Round 2 : nouvelle clé, pour que la palette par défaut (Marine Orange) remplace une fois celle gardée par le round 1.
+// Clé propre à cette version : les anciennes (même origine) lisent 'bw-mockui' et ne connaissent pas la version C.
 const KEY = 'bw-mockui-v3r2'
-// Cache local de la palette / du thème actifs quand ils diffèrent de Marine Orange : évite tout éclair au rechargement sans embarquer le catalogue complet.
+// Copie locale de la palette et du thème actifs : évite un éclair au rechargement sans embarquer tout le catalogue.
 const ACTIVE_CACHE_KEY = 'bw-mockui-v3r2-active'
 const THEME_IDS = new Set([
   'graphite-mono', 'swiss-red', 'quantum-rose', 'sunset-horizon', 'vintage-paper',
@@ -51,7 +50,7 @@ function load(): Settings {
   try {
     const own = localStorage.getItem(KEY)
     const saved = JSON.parse(own ?? localStorage.getItem('bw-mockui-v3') ?? localStorage.getItem('bw-mockui') ?? '{}')
-    if (!own) { delete saved.palette?.C; delete saved.theme?.C } // reprise d'une ancienne clé : session et mode gardés, couleurs de v3 remises à zéro
+    if (!own) { delete saved.palette?.C; delete saved.theme?.C } // ancienne clé : session et mode gardés, couleurs remises à zéro
     // réglages d'avant les Préférences (v6) : l'apparence choisie reste celle qu'on voyait ; sans réglage gardé, on suit l'appareil
     const scheme = asScheme(saved.scheme ?? saved.mode)
     return { ...defaults, ...saved, version: 'C', scheme, mode: scheme === 'system' ? systemMode() : scheme, data: 'filled', outage: 'none', palette: { ...defaults.palette, ...saved.palette }, theme: { ...defaults.theme, ...saved.theme } }
@@ -151,7 +150,8 @@ function applyPalette(p: Palette, mode: Mode, version: Version) {
     const canv = rgb(c.background), surf = solid(c.card, canv), soft = solid(c.muted, surf)
     // texte de couleur : lisible sur la carte, le fond, et sa propre teinte (pastilles = 13 % de la couleur du texte)
     const ink = (col: string) => {
-      const on = (x: string) => { const rx = rgb(x); return [surf, canv, soft, mix(surf, rx, 0.16), mix(soft, rx, 0.16)] } // carte, fond, fond doux, et sa teinte sur chacun
+      // carte, fond, fond doux, et sa teinte sur chacun
+      const on = (x: string) => { const rx = rgb(x); return [surf, canv, soft, mix(surf, rx, 0.16), mix(soft, rx, 0.16)] }
       let out = readable(col, on(col), c.foreground)
       for (let i = 0; i < 3; i++) out = readable(out, on(out), c.foreground)
       return out
@@ -163,7 +163,7 @@ function applyPalette(p: Palette, mode: Mode, version: Version) {
     // l'étincelle : accent vif de la palette (menu actif, retards, dépassements) ; texte foncé de la palette par-dessus, jamais blanc
     const spark = { 'marine-orange': '#f99455', browserbase: mode === 'dark' ? '#ff5a1f' : '#ff4500' }[p.id] ?? c.primary
     const sparkRgb = rgb(spark)
-    // le « bleu » de la palette (survol des cartes, Flip.tsx) : la première couleur forte qui ne se confond ni avec l'étincelle ni avec la carte
+    // le « bleu » de la palette (Flip.tsx) : la première couleur forte distincte de l'étincelle et de la carte
     const far = (a: string, b: RGB) => { const ra = rgb(a); return Math.hypot(ra[0] - b[0], ra[1] - b[1], ra[2] - b[2]) > 90 }
     const blue = [c.primary, c['chart-1'], c.foreground].find((x) => far(x, sparkRgb) && far(x, surf)) ?? c.foreground
     const blueRgb = rgb(blue)
@@ -213,7 +213,7 @@ function applyShape(t: Theme | undefined, mode: Mode, version: Version) {
   const root = document.documentElement
   const props = ['--font', '--r-ctl', '--r-sm', '--r-card', '--radius', '--shadow', '--tracking']
   if (!t) { props.forEach((k) => root.style.removeProperty(k)); delete root.dataset.styled; return }
-  if (version !== 'C') loadCatalog().then(({ fontLoaders }) => { void fontLoaders[t.fontKey]().catch(() => { /* police indisponible : la pile de repli s'applique */ }) })
+  if (version !== 'C') loadCatalog().then(({ fontLoaders }) => { void fontLoaders[t.fontKey]().catch(() => { /* police de repli */ }) })
   else { root.style.removeProperty('--font'); root.style.removeProperty('--r-card') }
   const r = t.radius
   const vars: Record<string, string> = {
@@ -233,15 +233,13 @@ interface OverlayCtxValue {
   dismiss: (id: number) => void
   question: Question | null
 }
-// Délai de grâce (décision de Malek, 18/12/2026) : celui qui vient de créer un élément peut encore le corriger ou le supprimer pendant
-// 15 minutes, même si son rôle n'en a plus le droit ensuite (mauvaise saisie, mauvaise personne choisie) ; après, la suppression revient
-// au chef de projet. Tenu dans le navigateur : le service planning ne garde ni l'auteur ni l'heure de création d'une tâche.
-// ponytail: à porter dans le service (auteur + date de création) pour valoir aussi depuis un autre poste
+// Délai de grâce : l'auteur d'un élément peut le corriger ou le supprimer pendant 15 minutes, même si son rôle n'en a plus le droit.
+// ponytail: tenu dans ce navigateur ; à porter dans le service (auteur + date de création) pour valoir depuis un autre poste
 const GRACE = 15 * 60_000, RECENT = 'bw-recent'
 const recent = (): Record<string, [string, number]> => { try { return JSON.parse(localStorage.getItem(RECENT) ?? '{}') } catch { return {} } }
 function remember(kind: string, id: string, userId: string) {
   const live = Object.fromEntries(Object.entries(recent()).filter(([, [, at]]) => Date.now() - at < GRACE))
-  try { localStorage.setItem(RECENT, JSON.stringify({ ...live, [`${kind}:${id}`]: [userId, Date.now()] })) } catch { /* stockage refusé : pas de délai de grâce */ }
+  try { localStorage.setItem(RECENT, JSON.stringify({ ...live, [`${kind}:${id}`]: [userId, Date.now()] })) } catch { /* stockage refusé */ }
 }
 function graceLeft(kind: string, id: string, userId: string) {
   const e = recent()[`${kind}:${id}`]
@@ -262,6 +260,8 @@ interface Ctx {
   signInAs: (role: Role) => void
   signOut: () => void
   // ---- services ----
+  /** Le profil du compte ouvert vient d'être modifié. */
+  updateMe: (u: User) => void
   /** true : les données viennent des services (compte réel) ; false : données d'exemple. */
   live: boolean
   /** Premier chargement des données réelles en cours (page de chargement). */
@@ -272,7 +272,7 @@ interface Ctx {
   reload: () => Promise<void>
   /** Crée (sans id) ou modifie. Lève ApiError : le formulaire affiche le refus du service. */
   save: (kind: Kind, values: Values, id?: string) => Promise<string>
-  /** Minutes pendant lesquelles ce compte peut encore corriger ou supprimer l'élément qu'il vient de créer (0 : délai passé, ou pas le sien). */
+  /** Minutes pendant lesquelles ce compte peut encore corriger ou supprimer l'élément qu'il a créé (0 : délai passé, ou pas le sien). */
   grace: (kind: Kind, id: string) => number
   /** Supprime après confirmation ; le refus du service s'affiche en message. Rend true si c'est fait. */
   remove: (kind: Kind, id: string, name: string, warning?: string) => Promise<boolean>
@@ -321,8 +321,8 @@ export function MockProvider({ children }: { children: ReactNode }) {
     return () => { live = false }
   }, [paletteId, themeId, activePalette, activeTheme])
 
-  // Une palette ou un style repris du cache local peuvent dater d'une ancienne livraison : une fois la page affichée et le navigateur au repos,
-  // on relit le catalogue et on remplace la copie si elle a changé. Ne concerne que ceux qui ont quitté Marine Orange.
+  // La palette ou le thème du cache local peuvent dater d'une ancienne livraison :
+  // navigateur au repos, on relit le catalogue et on remplace la copie si elle a changé.
   useEffect(() => {
     const cached = readActiveCache()
     if (!cached.palette && !cached.theme) return
@@ -375,9 +375,8 @@ export function MockProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)'), on = () => set({})
     mq.addEventListener('change', on)
-    // un autre onglet a changé les préférences : celui-ci les reprend
-    // Rien ne change si les préférences sont déjà les mêmes : sans cela, deux onglets se réécriraient l'un l'autre sans fin
-    // (chacun garde aussi des réglages à lui dans la même clé : compte de démonstration, états simulés).
+    // Un autre onglet a changé les préférences : celui-ci les reprend.
+    // Rien ne change si elles sont déjà les mêmes, sinon deux onglets se réécriraient l'un l'autre sans fin.
     const other = (e: StorageEvent) => {
       if (e.key !== KEY || !e.newValue) return
       let p: ReturnType<typeof pick>
@@ -395,8 +394,8 @@ export function MockProvider({ children }: { children: ReactNode }) {
     return { ...s, theme: { ...s.theme, [v]: id }, palette: { ...s.palette, [v]: id ?? (fromTheme ? defaults.palette[v] : s.palette[v]) } }
   }), [])
   const go = useCallback((to: string) => { location.hash = to }, [])
-  // Un panneau ou une confirmation ouverts (dialog modal) passent devant tout et rendent le reste inerte : le message attend leur fermeture.
-  // Une réussite s'efface seule ; un refus reste jusqu'à ce qu'on le ferme, pour qu'il ne soit pas manqué.
+  // Un dialog modal rend le reste inerte : le message attend sa fermeture.
+  // Une réussite s'efface seule ; un refus reste jusqu'à ce qu'on le ferme.
   const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), [])
   const toast = useCallback(function show(text: string, error?: boolean) {
     const modal = document.querySelector('dialog:modal')
@@ -417,13 +416,15 @@ export function MockProvider({ children }: { children: ReactNode }) {
     bump()
   }, [bump])
   useEffect(() => { if (account) reload().finally(() => setLoading(false)) }, [account, reload])
-  const leave = useCallback(() => { setLive(false); setAccount(null); setDown((p) => (p.length ? [] : p)); setToasts([]); location.hash = '/' }, []) // les messages du compte qui part ne restent pas pour le suivant
+  // les messages du compte qui part ne restent pas pour le suivant
+  const leave = useCallback(() => { setLive(false); setAccount(null); setDown((p) => (p.length ? [] : p)); setToasts([]); location.hash = '/' }, [])
   useEffect(() => onSessionExpired(() => { leave(); toast('Session expirée : reconnectez-vous.', true) }), [leave, toast])
 
   const signIn = useCallback(async (email: string, password: string) => {
     const u = await apiSignIn(email, password) as User
     setLive(true); setLoading(true); setAccount(u); location.hash = '/'
   }, [])
+  const updateMe = useCallback((u: User) => { setSessionUser(u); setAccount(u) }, [])
   const signInAs = useCallback((role: Role) => { apiSignOut(); setLive(false); setAccount(null); setDown((p) => (p.length ? [] : p)); set({ userId: demoAccounts[role].id }); location.hash = '/' }, [set])
   const signOut = useCallback(() => { apiSignOut(); leave(); set({ userId: null }) }, [leave, set])
 
@@ -451,10 +452,10 @@ export function MockProvider({ children }: { children: ReactNode }) {
 
   const live = Boolean(account)
   const value = useMemo(
-    () => ({ settings, set, setPalette, setTheme, ...route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, reload, save, grace, remove, act, ask }),
+    () => ({ settings, set, setPalette, setTheme, ...route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, updateMe, reload, save, grace, remove, act, ask }),
     // rev force un nouveau contexte quand les tableaux partagés de data.ts changent
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings, set, setPalette, setTheme, route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, reload, save, grace, remove, act, ask, rev],
+    [settings, set, setPalette, setTheme, route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, updateMe, reload, save, grace, remove, act, ask, rev],
   )
   const overlays = useMemo(() => ({ toasts, dismiss, question }), [toasts, dismiss, question])
   return (

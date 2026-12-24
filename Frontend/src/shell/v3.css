@@ -1,7 +1,5 @@
-/* v3 (data-version C) : cadre calme inspiré de Browserbase, couleurs BuildWise (palettes et thèmes de la maquette).
-   Chrome (barre latérale + barre du haut) sur le fond « sidebar » de la palette, feuille de contenu blanche,
-   coutures en pointillés dans la couleur de structure, filets au lieu d'ombres, couleur réservée aux données et à l'action.
-   Round 2 : conteneurs carrés (0 px), contrôles 4 px, pastilles rondes ; texture pixel en petits accents seulement. */
+/* Cadre inspiré de Browserbase : barres sur le fond « sidebar » de la palette, feuille de contenu blanche, coutures en pointillés.
+   Filets au lieu d'ombres, conteneurs carrés (0 px), contrôles 4 px ; couleur réservée aux données et à l'action. */
 :root[data-version='C'] {
   --seam: color-mix(in srgb, var(--action) 34%, var(--line)); /* ligne de structure : teinte de la palette */
   --tray: color-mix(in srgb, var(--side-line) 26%, var(--surface)); /* plateau nettement distinct des cartes blanches */
@@ -51,7 +49,8 @@
   :root[data-version='C'] .side { overflow: hidden; }
   /* le menu défile seul ; une ombre en bas dit qu'il reste des liens (elle disparaît en fin de liste : fond « local ») */
   .side-scroll {
-    flex: 1; min-height: 0; margin: 0 -12px; padding: 0 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; /* l'ombre tient lieu de barre */
+    /* l'ombre tient lieu de barre */
+    flex: 1; min-height: 0; margin: 0 -12px; padding: 0 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
     background:
       linear-gradient(to top, var(--side) 30%, transparent) center bottom / 100% 28px no-repeat local,
       linear-gradient(to top, color-mix(in srgb, var(--on-side) 14%, transparent), transparent) center bottom / 100% 18px no-repeat scroll,

@@ -9,7 +9,9 @@ export class ApiError extends Error {
   status: number
   /** Erreurs par champ (400 de validation : `errors` du ProblemDetail). */
   fields: Record<string, string>
-  constructor(status: number, message: string, fields: Record<string, string> = {}) { super(message); this.status = status; this.fields = fields }
+  /** Refus de l'assistant : son code (`{ error: 'spend_limit' }`), là où les services Spring envoient un ProblemDetail. */
+  code?: string
+  constructor(status: number, message: string, fields: Record<string, string> = {}, code?: string) { super(message); this.status = status; this.fields = fields; this.code = code }
 }
 
 // ---- Session : dans sessionStorage, pour qu'un rechargement de la page ne déconnecte pas (fermée avec l'onglet).
@@ -20,7 +22,7 @@ let onExpired = () => {}
 export const getSession = () => session
 export function setSession(s: Session | null) {
   session = s
-  try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY) } catch { /* stockage bloqué : session en mémoire seulement */ }
+  try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY) } catch { /* stockage bloqué */ }
 }
 /** Appelé quand le jeton ne peut plus être renouvelé : l'application revient à l'écran de connexion. */
 export const onSessionExpired = (f: () => void) => { onExpired = f }
@@ -52,7 +54,7 @@ export function tidy(detail: string) {
 }
 async function fail(res: Response): Promise<never> {
   const p = await res.json().catch(() => ({}))
-  throw new ApiError(res.status, (typeof p.detail === 'string' && tidy(p.detail)) || byStatus[res.status] || `Le service a refusé la demande (${res.status}).`, p.errors ?? {})
+  throw new ApiError(res.status, (typeof p.detail === 'string' && tidy(p.detail)) || byStatus[res.status] || `Le service a refusé la demande (${res.status}).`, p.errors ?? {}, typeof p.error === 'string' ? p.error : undefined)
 }
 
 // Un seul renouvellement à la fois, partagé par les requêtes parties en même temps.
@@ -85,6 +87,14 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' 
   const res = await send(method, path, body)
   return (res.status === 204 ? undefined : await res.json().catch(() => undefined)) as T
 }
+/** Requête sans session (demande d'accès, mot de passe oublié, lien reçu) : aucun jeton n'est joint, même s'il y en a un. */
+export async function open<T = unknown>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  const res = await raw(method, path, body, true)
+  if (!res.ok) await fail(res)
+  return (res.status === 204 ? undefined : await res.json().catch(() => undefined)) as T
+}
+/** Le profil vient de changer : la session gardée dans l'onglet le suit. */
+export const setSessionUser = (user: User) => { if (session) setSession({ ...session, user }) }
 /** Fichier (bon de livraison, facture, certification) : le jeton doit accompagner la requête, un simple lien ne suffit pas. */
 export const download = async (path: string) => (await send('GET', path)).blob()
 

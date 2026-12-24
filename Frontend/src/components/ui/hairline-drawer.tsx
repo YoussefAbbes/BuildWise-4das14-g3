@@ -1,6 +1,5 @@
-// Classeur à trois tiroirs, vide (21st.dev « hairline drawer », paquet @lucasmarkes/hairline, MIT) : le tiroir à hauteur du curseur s'ouvre.
-// Notre ajout : la figure d'origine reste dans la page (elle gère le curseur et le mouvement) mais invisible ; un petit canvas la redessine
-// carré par carré, et le tiroir ouvert prend la trame orange des graphiques.
+// Classeur à trois tiroirs, vide (21st.dev « hairline drawer », paquet @lucasmarkes/hairline, MIT).
+// La figure d'origine reste dans la page, invisible, pour le curseur et le mouvement ; un canvas la redessine en carrés.
 import { useEffect, useRef } from 'react'
 import { Drawer as HairlineDrawer } from '@lucasmarkes/hairline/react'
 import { useMock } from '../../mock/store'

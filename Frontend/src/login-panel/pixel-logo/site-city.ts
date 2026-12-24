@@ -1,6 +1,5 @@
-// Stage 0, second picture: the project delivered. Where the site stood, a dense street of finished buildings in
-// two rows, the taller ones behind: brick, concrete and glass, each with its roof. Same brush and same floors as
-// the site, so it can rise out of the heap and fall back into it pixel by pixel.
+// Stage 0, second picture: the project delivered, a dense street in two rows, the taller buildings behind.
+// Same brush and floors as the site, so it can rise out of the heap and fall back into it pixel by pixel.
 import { hash } from './maths.ts';
 import { CONC, DARK, GLASS, GLINT, SHADE, STEEL, type Brush } from './site-brush.ts';
 import { floorY, openings, storey } from './site-buildings.ts';

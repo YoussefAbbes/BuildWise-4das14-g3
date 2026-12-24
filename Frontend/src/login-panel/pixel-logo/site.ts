@@ -1,7 +1,5 @@
-// Stage 0: what the heap is before it is a heap. A fine panorama of a construction project on the heap's ground
-// line: the architects' studio, four buildings going up under three cranes, the project chief dispatching staff
-// and machines. Pixel art on the effect's own grid, painted into a grid of palette numbers, one per cell, so each
-// cell can later fall as a pixel. Kept low (80 units) so it does not crowd the sign-in page.
+// Stage 0: the construction site the heap is made from, painted as a grid of palette numbers so each cell can later fall as a pixel.
+// Kept low (80 units) so it does not crowd the sign-in page.
 import type { Pile } from './heap.ts';
 import { bayer, hash } from './maths.ts';
 import { PALETTE, STEEL, brushFor, type SiteGrid } from './site-brush.ts';

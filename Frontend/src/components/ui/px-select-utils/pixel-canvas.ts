@@ -1,11 +1,5 @@
-/**
- * LumeSec Elements: the canvas loop behind the Pixel UI components.
- *
- * A pixel component draws its visual layer as square dots on a canvas. `usePixelCanvas` sizes the canvas
- * to its box at the device pixel ratio (and again when the ratio changes), resolves the theme palette (and
- * re-resolves it when the theme changes), and runs the draw function on animation frames only while it asks
- * for more and the canvas is on screen.
- */
+/** LumeSec Elements: the canvas loop behind the Pixel UI components.
+ *  The draw function runs only while it asks for more and the canvas is on screen. */
 import * as React from "react";
 
 import { onPixelRatioChange, sizeCanvas, type CanvasSurface } from "@/components/ui/px-select-utils/canvas";
@@ -30,18 +24,8 @@ export interface PixelFrame extends CanvasSurface {
 /** Draws one frame. Return `true` to request another frame (an animation is still settling). */
 export type PixelDraw = (frame: PixelFrame) => boolean | void;
 
-/**
- * Bind a draw function to a canvas. Call `redraw()` whenever the state the drawing depends on changes;
- * resizes, pixel ratio and theme changes and scrolling back into view redraw automatically.
- *
- * @example
- * const { ref, redraw } = usePixelCanvas(({ clear, dot, palette }) => {
- *   clear();
- *   dot(0, 0, palette.accent);
- * });
- * React.useEffect(redraw, [checked, redraw]);
- * return <canvas ref={ref} className="block size-5 [image-rendering:pixelated]" />;
- */
+/** Bind a draw function to a canvas. Call `redraw()` whenever the state the drawing depends on changes;
+ *  resizes, pixel ratio and theme changes and scrolling back into view redraw automatically. */
 export function usePixelCanvas(draw: PixelDraw) {
   const ref = React.useRef<HTMLCanvasElement>(null);
   const surface = React.useRef<CanvasSurface | null>(null);

@@ -1,6 +1,5 @@
-// Le fondu en pixels du panneau de connexion, au survol du menu : la couleur glisse de gauche à droite et s'arrête avant le bout, son front
-// se défait en carrés qui dérivent. Les deux fonctions (pied incliné, carré pris ou non) viennent du panneau lui-même.
-// Un seul canevas pour tout le conteneur : il se place sous le texte (z-index) et dessine la ligne survolée, plus celles qui se retirent.
+// Le fondu en pixels du panneau de connexion, au survol du menu ; ses deux fonctions viennent du panneau lui-même.
+// Un seul canevas pour tout le conteneur, sous le texte (z-index) : la ligne survolée, plus celles qui se retirent.
 import { useEffect, useRef } from 'react'
 import { lift, taken } from './dissolve-math'
 import { prefersReducedMotion } from '@/components/ui/px-select-utils/motion'
@@ -23,7 +22,8 @@ export function Dissolve({ selector, reach }: { selector: string; reach: number 
       for (const [el, row] of rows) {
         const r = el.getBoundingClientRect(), cs = getComputedStyle(el), clip = el.closest('.side-scroll')?.getBoundingClientRect() ?? box
         const x = Math.round((r.left - box.left) * dpr), y = Math.round((r.top - box.top) * dpr), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr)
-        const front = row.p * w, band = Math.min(BAND * dpr, w * 0.45), slant = Math.min(SLANT * dpr, w * 0.12) // barre pliée : le fondu rétrécit avec la ligne
+        // barre pliée : le fondu rétrécit avec la ligne
+        const front = row.p * w, band = Math.min(BAND * dpr, w * 0.45), slant = Math.min(SLANT * dpr, w * 0.12)
         g.save()
         g.beginPath(); g.rect(0, (clip.top - box.top) * dpr, W, clip.height * dpr); g.clip()
         g.beginPath(); g.roundRect(x, y, w, h, parseFloat(cs.borderRadius) * dpr || 0); g.clip()

@@ -1,7 +1,5 @@
-// Tableau kanban des tâches (v4, demande de l'équipe). Geste d'après « Kanban Board » de 21st.dev (uvain) : la carte se soulève, suit le
-// pointeur, et sa place s'ouvre dans la colonne visée. Réécrit sans framer-motion ni lucide : ici seul le statut change (pas l'ordre),
-// et le glissement des cartes vient des View Transitions du navigateur (sans elles, la carte change simplement de colonne).
-// Au doigt et au clavier : le menu « Déplacer » de chaque carte (popover natif).
+// Tableau kanban des tâches, geste d'après « Kanban Board » de 21st.dev (uvain). Seul le statut change, pas l'ordre.
+// Le glissement des cartes vient des View Transitions ; au doigt et au clavier : le menu « Déplacer » de chaque carte.
 import { useEffect, useId, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { diffDays } from '../mock/dates'
@@ -22,7 +20,7 @@ export function Kanban({ rows, canMove, canOpen, onMove }: { rows: Task[]; canMo
   const ghost = useRef<HTMLDivElement>(null)
   const overRef = useRef<TaskStatus | null>(null)
   const justDragged = useRef(false)
-  const [placed, setPlaced] = useState<string[]>([]) // dernières cartes déplacées : elles restent en haut de leur colonne, là où la place s'est ouverte
+  const [placed, setPlaced] = useState<string[]>([]) // dernières cartes déplacées : elles restent en haut de leur colonne
 
   const animate = (run: () => void) => {
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => flushSync(run))

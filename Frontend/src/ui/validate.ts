@@ -39,10 +39,8 @@ export const maxLen = (f: Field) => f.maxLength ?? (f.type === 'textarea' ? 1000
 /** Dates acceptées quand le champ n'en fixe pas : de quoi écarter une faute de frappe sur l'année. */
 export const DAY_MIN = '2000-01-01', DAY_MAX = '2100-12-31'
 
-/**
- * Message à montrer sous le champ, ou '' si la valeur est acceptée.
- * `badInput` : le navigateur a refusé ce qui est tapé (lettres dans un nombre, date incomplète) et rend une valeur vide.
- */
+/** Message à montrer sous le champ, ou '' si la valeur est acceptée.
+ *  `badInput` : le navigateur a refusé ce qui est tapé (lettres dans un nombre, date incomplète) et rend une valeur vide. */
 export function check(f: Field, raw: string, badInput = false): string {
   const type = f.type ?? 'text'
   if (type === 'range' || type === 'checks') return ''

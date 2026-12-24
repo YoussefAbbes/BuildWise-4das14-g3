@@ -18,23 +18,19 @@ type View = 'board' | 'table' | 'cards'
 export const taskFields = (t?: Task, projectId?: string): Field[] => [
   ...(t ? [] : [{ label: 'Phase', name: 'phaseId', type: 'select', options: options.phases(projectId) } as Field]),
   { label: 'Nom', name: 'name', value: t?.name, required: true, minLength: 2 },
-  { label: 'Fin prévue', name: 'plannedEnd', type: 'date', value: t?.due ?? addDays(TODAY, 14), required: true, ...(t ? {} : { live: () => ({ min: TODAY, minWhy: 'Une tâche ne se crée pas avec une échéance déjà passée' }) }) }, // une tâche ne se crée pas déjà en retard (décision du 19/12) ; une tâche existante garde sa date
+  // une tâche ne se crée pas déjà en retard ; une tâche existante garde sa date
+  { label: 'Fin prévue', name: 'plannedEnd', type: 'date', value: t?.due ?? addDays(TODAY, 14), required: true, ...(t ? {} : { live: () => ({ min: TODAY, minWhy: 'Une tâche ne se crée pas avec une échéance déjà passée' }) }) },
   { label: 'Compétence requise', name: 'requiredSkill', type: 'select', options: options.skills, value: t?.skill },
 ]
 
-/**
- * Déplacer une tâche dans le kanban : la carte change de colonne tout de suite (le geste reste fluide), puis le statut part au service ;
- * s'il refuse, la carte revient et le refus s'affiche.
- */
-/**
- * Avancement changé sans toucher au statut : le statut suit, pour ne pas laisser « à faire » une tâche commencée, « en cours » une tâche
- * à 100 %, ou « terminée » une tâche redescendue. Un statut choisi par la personne, ou « bloquée », n'est jamais remplacé.
- */
+/** Avancement changé sans toucher au statut : le statut suit (à faire, en cours, terminée).
+ *  Un statut choisi par la personne, ou « bloquée », n'est jamais remplacé. */
 const follow = (t: Task, v: Record<string, string>) => {
   const p = Number(v.progress)
   if (v.status !== t.status || t.status === 'BLOCKED') return v
   return { ...v, status: p >= 100 ? 'DONE' : p > 0 && t.status === 'TODO' ? 'IN_PROGRESS' : p < 100 && t.status === 'DONE' ? 'IN_PROGRESS' : v.status }
 }
+/** Déplacer une tâche dans le kanban : la carte change de colonne tout de suite, et revient si le service refuse. */
 export function useTaskMoves() {
   const { save, act } = useMock()
   const [moved, setMoved] = useState<Record<string, TaskStatus>>({})
@@ -93,8 +89,8 @@ function TaskDetail({ t }: { t: Task }) {
   const [more, setMore] = useState(false)
   const site = user?.role === 'SITE_MANAGER'
   const pm = user?.role === 'PROJECT_MANAGER'
-  // délai de grâce de l'auteur, en minutes. Compte réel : l'auteur et l'heure viennent du service (planning les garde et applique la règle),
-  // le délai tient donc depuis un autre poste. Exemples, ou service resté à l'ancienne version : ce que ce navigateur a retenu.
+  // délai de grâce de l'auteur, en minutes. Compte réel : l'auteur et l'heure viennent du service planning, qui applique la règle.
+  // Exemples, ou service resté à l'ancienne version : ce que ce navigateur a retenu.
   const [served, setServed] = useState<number | null>(null)
   useEffect(() => {
     if (!LIVE || !site) return

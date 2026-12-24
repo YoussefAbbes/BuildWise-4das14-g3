@@ -1,6 +1,5 @@
-// The plan of a turn, one card through all its states: lines arrive while the agents plan, the user refuses or approves, the lines
-// get their outcome, and a plan that went well folds to one line. Behaviour from the bookmarked "Plan" (21st.dev, chatcn), our look.
-// What it says is decided in plan.ts.
+// The plan of a turn, one card through all its states; what it says is decided in plan.ts.
+// Behaviour after "Plan" (21st.dev, chatcn).
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Btn } from '@/ui/kit'
 import { Icon, type IconName } from '@/screens/Icons'
@@ -166,10 +165,8 @@ const Note = ({ icon, tone, children }: { icon: IconName; tone?: 'warn' | 'dange
   <p className="ai-run-note" data-tone={tone}><Icon name={icon} size={15} /><span>{children}</span></p>
 )
 
-/**
- * The lines, capped so that the head and the two buttons stay on screen with them: past the cap the list scrolls inside and says
- * so. `focus` brings into view the line in progress, or the first one with a problem.
- */
+/** The lines, capped so the head and the two buttons stay on screen: past the cap the list scrolls inside and says so.
+ *  `focus` brings into view the line in progress, or the first one with a problem. */
 function List({ focus, children, w }: { focus?: 'current' | 'trouble'; children: ReactNode; w: Words }) {
   const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null), at = useRef<Element>(null)
   const [room, setRoom] = useState({ scrolls: false, more: false })

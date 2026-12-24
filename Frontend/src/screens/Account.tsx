@@ -1,17 +1,25 @@
-// Mon profil (compte et préférences d'affichage), Utilisateurs, Entreprises (service identity).
+// Mon profil, préférences d'affichage (montrées dans Paramètres), Utilisateurs et demandes d'accès, Entreprises (service identity).
 import { useEffect, useState } from 'react'
+import { endpoints } from '../config'
+import { api, ApiError } from '../api/http'
 import { onFill, systemMode, useMock, type Scheme } from '../mock/store'
 import { palettes } from '../mock/palettes'
 import { fontLoaders, themes } from '../mock/themes'
 import { companies, companyName, roleLabel, users, type Company, type User } from '../mock/data'
 import { Waffle } from '../ui/dither'
+import { AccessRequests, LinkDrawer, newAccessLink, type ShownLink } from './AccessRequests'
 import { accounts, options } from './common'
 import { Avatar, Block, Btn, Data, DataTable, EditDrawer, FormPanel, Page, RowActions, Select, type Col, type Field } from '../ui/kit'
 import { Icon } from './Icons'
 
 export function ProfilePage() {
-  const { user, signOut, live } = useMock()
+  const { user, signOut, live, updateMe } = useMock()
   if (!user) return null
+  const saveMe = async (v: Record<string, string>) => {
+    const me = { fullName: v.fullName, contactEmail: v.contactEmail || null }
+    if (live) await api('PUT', endpoints.me, me)
+    updateMe({ ...user, ...me })
+  }
   return (
     <Page title="Mon profil">
       <Block title="Mon compte">
@@ -21,27 +29,42 @@ export function ProfilePage() {
             <div><dt>Nom</dt><dd>{user.fullName}</dd></div>
             <div><dt>Rôle</dt><dd>{roleLabel[user.role]}</dd></div>
             <div><dt>Entreprise</dt><dd>{companyName(user.companyId)}</dd></div>
-            <div><dt>E-mail</dt><dd>{user.email}</dd></div>
+            <div><dt>Identifiant</dt><dd>{user.email}</dd></div>
           </dl>
         </div>
-        <div className="form-foot"><Btn icon="logout" onClick={signOut}>Se déconnecter</Btn></div>
+        <div className="form-foot"><Btn to="/parametres" icon="settings">Paramètres</Btn><Btn icon="logout" onClick={signOut}>Se déconnecter</Btn></div>
       </Block>
-      <Preferences />
-      <p className="gap-note">{live ? 'La session reste ouverte tant que cet onglet l’est ; elle se ferme avec lui ou par « Se déconnecter ».' : 'Compte de démonstration : les données sont des exemples, rien n’est envoyé aux services.'}</p>
+      {live ? <>
+        <Block title="Mes informations">
+          <FormPanel key={`${user.fullName}${user.contactEmail}`} keep submit="Enregistrer" done="Profil enregistré" onSubmit={saveMe} fields={[
+            { label: 'Nom complet', name: 'fullName', required: true, minLength: 2, value: user.fullName, autoComplete: 'name' },
+            { label: 'E-mail personnel', name: 'contactEmail', type: 'email', value: user.contactEmail ?? '', autoComplete: 'email' },
+          ]} />
+        </Block>
+        <Block title="Changer mon mot de passe">
+          <FormPanel cols={3} submit="Changer le mot de passe" done="Mot de passe changé" fields={[
+            { label: 'Mot de passe actuel', name: 'currentPassword', type: 'password', required: true, autoComplete: 'current-password' },
+            { label: 'Nouveau mot de passe', name: 'newPassword', type: 'password', required: true, minLength: 8, autoComplete: 'new-password' },
+            { label: 'Confirmer le mot de passe', name: 'again', type: 'password', required: true, autoComplete: 'new-password' },
+          ]} onSubmit={async (v) => {
+            if (v.newPassword !== v.again) throw new ApiError(400, 'Les deux mots de passe sont différents.', { again: 'Différent du nouveau mot de passe.' })
+            await api('POST', endpoints.myPassword, { currentPassword: v.currentPassword, newPassword: v.newPassword })
+          }} />
+        </Block>
+      </> : <p className="gap-note">Compte de démonstration : les données sont des exemples, rien n’est envoyé aux services.</p>}
     </Page>
   )
 }
 
 // Préférences : tout ce qui change les couleurs de l'application, gardé sur cet appareil.
 const schemes: [Scheme, string][] = [['system', 'Système'], ['light', 'Clair'], ['dark', 'Sombre']]
-function Preferences() {
+export function Preferences() {
   const { settings, set, setPalette, setTheme } = useMock()
   const current = settings.palette[settings.version], theme = settings.theme[settings.version]
-  const fromTheme = themes.some((t) => t.id === current)
   // chaque aperçu « Aa » dans sa propre police
   useEffect(() => { Object.values(fontLoaders).forEach((load) => load().catch(() => {})) }, [])
   return (
-    <Block title="Préférences" info="Gardées sur cet appareil, pour ce navigateur.">
+    <Block title="Préférences">
       <div className="prefs" id="preferences">
         <fieldset>
           <legend>Apparence</legend>
@@ -50,10 +73,9 @@ function Preferences() {
               <label key={s}><input type="radio" name="pref-scheme" checked={settings.scheme === s} onChange={() => set({ scheme: s })} /><span>{s !== 'system' && <Icon name={s === 'light' ? 'sun' : 'moon'} size={15} />}{s === 'system' ? `Système (${systemMode() === 'dark' ? 'sombre' : 'clair'})` : l}</span></label>
             ))}
           </div>
-          <p className="pref-hint">{settings.scheme === 'system' ? 'Suit le réglage de l’appareil, y compris quand il change.' : 'Reste ainsi, quel que soit le réglage de l’appareil.'}</p>
         </fieldset>
         <fieldset>
-          <legend>Couleurs <small>{fromTheme ? '(en ce moment celles du style choisi plus bas)' : ''}</small></legend>
+          <legend>Couleurs</legend>
           <div className="swatches">
             {palettes.map((p) => (
               <label key={p.id}>
@@ -65,7 +87,7 @@ function Preferences() {
           </div>
         </fieldset>
         <fieldset>
-          <legend>Style <small>(couleurs, arrondis et ombres ensemble)</small></legend>
+          <legend>Style</legend>
           <div className="themes">
             <label>
               <input type="radio" name="pref-theme" className="sr-only" checked={!theme} onChange={() => setTheme(null)} />
@@ -86,40 +108,44 @@ function Preferences() {
   )
 }
 
-const companyChoice = (): [string, string][] => [...options.companies(), ['', 'Aucune (équipe BuildWise)']]
 const userFields = (u?: User): Field[] => [
   { label: 'Nom complet', name: 'fullName', required: true, minLength: 2, value: u?.fullName, autoComplete: 'off' },
-  ...(u ? [] : [
-    { label: 'E-mail', name: 'email', type: 'email', required: true, autoComplete: 'off' } as Field,
-    { label: 'Mot de passe provisoire (8 caractères au moins)', name: 'password', type: 'password', required: true, minLength: 8, autoComplete: 'new-password' } as Field,
-  ]),
+  ...(u ? [] : [{ label: 'E-mail', name: 'email', type: 'email', required: true, autoComplete: 'off' } as Field]),
+  { label: 'E-mail personnel', name: 'contactEmail', type: 'email', value: u?.contactEmail ?? '', autoComplete: 'off' },
   // création : aucun rôle choisi d'avance (le premier de la liste est Administrateur)
   { label: 'Rôle', name: 'role', type: 'select', options: u ? options.roles : [['', 'Choisir un rôle'], ...options.roles], value: u?.role ?? '', required: true },
-  { label: 'Entreprise', name: 'companyId', type: 'select', options: companyChoice(), value: u ? u.companyId ?? '' : undefined },
+  { label: 'Entreprise', name: 'companyId', type: 'select', required: true, options: u ? options.companies() : [['', 'Choisir une entreprise'], ...options.companies()], value: u?.companyId ?? '' },
 ]
 
 export function UsersPage() {
-  const { save, remove, user: me, query } = useMock()
-  const [company, setCompany] = useState(query.get('entreprise') ?? ''), [edit, setEdit] = useState<User | null>(null)
+  const { save, remove, user: me, query, live, act } = useMock()
+  const [company, setCompany] = useState(query.get('entreprise') ?? ''), [edit, setEdit] = useState<User | null>(null), [link, setLink] = useState<ShownLink | null>(null)
   const rows = users.filter((u) => !company || u.companyId === company)
+  const newLink = async (id: string, name: string) => setLink(await newAccessLink(id, name))
   const cols: Col<User>[] = [
     { label: 'Nom', head: true, cell: (u) => <span className="who"><Avatar name={u.fullName} size={26} />{u.fullName}</span> },
-    { label: 'E-mail', cell: (u) => u.email },
+    { label: 'E-mail', cell: (u) => <>{u.email}{u.contactEmail && <small className="contact-mail">{u.contactEmail}</small>}</> },
     { label: 'Rôle', cell: (u) => roleLabel[u.role] },
     { label: 'Entreprise', cell: (u) => companyName(u.companyId) },
     // on ne supprime pas son propre compte depuis sa propre session
-    { label: 'Actions', cell: (u) => <RowActions name={u.fullName} onEdit={() => setEdit(u)} onDelete={u.id === me?.id ? undefined : () => remove('user', u.id, u.fullName)} /> },
+    { label: 'Actions', cell: (u) => (
+      <span className="req-actions">
+        {live && u.id !== me?.id && <Btn small icon="mail" onClick={() => act(() => newLink(u.id, u.fullName), 'Nouveau lien prêt')}>Lien d’accès</Btn>}
+        <RowActions name={u.fullName} onEdit={() => setEdit(u)} onDelete={u.id === me?.id ? undefined : () => remove('user', u.id, u.fullName)} />
+      </span>
+    ) },
   ]
   const filters = <Select label="Entreprise" icon="company" value={company} onChange={setCompany} options={[['', 'Toutes les entreprises'], ...options.companies()]} />
   return (
     <Page title="Utilisateurs" filters={filters}>
+      <AccessRequests onLink={setLink} />
       <Block title="Créer un compte">
-        <FormPanel cols={3} submit="Créer le compte" done="Compte créé : la personne peut se connecter" fields={userFields()} onSubmit={(v) => save('user', v)} />
-        <p className="gap-note">La personne se connecte avec cette adresse et ce mot de passe provisoire. Une adresse e-mail déjà utilisée est refusée.</p>
+        <FormPanel cols={3} submit="Créer le compte" done="Compte créé" fields={userFields()} onSubmit={async (v) => { const id = await save('user', v); if (live) await newLink(id, v.fullName) }} />
       </Block>
       {rows.length > 0 && <Block title="Comptes par entreprise et par rôle" info="Un carré par compte."><Data rows={4}><Waffle key={company} {...accounts(company)} /></Data></Block>}
       <Block title="Utilisateurs" flush><DataTable label="Utilisateurs" cols={cols} rows={rows} empty="Aucun compte." /></Block>
       <EditDrawer open={Boolean(edit)} title={`Modifier ${edit?.fullName ?? ''}`} onClose={() => setEdit(null)} fields={edit ? userFields(edit) : []} onSubmit={(v) => save('user', v, edit!.id)} />
+      <LinkDrawer link={link} onClose={() => setLink(null)} />
     </Page>
   )
 }

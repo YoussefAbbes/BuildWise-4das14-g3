@@ -1,8 +1,6 @@
 "use client";
 
-/**
- * LumeSec Elements: text that rolls over a horizontal axis when it changes, like a split-flap display.
- */
+/** LumeSec Elements: text that rolls over a horizontal axis when it changes, like a split-flap display. */
 import * as React from "react";
 
 import { prefersReducedMotion } from "@/components/ui/px-select-utils/motion";
@@ -28,17 +26,12 @@ export interface RollTextProps extends Omit<React.ComponentProps<"span">, "child
   direction?: number;
   /** Set to false to swap the text without animating. */
   animate?: boolean;
-  /**
-   * Other texts this label can show. The slot reserves the width of the widest one, so a button whose
-   * label changes never changes size.
-   */
+  /** Other texts this label can show: the slot keeps the width of the widest, so a button never changes size. */
   reserve?: readonly string[];
 }
 
-/**
- * A label that rolls between values. Outgoing text is hidden from assistive technology, so screen readers
- * read only the current value. With reduced motion the text swaps instantly.
- */
+/** A label that rolls between values. Outgoing text is hidden from screen readers.
+ *  With reduced motion the text swaps instantly. */
 export function RollText({ text, direction = 1, animate = true, reserve, className, style, ...props }: RollTextProps) {
   const [state, setState] = React.useState<{ text: string; items: RollItem[] }>(() => ({
     text,

@@ -27,7 +27,7 @@ export default function Shell() {
   const found = match(path)
   const [navOpen, setNavOpen] = useState(() => matchMedia('(min-width: 861px)').matches)
   const [pinned, setPinned] = useState(false)
-  // Assistant ouvert dans une fenêtre étroite : la barre se replie d'elle-même, et revient à sa fermeture. Un clic sur son bouton l'emporte.
+  // Assistant ouvert dans une fenêtre étroite : la barre se replie, et revient à sa fermeture. Un clic sur son bouton l'emporte.
   const [aside, setAside] = useState(false), [choice, setChoice] = useState<boolean | null>(null)
   const tight = useSyncExternalStore(onTight, () => matchMedia(TIGHT).matches)
   const rail = choice ?? (pinned || (aside && tight))
@@ -98,8 +98,9 @@ export default function Shell() {
         <Suspense fallback={null}>{body}</Suspense>
       </main>
     </div>
-    {/* à côté de la page et non dedans : en plein écran, elle est rendue inerte. Il parle aux services avec la session : pas pour un compte de démonstration. */}
-    {live && <Suspense fallback={null}><Assistant name={user.fullName.split(' ')[0]} slots={{ row, icon }} onView={onAssistant} /></Suspense>}
+    {/* hors de la page, rendue inerte en plein écran ; il lui faut une vraie session, pas un compte de démonstration */}
+    {/* l'administrateur ne lit aucun chantier : l'assistant n'aurait rien à lui dire */}
+    {live && user.role !== 'ADMIN' && <Suspense fallback={null}><Assistant name={user.fullName.split(' ')[0]} slots={{ row, icon }} onView={onAssistant} /></Suspense>}
     </>
   )
 }
@@ -136,9 +137,6 @@ function NavLinks({ activeId, flat }: { activeId?: ScreenId; flat?: boolean }) {
   )
 }
 
-// v3 : structure de la barre Browserbase. Logo + entreprise en haut, menu, accès rapide (actions du rôle), puis, sous un filet,
-// les liens utilitaires et la ligne de l'utilisateur. v4 (retour de l'équipe) : élément actif plein dans la couleur vive de la palette et
-// action principale du rôle en bouton plein. v5 : icônes d'une seule couleur, survol qui glisse jusqu'à 80 % (Dissolve).
 const mainAction: Partial<Record<Role, [string, string, IconName, ScreenId]>> = {
   PROJECT_MANAGER: ['Nouveau chantier', '/chantiers/nouveau', 'plus', 'projectNew'],
   SITE_MANAGER: ['Pointer des heures', '/equipe/pointage', 'clock', 'timesheets'],
@@ -168,7 +166,8 @@ function SideC({ activeId, assistant }: { activeId?: ScreenId; assistant: ReactN
         {util('search', '#/recherche', 'search', 'Recherche')}
         <li><button type="button" onClick={notif.show} title="Notifications"><Icon name="bell" size={21} weight="duotone" /><span className="nav-text">Notifications</span>{unread > 0 && <span className="badge">{unread}</span>}</button></li>
         {util('help', '#/aide', 'help', 'Aide')}
-        {util('profile', '#/profil', 'settings', 'Mon profil')}
+        {util('settings', '#/parametres', 'settings', 'Paramètres')}
+        {util('profile', '#/profil', 'user', 'Mon profil')}
       </ul>
       <details className="side-user">
         <summary>

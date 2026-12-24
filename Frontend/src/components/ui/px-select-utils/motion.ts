@@ -1,18 +1,12 @@
-/**
- * LumeSec Elements: motion primitives for the native React components.
- * Every animated component pauses when it is off screen and honours `prefers-reduced-motion`.
- * Importing this module touches nothing in the browser; the hooks start their work in effects.
- */
+/** LumeSec Elements: motion primitives. Every animation pauses off screen and honours `prefers-reduced-motion`. */
 import * as React from "react";
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 
 let reducedQuery: MediaQueryList | null = null;
 
-/**
- * The reduced-motion query, created on first use in the browser and reused after that: animation loops ask on every
- * frame, and `matches` of a MediaQueryList follows the setting as it changes. Null on the server.
- */
+/** The reduced-motion query, created once as animation loops ask on every frame; its `matches` follows the setting.
+ *  Null on the server. */
 function reducedMotionQuery(): MediaQueryList | null {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
   reducedQuery ??= window.matchMedia(REDUCED_QUERY);
@@ -52,17 +46,12 @@ export function useInView(ref: React.RefObject<Element | null>, rootMargin = "0p
   return inView;
 }
 
-/**
- * A frame step. Receives time and delta in seconds (delta clamped to 50 ms) and returns `true` to keep
- * animating. Returning nothing or `false` stops the loop until `kick()` is called again.
- */
+/** A frame step: time and delta in seconds (delta clamped to 50 ms). Returns `true` to keep animating;
+ *  otherwise the loop stops until `kick()`. */
 export type FrameStep = (time: number, delta: number) => boolean | void;
 
-/**
- * A requestAnimationFrame loop bound to an element. It runs only while the element is in view, stops
- * itself when `step` returns false, and restarts with `kick()` (call it whenever state changes). The browser
- * holds frames in hidden tabs; the first frame after that sees a delta clamped to 50 ms, so nothing jumps.
- */
+/** A requestAnimationFrame loop that runs only while the element is in view and stops when `step` returns false.
+ *  Call `kick()` whenever state changes to restart it. */
 export function useAnimationLoop(ref: React.RefObject<Element | null>, step: FrameStep) {
   const stepRef = React.useRef(step);
   const frame = React.useRef(0);
@@ -108,10 +97,7 @@ export function useAnimationLoop(ref: React.RefObject<Element | null>, step: Fra
   return React.useMemo(() => ({ kick }), [kick]);
 }
 
-/**
- * A setInterval that only runs while `active` (typically "in view"), for demo data that drifts.
- * The callback always sees the latest props.
- */
+/** A setInterval that only runs while `active` (typically "in view"). The callback always sees the latest props. */
 export function useInterval(callback: () => void, ms: number, active = true) {
   const saved = React.useRef(callback);
   React.useEffect(() => {
@@ -124,21 +110,8 @@ export function useInterval(callback: () => void, ms: number, active = true) {
   }, [ms, active]);
 }
 
-/**
- * A ref whose value `init` creates the first time `.current` is read, once per component instance. Use it for engines,
- * runtimes and motion state that live as long as the component: `React.useRef(createEngine())` would build and drop
- * an engine on every render. Refs are read in effects and handlers only, so `init` never runs on the server and may
- * touch the DOM. `init` is the one from the first render, so it sees the first render's props.
- *
- * Name the result `somethingRef`: the React Compiler lint (`react-hooks/immutability`) treats the `.current` of a
- * `*Ref` as a ref, so effects and handlers may change it. List it in hook dependencies like any value a custom hook
- * returns; it never changes. The lint follows the ref through property reads but not through `for…of`: change the
- * items of a collection inside it in an indexed loop or in a plain function outside the component.
- *
- * @example
- * const motionRef = useLazyRef(() => createGlobeMotion({ autoRotate: 6 }));
- * useGlobeDrag(canvasRef, motionRef, { radius: () => radiusRef.current, onChange: loop.kick });
- */
+/** A ref whose value `init` creates on the first read of `.current`: `React.useRef(createEngine())` would build one every render.
+ *  Name it `somethingRef`: the React Compiler lint only lets effects and handlers change the `.current` of a `*Ref`. */
 export function useLazyRef<T>(init: () => T): React.RefObject<T> {
   // useState keeps one box for the component's lifetime; the box calls `init` on its first read
   const [ref] = React.useState(() => lazyRef(init));
@@ -172,10 +145,8 @@ export interface Spring {
   velocity: number;
 }
 
-/**
- * One step of a damped spring toward `target`, integrated in two half steps for stability.
- * `stiffness` 520 and `damping` 0.72 give the slightly under-damped snap the components use.
- */
+/** One step of a damped spring toward `target`, in two half steps for stability.
+ *  `stiffness` 520 and `damping` 0.72 give the slightly under-damped snap the components use. */
 export function springStep(state: Spring, target: number, delta: number, stiffness = 520, damping = 0.72) {
   const c = 2 * Math.sqrt(stiffness) * damping;
   for (let i = 0; i < 2; i++) {
@@ -186,10 +157,7 @@ export function springStep(state: Spring, target: number, delta: number, stiffne
   return state;
 }
 
-/**
- * One explicit Euler step of a damped spring toward `target`, the integrator the Pixel UI indicators use
- * (tab underlines, pagination blocks, nav and list highlights). `damping` is the ratio to critical damping.
- */
+/** One explicit Euler step of a damped spring toward `target`. `damping` is the ratio to critical damping. */
 export function springEuler(state: Spring, target: number, delta: number, stiffness: number, damping: number) {
   const c = 2 * Math.sqrt(stiffness) * damping;
   state.velocity += (stiffness * (target - state.position) - c * state.velocity) * delta;
@@ -209,17 +177,8 @@ export interface SettleSpringOptions {
   velocityEpsilon?: number;
 }
 
-/**
- * One {@link springStep} toward `target` that lands exactly: once the spring is within `epsilon` of the target and
- * slower than `velocityEpsilon`, it snaps onto the target and reports that it stopped, so the frame loop can end
- * instead of chasing ever smaller steps. With `reduced` (reduced motion) it jumps to the target. Returns whether the
- * spring still moves: false once it has settled and after a jump, so the frame that changed the target draws the jump.
- * Pass the options as a constant, so a frame allocates nothing.
- *
- * @example
- * const HIGHLIGHT_SPRING = { stiffness: 420, damping: 0.8, epsilon: 0.002, velocityEpsilon: 0.01 };
- * if (settleSpring(highlight, selected ? 1 : 0, delta, reduced, HIGHLIGHT_SPRING)) moving = true;
- */
+/** One {@link springStep} that snaps onto `target` once within `epsilon` and slower than `velocityEpsilon`, so the frame loop can end.
+ *  Returns whether it still moves; with `reduced` it jumps. Pass the options as a constant, so a frame allocates nothing. */
 export function settleSpring(
   spring: Spring,
   target: number,

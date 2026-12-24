@@ -1,6 +1,5 @@
-// The middle of the panorama: four buildings at four stages of construction, three tower cranes each lowering
-// a pallet onto one of them, a concrete mixer, and the crew at work on every level. In units from the panorama's
-// left edge; the highest point is the middle crane's head at 77.
+// The middle of the panorama: four buildings at four stages, three tower cranes, a concrete mixer and the crew.
+// In units from the panorama's left edge; the highest point is the middle crane's head at 77.
 import { block, floorY, scaffold, wallGoingUp, type Block } from './site-buildings.ts';
 import { crane, hoist, type Crane } from './site-cranes.ts';
 import { mixer } from './site-machines.ts';

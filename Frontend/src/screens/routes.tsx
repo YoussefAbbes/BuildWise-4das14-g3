@@ -11,6 +11,7 @@ const loadMaterials = () => import('./Materials')
 const loadBudget = () => import('./Budget')
 const loadSearch = () => import('./Search')
 const loadAccount = () => import('./Account')
+const loadSettings = () => import('./Settings')
 const loadErrorPage = () => import('../ui/ErrorPage')
 
 const Dashboard = lazy(loadDashboard)
@@ -34,6 +35,8 @@ const AlertsPage = lazy(() => loadSearch().then((m) => ({ default: m.AlertsPage 
 const ProfilePage = lazy(() => loadAccount().then((m) => ({ default: m.ProfilePage })))
 const UsersPage = lazy(() => loadAccount().then((m) => ({ default: m.UsersPage })))
 const CompaniesPage = lazy(() => loadAccount().then((m) => ({ default: m.CompaniesPage })))
+const SettingsPage = lazy(() => loadSettings().then((m) => ({ default: m.SettingsPage })))
+const AssistantAdminPage = lazy(() => loadSettings().then((m) => ({ default: m.AssistantAdminPage })))
 const ErrorPage = lazy(() => loadErrorPage().then((m) => ({ default: m.ErrorPage })))
 
 const preloaders: Record<ScreenId, () => Promise<unknown>> = {
@@ -56,6 +59,8 @@ const preloaders: Record<ScreenId, () => Promise<unknown>> = {
   search: loadSearch,
   alerts: loadSearch,
   profile: loadAccount,
+  settings: loadSettings,
+  assistantAdmin: loadSettings,
   users: loadAccount,
   companies: loadAccount,
   planning: loadPlanning,
@@ -87,6 +92,8 @@ export const routes: Record<ScreenId, (p: P) => ReactNode> = {
   search: () => <SearchPage />,
   alerts: () => <AlertsPage />,
   profile: () => <ProfilePage />,
+  settings: () => <SettingsPage />,
+  assistantAdmin: () => <AssistantAdminPage />,
   users: () => <UsersPage />,
   companies: () => <CompaniesPage />,
   planning: () => <PlanningPage />,

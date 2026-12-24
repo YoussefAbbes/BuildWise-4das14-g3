@@ -1,10 +1,8 @@
 import { useEffect, useId, useRef } from 'react'
 import { useOverlays } from '../mock/store'
 
-/**
- * Question de confirmation posée par `ask()` (store) : une seule pour l'application. Dialog natif (focus retenu, page inerte, Échap) ;
- * le bouton sûr a le focus, et fermer sans choisir (Échap, clic à côté) vaut « non ».
- */
+/** Question de confirmation posée par `ask()` (store), une seule pour l'application.
+ *  Le bouton sûr a le focus ; fermer sans choisir (Échap, clic à côté) vaut « non ». */
 export function ConfirmDialog() {
   const { question } = useOverlays()
   const ref = useRef<HTMLDialogElement>(null), id = useId()

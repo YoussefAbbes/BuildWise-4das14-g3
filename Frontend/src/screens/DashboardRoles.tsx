@@ -19,7 +19,7 @@ const ActivityLog = lazy(() => import('./DashboardLegacy').then((m) => ({ defaul
 
 // ---------- Chef de chantier : part d'un chantier choisi (lacune du parcours : rien ne relie un utilisateur à un chantier) ----------
 export function SiteManager({ A }: { A: boolean }) {
-  // aucun lien utilisateur → chantier dans les services : tous les chantiers en cours de l'entreprise (l'exemple garde ceux de Hatem Gharbi)
+  // aucun lien utilisateur → chantier dans les services : tous les chantiers en cours de l'entreprise
   const mine = projects.filter((p) => (LIVE || p.manager === 'Hatem Gharbi') && p.status === 'IN_PROGRESS')
   const [picked, setPid] = useState('')
   const pid = mine.some((m) => m.id === picked) ? picked : mine[0]?.id ?? ''

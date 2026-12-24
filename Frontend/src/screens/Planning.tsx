@@ -1,7 +1,5 @@
-// Planning (v4, demande de l'équipe) : les tâches de chaque chantier sur un calendrier (semaine, deux semaines, mois), puis les
-// affectations du jour et les prochaines échéances. Structure d'après « Gantt Chart » de 21st.dev (klyv-ui) : une ligne par tâche,
-// groupée par chantier, colonne du jour. Réécrit en HTML pour que chaque barre soit un vrai lien.
-// v5 : page blanche sans grille ni bandes, le nom de la tâche dans la barre, trois couleurs (à l'heure, en retard, à venir) et « bloquée ».
+// Planning : les tâches de chaque chantier sur un calendrier, structure d'après « Gantt Chart » de 21st.dev (klyv-ui).
+// En HTML pour que chaque barre soit un vrai lien.
 import { useState, useLayoutEffect, useRef } from 'react'
 import { useMock } from '../mock/store'
 import { can, canEdit } from '../mock/flow'

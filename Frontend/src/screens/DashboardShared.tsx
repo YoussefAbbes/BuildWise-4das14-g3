@@ -23,7 +23,7 @@ export const openTasks = () => tasks.filter((t) => t.status !== 'DONE')
 export const liveOrders = () => orders.filter((o) => o.status !== 'CANCELLED')
 // Écart avec une période passée : seul l'exemple a un historique, les services n'en gardent pas.
 export const hist = (delta: string, note: string, now: string, down?: boolean) => (LIVE ? { note: now } : { delta, note, down })
-const niceTop = (v: number) => { const pow = 10 ** Math.floor(Math.log10(v || 1)); return [1, 2, 4, 5, 8, 10].map((k) => k * pow).find((k) => k >= v) ?? 10 * pow }
+export const niceTop = (v: number) => { const pow = 10 ** Math.floor(Math.log10(v || 1)); return [1, 2, 4, 5, 8, 10].map((k) => k * pow).find((k) => k >= v) ?? 10 * pow }
 
 // Un carré par unité : la quantité se voit avant de se lire (pas de courbe décorative sans échelle).
 export function Units({ of, on, text }: { of: number; on: number; text: string }) {

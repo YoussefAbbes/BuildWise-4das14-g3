@@ -8,9 +8,10 @@ import { ConfirmDialog } from './ui/ConfirmDialog'
 import { Toasts } from './ui/Toasts'
 import { DEMO } from './config'
 
-// Sans les comptes de démonstration (VITE_DEMO=false, la version livrée) : les notes en pointillés, qui expliquent la maquette, ne sont pas montrées.
+// Sans comptes de démonstration (VITE_DEMO=false), les notes en pointillés qui expliquent la maquette sont masquées.
 if (!DEMO) document.documentElement.dataset.product = 'true'
 import { ApiError } from './api/http'
+import type { AccessView } from './screens/LoginAccess'
 import { IconWeightContext } from './screens/icon-context'
 
 const loadLoginView = () => import('./screens/LoginView')
@@ -23,7 +24,7 @@ const Shell = lazy(loadShell)
 const LoadingPage = lazy(() => loadLoadingPage().then((m) => ({ default: m.LoadingPage })))
 const ErrorPage = lazy(() => loadErrorPage().then((m) => ({ default: m.ErrorPage })))
 
-// Précharge Shell + Dashboard en parallèle au survol d'un compte démo ou dès qu'une session est ouverte (supprime la cascade Shell → Dashboard).
+// Précharge Shell et Dashboard ensemble (survol d'un compte démo ou session ouverte), au lieu de l'un après l'autre.
 function warmApp() {
   void loadShell()
   void import('./screens/Dashboard')
@@ -36,8 +37,8 @@ export default function App() {
 }
 
 function Root() {
-  const { user, signInAs, signIn: realSignIn, loading, settings, set } = useMock()
-  // page de chargement à l'ouverture et après la connexion : le logo a le temps de se poser (0,93 s), puis elle s'efface sur l'écran déjà prêt
+  const { user, signInAs, signIn: realSignIn, loading, settings, set, path } = useMock()
+  // la page de chargement reste le temps que le logo se pose (0,93 s), puis s'efface sur l'écran déjà prêt
   const [boot, setBoot] = useState<'on' | 'leaving' | null>(() => (user && !prefersReducedMotion() ? 'on' : null))
   useEffect(() => {
     if (!boot) return
@@ -46,7 +47,10 @@ function Root() {
   }, [boot])
   useEffect(() => { if (user) warmApp() }, [user])
   const enter = (r: Role) => { warmApp(); signInAs(r); if (!prefersReducedMotion()) { void loadLoadingPage(); setBoot('on') } }
-  useEffect(() => { if (!user) document.title = 'Connexion · BuildWise' }, [user])
+  useEffect(() => { if (!user && path === '/') document.title = 'Connexion · BuildWise' }, [user, path])
+  // adresses ouvertes sans compte ; un lien reçu passe devant la session déjà ouverte dans cet onglet (celle d'un autre compte, peut-être)
+  const token = /^\/acces\/([\w-]+)$/.exec(path)?.[1]
+  const access: AccessView | undefined = token ? { kind: 'link', token } : user ? undefined : path === '/demande' ? { kind: 'request' } : path === '/mot-de-passe' ? { kind: 'forgot' } : undefined
   const retry = () => { set({ outage: 'loading' }); setTimeout(() => set({ outage: 'none' }), 1500) }
   async function signIn(email: string, password: string) {
     warmApp()
@@ -78,9 +82,9 @@ function Root() {
   return (
     <IconWeightContext.Provider value={settings.version === 'B' ? 'fill' : 'regular'}>
       <Suspense fallback={null}>
-        {settings.outage === 'loading' || boot === 'on' || (user && loading) ? <LoadingPage />
+        {settings.outage === 'loading' || (!token && (boot === 'on' || (user && loading))) ? <LoadingPage />
           : settings.outage === 'maintenance' ? <main className="err-wrap err-full"><ErrorPage kind="maintenance" onRetry={retry} /></main>
-          : user ? <Shell /> : <LoginView onSignIn={signIn} demo={demo} paletteId={settings.palette.C} />}
+          : user && !token ? <Shell /> : <LoginView access={access} onSignIn={signIn} demo={demo} paletteId={settings.palette.C} />}
         {boot === 'leaving' && !loading && <LoadingPage leaving />}
       </Suspense>
       {DEMO && <MockBar />}

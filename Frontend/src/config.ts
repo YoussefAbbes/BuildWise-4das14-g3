@@ -6,7 +6,7 @@ const env = import.meta.env ?? {} // hors de Vite (scripts de contrôle) : valeu
 export const API_BASE = (env.VITE_API_BASE ?? '/api').replace(/\/$/, '')
 /** Comptes de démonstration proposés à la connexion (données d'exemple, aucun service appelé). */
 export const DEMO = env.VITE_DEMO !== 'false'
-/** Fond de carte : modèle d'adresse des tuiles (Leaflet : {z} {x} {y}, {s} facultatif) et crédit affiché sur la carte (celui que le serveur demande). */
+/** Fond de carte : modèle d'adresse des tuiles (Leaflet : {z} {x} {y}) et crédit demandé par le serveur. */
 export const MAP_TILES = env.VITE_MAP_TILES || 'https://tile.openstreetmap.de/{z}/{x}/{y}.png'
 export const MAP_CREDIT = env.VITE_MAP_CREDIT || '© contributeurs OpenStreetMap, rendu OSM.de'
 /** Serveur de secours, pris tout seul quand le premier ne répond plus (voir interactive-map.tsx). Vide : pas de secours. */
@@ -20,6 +20,10 @@ const files = (base: (x: string) => string) => (x: string, name?: string) => `${
 export const endpoints = {
   // identity
   login: '/auth/login', refresh: '/auth/refresh', logout: '/auth/logout', me: '/me',
+  // demande d'accès, mot de passe oublié et lien à usage unique : sans jeton, comme la connexion
+  accessRequests: '/auth/access-requests', passwordForgot: '/auth/password-links', password: '/auth/password', passwordLink: id('/auth/password-links'),
+  myPassword: '/me/password', requests: '/registrations/requests', requestAccept: (r: string) => `/registrations/requests/${r}/acceptance`,
+  requestRefuse: (r: string) => `/registrations/requests/${r}/refusal`, accessLink: (u: string) => `/users/${u}/access-link`,
   registrations: '/registrations', users: '/users', user: id('/users'), companies: '/companies', company: id('/companies'),
   // planning
   projects: '/projects', project: id('/projects'), projectProgress: (p: string) => `/projects/${p}/progress`,
@@ -42,6 +46,8 @@ export const endpoints = {
   budgetLines: '/budget-lines', budgetLine: id('/budget-lines'),
   costs: (line: string) => `/budget-lines/${line}/costs`, cost: (line: string, c: string) => `/budget-lines/${line}/costs/${c}`,
   projectCosts: (p: string) => `/projects/${p}/costs`, invoices: files((l) => `/budget-lines/${l}/invoices`),
+  // assistant
+  assistantSettings: '/assistant/settings', assistantMine: '/assistant/settings/mine', assistantSpending: (days: number) => `/assistant/spending?days=${days}`,
   // search
   search: (q: string) => `/search?q=${encodeURIComponent(q)}`,
   // notification

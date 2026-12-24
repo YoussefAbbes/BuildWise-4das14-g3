@@ -15,9 +15,8 @@ interface Props {
   palette?: Palette;
 }
 
-/** The BuildWise name with its pixel opening and its lens. Renders the box where the name rests, a stage that
- *  covers the nearest positioned ancestor (the panel), and a marker for the part of the panel the picture fills
- *  (PixelLogo.css: the panel's rows above its lower half). */
+/** The BuildWise name: the box where it rests, a stage that covers the nearest positioned ancestor (the panel),
+ *  and a marker for the part of the panel the picture fills. */
 export function PixelLogo({ ref, onPhase, palette }: Props) {
   const stage = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), sky = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine | null>(null);

@@ -13,10 +13,8 @@ export function Calm({ open = true, children }: { open?: boolean; children: Reac
   return <div ref={outer} className="ai-run-calm" inert={!open}><div ref={inner}>{children}</div></div>
 }
 
-/**
- * The place of each key in the batch it arrived with, to stagger things that land together: the service is polled, so five can
- * come at once. Keys there at mount get -1 (nothing to animate), unless `live`.
- */
+/** The place of each key in the batch it arrived with, to stagger them: the service is polled, so five can come at once.
+ *  Keys there at mount get -1 (nothing to animate), unless `live`. */
 export function useBatch(keys: string[], live = false) {
   const [seen, setSeen] = useState(() => new Map(live ? [] : keys.map((k) => [k, -1])))
   const fresh = keys.filter((k) => !seen.has(k))

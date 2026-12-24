@@ -130,10 +130,8 @@ function siteWindow(taskId: string): Live {
     hint: `Chantier ${p.short} : du ${frDate(p.start)} au ${frDate(p.end)}. Tâche prévue jusqu’au ${frDate(t.due)}.`,
   }
 }
-/**
- * Affectation, en direct : dates dans le chantier de la tâche choisie ; jours où l'ouvrier choisi est déjà affecté ailleurs marqués
- * dans le calendrier et comptés sous le champ (deux tâches le même jour restent possibles, comme sur le graphique de charge).
- */
+/** Affectation : les jours où l'ouvrier est déjà affecté ailleurs sont marqués dans le calendrier et comptés sous le champ.
+ *  Deux tâches le même jour restent possibles. */
 const assignmentLive = (a: Assignment | undefined, end: boolean) => (v: Record<string, string>): Live => {
   const others = assignments.filter((x) => x.workerId === v.workerId && x.id !== a?.id), who = first(workerById(v.workerId).fullName)
   const on = (day: string) => others.find((x) => x.from <= day && day <= x.to)
@@ -208,7 +206,7 @@ const timesheetFields = (t?: Timesheet, taskId?: string | null): Field[] => [
     return {
       ...siteWindow(v.taskId), maxWhy: 'Un pointage ne se fait pas à l’avance, ni après la fin du chantier',
       note: (day) => { const x = done(day); return x ? `${who} a déjà ${x.hours.toLocaleString('fr-FR')} h pointées ce jour-là sur cette tâche.` : undefined },
-      // refus, côté maquette seulement (décision du 19/12) ; un pointage déjà enregistré reste modifiable même si l'affectation a changé depuis
+      // refus côté interface seulement ; un pointage déjà enregistré reste modifiable même si l'affectation a changé depuis
       refuse: hit ? `${who} a déjà ${hit.hours.toLocaleString('fr-FR')} h pointées ce jour-là sur cette tâche : corrigez cette ligne dans « Heures pointées ».`
         : !t && !planned && v.workerId && v.taskId && v.date ? `${who} n’est pas affecté à cette tâche ce jour-là : l’affectation se demande au chef de projet.` : undefined,
     }

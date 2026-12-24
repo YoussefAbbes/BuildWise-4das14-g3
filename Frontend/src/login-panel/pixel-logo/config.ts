@@ -13,12 +13,8 @@ export const TIME = {
 /** The view climbs with the letters, from just after they begin to fill until the name has opened. */
 export const CLIMB = [TIME.build[0] + 0.3, TIME.open[1]] as const;
 
-/** The picture behind the opening (backdrop.ts) and the dissolve into the white lower half. Lengths are CSS pixels
- *  on a 680 px panel and scale with the panel's width.
- *  below: how far above the white the scene's ground stands. blend: how tall the dissolve is. slant: how much
- *  higher the dissolve lies at the right edge than at the left. grain: its squares, as a multiple of the effect's.
- *  drift: the speed of its own slow motion (0 holds it still). blur: softening of everything behind the site.
- *  pace: how fast a layer sinks when the view climbs, compared with the ground. */
+/** Picture and dissolve, in CSS pixels on a 680 px panel. below: ground above the white. blend: dissolve height. slant: rise at right.
+ *  grain: its squares, times the effect's. drift: its speed (0 still). blur: behind the site. pace: layers' sinking speed, ground = 1. */
 export const PICTURE = {
   below: 78, blend: 60, slant: 28, grain: 1.25, drift: 1, blur: 0.85,
   pace: { hills: 0.8, far: 0.9, front: 1.1 },

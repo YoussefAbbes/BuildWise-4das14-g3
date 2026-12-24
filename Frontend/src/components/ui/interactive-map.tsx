@@ -1,7 +1,4 @@
-// Carte interactive, d'après le composant 21st.dev « AdvancedMap » (react-leaflet), réduite à ce dont la maquette a besoin :
-// fond de carte, épingles avec étiquette (référence BMS), regroupement quand elles se touchent, cadrage sur les épingles.
-// Retiré : recherche Nominatim, géolocalisation, satellite / trafic, polygones, cercles, lignes, marqueur au clic, popups
-// (la fiche du chantier est une carte posée à côté, pas une bulle Leaflet), icônes chargées depuis des CDN.
+// Carte interactive, d'après « AdvancedMap » de 21st.dev (react-leaflet), réduite au fond de carte et aux épingles regroupées.
 import { useEffect, useRef, useState } from 'react'
 import { MapContainer, Marker, TileLayer, ZoomControl, useMap } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
@@ -18,12 +15,8 @@ export interface MapMarker {
   caption?: string // petite ligne au-dessus du nom
 }
 
-// Tuiles : serveur choisi dans .env (VITE_MAP_TILES), par défaut OpenStreetMap Deutschland (noms en lettres latines et en arabe ; le
-// style OSM standard écrit la Tunisie en arabe et tifinagh seulement), adoucies en CSS pour approcher la carte sobre de la référence BMS,
-// inversées en thème sombre. Écartés : OpenStreetMap France (le 18/12/2026 : 404 après 15 s ou aucune réponse pour toute tuile hors
-// cache), CARTO (clé d'API obligatoire).
-// Secours : si le premier serveur ne suit pas (trois refus de suite, ou des tuiles encore attendues 7 s après une demande), la carte passe au second
-// (VITE_MAP_TILES_ALT, par défaut Esri World Topo) et y reste jusqu'au rechargement de la page.
+// Tuiles : VITE_MAP_TILES, par défaut OpenStreetMap Deutschland (le style OSM standard écrit la Tunisie en arabe et tifinagh seulement).
+// Après trois refus de suite ou 7 s d'attente, passe à VITE_MAP_TILES_ALT (Esri) jusqu'au rechargement de la page.
 function Tiles() {
   const [alt, setAlt] = useState(false)
   const state = useRef({ bad: 0, timer: 0 })

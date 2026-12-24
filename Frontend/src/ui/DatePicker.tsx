@@ -1,12 +1,5 @@
-// Champ date et son calendrier, d'après le composant 21st.dev « Apple Calendar Picker » fourni par Malek : en-tête mois + année qui ouvre
-// le choix du mois, flèches de mois, grille des jours, jour choisi plein. Adapté à BuildWise : français, semaine qui commence le lundi,
-// couleurs et rayons de la maquette (au lieu du rouge fixe), bornes min / max, clavier. Retirés : la bascule clair / sombre (c'est une
-// préférence de l'utilisateur) et la ligne de l'heure (les formulaires ne demandent que des jours).
-// Période (demande de Malek, d'après le sélecteur de période Ark UI de 21st.dev) : un champ « fin » reçoit le début (`from`), un champ
-// « début » reçoit la fin (`to`) ; l'autre bout est plein, et la bande entre les deux suit le jour survolé avant même le clic.
+// Champ date, d'après « Apple Calendar Picker » de 21st.dev ; période d'après le sélecteur Ark UI : `from` / `to` donnent l'autre bout.
 // `note` : ce que le reste du formulaire dit d'un jour (ouvrier déjà pris, hors du chantier), montré sous la grille au survol.
-// Le calendrier est un popover natif (couche du dessus, fermeture au clic dehors et à Échap), accroché au champ quand le navigateur sait
-// le faire (position-area), centré sinon.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { TODAY } from '../mock/data'
 import { DAY_MAX, DAY_MIN } from './validate'

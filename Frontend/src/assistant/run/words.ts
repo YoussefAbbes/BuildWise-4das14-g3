@@ -120,6 +120,8 @@ export function useWords() {
       case 'turn_limit': return gt('This question needed too many steps. Try asking for something smaller.')
       case 'file_not_stored': return gt('A file could not be saved, so the question was not sent. Attach it again.')
       case 'no_file_store': return gt('The assistant cannot receive files at the moment. Ask without an attachment.')
+      case 'disabled': return gt('The administrator has switched the assistant off.')
+      case 'provider_unavailable': return gt('The model you chose is not available any more. Choose another one in the settings.')
       default: return gt('Something went wrong. Try again.')
     }
   }

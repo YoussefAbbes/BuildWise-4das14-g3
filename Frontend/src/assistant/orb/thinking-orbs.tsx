@@ -30,10 +30,8 @@ const hash = (n: number) => {
   return s - Math.floor(s);
 };
 const dist2 = (a: number[], b: number[]) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
-/**
- * The k points nearest pts[i], nearest first: one pass keeping a short sorted list, not a sort of them all.
- * Plain loops, as it runs once per dot at mount. @internal Shared with `renders.ts`, not part of the API.
- */
+/** The k points nearest pts[i], nearest first. Plain loops, as it runs once per dot at mount.
+ *  @internal Shared with `renders.ts`, not part of the API. */
 export const nearest = (pts: number[][], i: number, k: number) => {
   const idx: number[] = [], d: number[] = [], p = pts[i];
   for (let j = 0; j < pts.length; j++) {
@@ -74,10 +72,8 @@ const PERIOD: Record<Look, number> = {
   waiting: 13000,
 };
 
-/**
- * One clock (ms) per look (state and speed), so every orb of it stays in phase. A frame's gap is
- * capped at 100ms, so a tab coming back from the background carries on instead of jumping.
- */
+/** One clock (ms) per look, so every orb of it stays in phase.
+ *  A frame's gap is capped at 100ms, so a tab back from the background does not jump. */
 const clocks = new Map<string, { t: number; last: number }>();
 function tick(look: string, now: number, speed: number) {
   let c = clocks.get(look);
@@ -90,16 +86,12 @@ function tick(look: string, now: number, speed: number) {
   return c.t;
 }
 
-/**
- * A spring settling from 0 to 1: shoots ~22% past, dips ~5% under, and lands on 1 exactly at
- * x=1. The last term trims the spring's tiny leftover so the next phase starts clean.
- */
+/** A spring from 0 to 1: ~22% past, ~5% under, then exactly 1 at x=1.
+ *  The last term trims the spring's leftover so the next phase starts clean. */
 const spring = (x: number) => 1 - Math.exp(-4.5 * x) * Math.cos(3 * Math.PI * x) - x * Math.exp(-4.5);
 
-/**
- * Retrying's spin at `t` for speed `w` (rad/ms), every 3.2s: turns 2s, brakes over 0.2s, springs
- * back 60% of what it turned over 0.8s, then speeds up again over 0.2s. Whole cycles stack, so it never jumps.
- */
+/** Retrying's spin at `t` for speed `w` (rad/ms), every 3.2s: turns 2s, brakes 0.2s, springs back 60% over 0.8s,
+ *  speeds up 0.2s. Whole cycles stack, so it never jumps. */
 function rewind(t: number, w: number) {
   const P = 3200, k = Math.floor(t / P), u = t - k * P;
   const back = 0.6 * 2100 * w;
@@ -156,17 +148,12 @@ function lensAt(t: number) {
   return v.map((vi) => vi / n);
 }
 
-/**
- * Reasoning's walk: a hop every HOP ms to one of the REACH nearest dots, with the last TAIL lit
- * and fading. WALK dots of each walk are kept.
- */
+/** Reasoning's walk: a hop every HOP ms to one of the REACH nearest dots, the last TAIL lit and fading.
+ *  WALK dots of each walk are kept. */
 const HOP = 220, TAIL = 5, REACH = 24, WALK = 16;
 
-/**
- * A form for the dots, from `@yogesharc/thinking-orbs/shapes` or your own. `points` returns [x, y, z] points inside
- * the unit sphere, which fills the orb: it's given the number of dots to aim for and the look, like
- * "working" or "background-spiral", so a look can lay its points out its own way.
- */
+/** A form for the dots, from `@yogesharc/thinking-orbs/shapes` or your own. `points` returns [x, y, z] points inside
+ *  the unit sphere, given the number of dots to aim for and the look (like "working" or "background-spiral"). */
 export type OrbShape = {
   points: (count: number, look: string) => number[][];
   /** Draws it this many times larger. A solid touches the unit sphere only at its corners, so looks small at 1. */
@@ -175,12 +162,8 @@ export type OrbShape = {
   tip?: number;
 };
 
-/**
- * How the dots are drawn, from `@yogesharc/thinking-orbs/renders` or your own. `mount` makes its elements with
- * `make`, which appends them to the orb's svg, where they fill in `currentColor`. It returns `dot`,
- * called each frame for every point with where it lands in px, its radius and opacity, and which way
- * the spin carries it on screen; then `frame`, once they're all placed. `radius` is a dot's at rest.
- */
+/** How the dots are drawn, from `@yogesharc/thinking-orbs/renders` or your own. Each frame `dot` gets every point
+ *  (px, radius, opacity, where the spin carries it), then `frame` runs once. `radius` is a dot's at rest. */
 export type OrbRender = {
   mount: (orb: { make: (tag: string) => SVGElement; pts: number[][]; size: number; radius: number }) => {
     dot: (i: number, x: number, y: number, r: number, a: number, dx: number, dy: number) => void;
@@ -209,11 +192,8 @@ const DOTS: OrbRender = {
   },
 };
 
-/**
- * Background · Spiral's eight arms, wound pole to pole, turning a radian of longitude per radian of
- * latitude. Toward the poles every other arm stops where they'd crowd, then every other of those,
- * so the caps fill without clotting.
- */
+/** Background · Spiral's eight arms, a radian of longitude per radian of latitude.
+ *  Toward the poles every other arm stops, then every other of those, so the caps don't clot. */
 function arms(count: number): number[][] {
   const at = (lat: number, lon: number) => [Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)];
   const g = Math.sqrt((4 * Math.PI) / count), n = 8, along = 0.6 * g;
@@ -245,10 +225,8 @@ export type OrbOptions = OrbLook & {
   speed?: number;
   /** What screen readers announce, like "Thinking". Without one the orb is hidden from them. */
   label?: string;
-  /**
-   * The form the dots sit on, a sphere without one: a shape from `@yogesharc/thinking-orbs/shapes`, or your own, as
-   * an `OrbShape` or just its `points` function. Define it outside your component, or the orb redraws every render.
-   */
+  /** The form the dots sit on, a sphere without one: an `OrbShape` or just its `points` function.
+   *  Define it outside your component, or the orb redraws every render. */
   shape?: OrbShape | OrbShape["points"];
   /** How the dots are drawn, circles without one: a render from `@yogesharc/thinking-orbs/renders`, or your own. */
   render?: OrbRender;
@@ -260,11 +238,8 @@ export type OrbOptions = OrbLook & {
   tilt?: number;
 };
 
-/**
- * Draws an orb into `svg` and keeps it moving until `destroy()`; `pause()` holds it on its frame
- * and `play()` carries on. The orb draws in `currentColor`, so the svg's CSS `color` tints it.
- * With reduced motion it holds still. Needs a browser: call it once the svg is on the page.
- */
+/** Draws an orb into `svg`, in its CSS `color`, until `destroy()`. With reduced motion it holds still.
+ *  Needs a browser: call it once the svg is on the page. */
 export function mountOrb(
   svg: SVGSVGElement,
   { state: asked, variant, size = 20, speed = 1, label, shape, render = DOTS, density = 1, dotSize = 1, tilt = 20 }: OrbOptions = {},
@@ -434,9 +409,8 @@ export function mountOrb(
         r *= 1 - 0.15 * w;
       }
       if (state === "searching-lighthouse") {
-        // A beam leaning 30° right circles the axis, a lap every 2.5s, crossing the face left to
-        // right, with a trail dying out 90° behind it. It's full on the near half and a quarter
-        // behind, over a sphere resting at 50%.
+        // A beam leaning 30° right circles the axis every 2.5s, its trail dying out 90° behind.
+        // Full on the near half, a quarter behind, over a sphere resting at 50%.
         a *= 0.5;
         const lr = Math.sin(LEAN), lc = Math.cos(LEAN);
         const across = vx * lc - vy * lr, toward = -st * (vx * lr + vy * lc) + ct * vz;
@@ -507,12 +481,8 @@ export function mountOrb(
 }
 
 
-/**
- * An animated dotted sphere for what an AI agent is doing: a `state`, and optionally one of that
- * state's `variant`s. It draws in the text color, so `text-*` classes tint it, and every orb is
- * tuned to read at 20px. `shape`, `render`, `density`, `dotSize` and `tilt` change how it's drawn.
- * `paused` holds it on its frame. With reduced motion it holds still.
- */
+/** An animated dotted sphere for what an AI agent is doing, tuned to read at 20px. It draws in the text color.
+ *  `paused` holds it on its frame; with reduced motion it holds still. */
 export function Orb({
   state,
   variant,

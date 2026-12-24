@@ -1,6 +1,4 @@
-/**
- * LumeSec Elements: small math and colour helpers shared by the native React components. Pure; safe on the server.
- */
+/** LumeSec Elements: small math and colour helpers. Pure; safe on the server. */
 
 /** An sRGB colour as `[red, green, blue]`, each 0 to 255. */
 export type RGB = [number, number, number];
@@ -76,10 +74,8 @@ export const rgbToHex = (color: RGB) =>
     )
     .join("")}`;
 
-/**
- * A fraction as a CSS percentage with three decimals (`0.25` gives `"25.000%"`). Positions computed during render go
- * into the markup through it, so the server and the browser print the same string and hydration matches.
- */
+/** A fraction as a CSS percentage with three decimals (`0.25` gives `"25.000%"`),
+ *  so the server and the browser print the same string and hydration matches. */
 export const percent = (fraction: number) => `${(fraction * 100).toFixed(3)}%`;
 
 /** Perceived lightness of a colour, 0 (black) to 1 (white). */

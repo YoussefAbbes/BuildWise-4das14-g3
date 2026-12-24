@@ -1,6 +1,5 @@
-// Stage 4: the lens. A circle that follows the pointer over the name and shows the name's pixels. It magnifies
-// 450 % across the middle; in its outer ring the view bends, like the edge of a glass lens, so the pixel grid
-// curves toward the rim.
+// Stage 4: the lens that follows the pointer over the name and shows its pixels.
+// 450 % across the middle; in the outer ring the view bends, so the pixel grid curves toward the rim.
 import { DOT, LENS_GROUND, TIME, ZOOM } from './config.ts';
 import type { Layers } from './layers.ts';
 import { clamp01, rgb } from './maths.ts';

@@ -1,8 +1,4 @@
-/**
- * LumeSec Elements: device-pixel-ratio aware canvas sizing for the native React components, snapping to device pixels
- * and pointer positions in a component's own CSS pixels.
- * Importing this module touches nothing in the browser; the hook starts its work in an effect.
- */
+/** LumeSec Elements: canvas sizing that snaps to device pixels, and pointer positions in a component's own CSS pixels. */
 import * as React from "react";
 
 /** A canvas sized to its CSS box. `context` is pre-scaled, so draw in CSS pixels. */
@@ -19,10 +15,8 @@ export interface CanvasSurface {
 
 /** Options of sizeCanvas and useCanvas. */
 export interface CanvasOptions {
-  /**
-   * Highest device pixel ratio for the backing store. Default 3. Large maps and globes pass 2, which keeps them sharp
-   * while drawing up to 2.25 times fewer pixels on 3x screens.
-   */
+  /** Highest device pixel ratio for the backing store. Default 3.
+   *  Large maps and globes pass 2: still sharp, up to 2.25 times fewer pixels on 3x screens. */
   maxDpr?: number;
 }
 
@@ -44,11 +38,8 @@ export function sizeCanvas(canvas: HTMLCanvasElement, options: CanvasOptions = {
   return { canvas, context, width, height, dpr };
 }
 
-/**
- * Calls `onChange` whenever the device pixel ratio changes: browser zoom, or the window moving to a screen with
- * another density. A canvas whose CSS size stays the same gets no resize event then, so it would stay blurry.
- * Returns an unsubscribe function. Browser only.
- */
+/** Calls `onChange` when the device pixel ratio changes (browser zoom, another screen): a canvas whose CSS size
+ *  stays the same gets no resize event then and would stay blurry. Returns an unsubscribe function. */
 export function onPixelRatioChange(onChange: () => void): () => void {
   let query: MediaQueryList | null = null;
   const listen = () => {
@@ -64,11 +55,8 @@ export function onPixelRatioChange(onChange: () => void): () => void {
   return () => query?.removeEventListener("change", handleChange);
 }
 
-/**
- * Keeps a canvas sized to its box and to the device pixel ratio. Returns a ref to the current surface (null until
- * mounted and laid out). `onResize` runs after every resize, for layout that depends on the size.
- * `options.maxDpr` caps the pixel ratio.
- */
+/** Keeps a canvas sized to its box and to the device pixel ratio. The returned ref is null until mounted and laid out.
+ *  `onResize` runs after every resize, for layout that depends on the size. */
 export function useCanvas(
   ref: React.RefObject<HTMLCanvasElement | null>,
   onResize?: (surface: CanvasSurface) => void,
@@ -105,10 +93,8 @@ export const snap = (value: number, dpr: number) => Math.round(value * dpr) / dp
 /** A length rounded to whole device pixels, at least one, so a small square keeps its size wherever it lands. */
 export const snapSize = (size: number, dpr: number) => Math.max(1, Math.round(size * dpr)) / dpr;
 
-/**
- * The centre that puts the corner of a `size` square on the device pixel grid, for dot renderers that take centres
- * (such as `DotBatch` in `geo`). Pass a `size` that is already whole device pixels, or the far edges blur.
- */
+/** The centre that puts the corner of a `size` square on the device pixel grid.
+ *  `size` must already be whole device pixels, or the far edges blur. */
 export const snapCenter = (value: number, size: number, dpr: number) =>
   Math.round((value - size / 2) * dpr) / dpr + size / 2;
 
@@ -118,11 +104,8 @@ export function fillSquare(context: CanvasRenderingContext2D, x: number, y: numb
   context.fillRect(snap(x - s / 2, dpr), snap(y - s / 2, dpr), s, s);
 }
 
-/**
- * A pointer position in `element`'s own CSS px, from the top-left corner of its border box. CSS zoom or a scale
- * transform on an ancestor (a gallery card that shrinks its demo) scales client coordinates but not layout sizes, so
- * the client offset is divided by that scale. Browser only: call it from event handlers.
- */
+/** A pointer position in `element`'s own CSS px, from the top-left corner of its border box. CSS zoom or a scale
+ *  transform on an ancestor scales client coordinates but not layout sizes, hence the division. */
 export function localPoint(element: HTMLElement, clientX: number, clientY: number): { x: number; y: number } {
   const rect = element.getBoundingClientRect();
   const scaleX = rect.width ? element.offsetWidth / rect.width : 1;

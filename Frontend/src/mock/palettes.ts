@@ -1,7 +1,5 @@
-// Les palettes de la maquette (format shadcn : clair + sombre). En tête, les deux de v3 : Marine Orange (les quatre couleurs de
-// Malek, par défaut ; même id que dans le panneau de connexion) et Browserbase (couleurs mesurées sur ses captures,
-// DesignWarehouse v3-references/FINDINGS.md ; le sombre est dérivé, sans référence).
-// Puis les 10 de thèmes 21st.dev, reprises telles quelles (CLI `21st theme <id>`, 2026-12-08). Couleurs seules, pas les polices.
+// Les palettes (format shadcn : clair + sombre). Browserbase : couleurs mesurées sur ses captures, le sombre est dérivé.
+// Les 10 suivantes viennent des thèmes 21st.dev, reprises telles quelles (CLI `21st theme <id>`), sans leurs polices.
 import { defaultPalette, type Palette, type PaletteKey } from './default-palette'
 export { defaultPalette, type Palette, type PaletteKey }
 

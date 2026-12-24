@@ -1,7 +1,5 @@
-// How the pixels are made: the letters are drawn very small, one canvas pixel per grid cell, and that tiny
-// picture is read back; each of its pixels becomes one square on the panel. Cheap enough to do every frame.
-// The red letters go in the red channel and the black ones in the blue channel, so one read tells both
-// coverage (alpha) and colour.
+// The letters are drawn very small, one canvas pixel per grid cell, and read back: each pixel becomes one square on the panel.
+// Red letters go in the red channel, black ones in the blue: one read tells both coverage (alpha) and colour.
 import { PALE, SPARK, TIME, shades, type Shades } from './config.ts';
 import { bandPath } from './layers.ts';
 import { bayer, clamp01, easeOut, hash, lumps } from './maths.ts';

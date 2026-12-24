@@ -45,7 +45,7 @@ export default function MockPanel() {
         </div>
       </fieldset>
 
-      <p className="mock-note">Couleurs, style et clair ou sombre : <a href="#/profil" onClick={() => document.getElementById('mock-panel')?.hidePopover()}>Mon profil › Préférences</a>.</p>
+      <p className="mock-note">Couleurs, style et clair ou sombre : <a href="#/parametres" onClick={() => document.getElementById('mock-panel')?.hidePopover()}>Paramètres › Préférences</a>.</p>
 
       {user && !live && (
         <PxSelect

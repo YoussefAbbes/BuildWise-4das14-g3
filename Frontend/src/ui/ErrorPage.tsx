@@ -1,6 +1,5 @@
-// Pages d'erreur (DesignWarehouse/concepts/buildwise/error-pages) : scène SVG fixe + texte + une action.
-// La scène est posée dans un shadow root : son <style> utilise des classes globales (.bg, .ink, .sign…) qui
-// toucheraient le reste de l'application. Les variables --ep-* traversent le shadow root, la palette reste réglable.
+// Pages d'erreur : la scène SVG est dans un shadow root, car son <style> utilise des classes globales (.bg, .ink, .sign…).
+// Les variables --ep-* le traversent, la palette reste réglable.
 import { useEffect, useRef } from 'react'
 import { Btn } from './kit'
 

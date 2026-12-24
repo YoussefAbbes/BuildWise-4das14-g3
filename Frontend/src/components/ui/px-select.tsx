@@ -66,21 +66,8 @@ const UNFOLD: Keyframe[] = [
   { clipPath: "inset(0 0 0 0 round 4px)", opacity: 1 },
 ];
 
-/**
- * Select with a menu that unfolds downward, a pixel highlight that springs between options, a pixel
- * check on the selected one and type-ahead by first letter. The selected label rolls when it changes.
- *
- * @example
- * <PxSelect
- *   name="model"
- *   label="Model"
- *   defaultValue="medium"
- *   options={[
- *     { value: "large", label: "Large", description: "Most capable" },
- *     { value: "medium", label: "Medium", description: "Balanced" },
- *   ]}
- * />
- */
+/** Select with a menu that unfolds downward, a pixel highlight that springs between options, a pixel check
+ *  on the selected one and type-ahead by first letter. */
 export function PxSelect({
   options,
   value: valueProp,

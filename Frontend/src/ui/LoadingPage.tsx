@@ -1,5 +1,5 @@
-// Page de chargement : le logo BW se pose rang par rang (DesignWarehouse/concepts/buildwise/loader-v2, mouvement « lay »).
-// Vue à la connexion, à la réouverture de la maquette et dans « Page entière : Chargement ». Les pages ordinaires gardent leurs emplacements gris.
+// Page de chargement entière (connexion, réouverture) : le logo BW se pose rang par rang.
+// Les pages ordinaires gardent leurs emplacements gris.
 import BwMark from '@/components/ui/bw-mark'
 
 export function LoadingPage({ leaving }: { leaving?: boolean }) {

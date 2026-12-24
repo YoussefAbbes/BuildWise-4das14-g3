@@ -1,11 +1,5 @@
-/**
- * LumeSec Elements: theme-aware colours for canvas drawing.
- *
- * Canvas code cannot use CSS variables directly, so components resolve the theme tokens they need into
- * RGB and re-read them when the theme changes. Resolution goes through a 1x1 canvas, so any CSS colour
- * works: hex, `rgb()`, `oklch()` (shadcn's default), `color-mix()` and `var()` chains.
- * Importing this module touches nothing in the browser; work starts on the first call.
- */
+/** LumeSec Elements: theme-aware colours for canvas drawing, which cannot use CSS variables directly.
+ *  Tokens resolve to RGB through a 1x1 canvas, so any CSS colour works: hex, `oklch()`, `color-mix()`, `var()` chains. */
 import * as React from "react";
 
 import { luminance, type RGB } from "@/components/ui/px-select-utils/math";
@@ -33,10 +27,8 @@ export function parseColor(value: string): RGB {
   return [r, g, b];
 }
 
-/**
- * Resolve a colour for an element. `token` is a custom property (`"--lumesec"`) or any CSS colour;
- * `fallback` is used when the property is not set.
- */
+/** Resolve a colour for an element. `token` is a custom property (`"--lumesec"`) or any CSS colour;
+ *  `fallback` is used when the property is not set. */
 export function readColor(element: Element, token: string, fallback = "#808080"): RGB {
   if (!token.startsWith("--")) return parseColor(token);
   const value = getComputedStyle(element).getPropertyValue(token).trim();
@@ -46,10 +38,7 @@ export function readColor(element: Element, token: string, fallback = "#808080")
 /** A theme token with the fallback used when the page does not define it. */
 export type ColorToken = readonly [token: string, fallback: string];
 
-/**
- * The colours most canvas components need. Each entry is a CSS variable from the shadcn theme or the
- * LumeSec accent tokens, with a light-theme fallback.
- */
+/** The colours most canvas components need: a shadcn or LumeSec CSS variable, with a light-theme fallback. */
 export const THEME_TOKENS = {
   foreground: ["--foreground", "#09090b"],
   muted: ["--muted-foreground", "#71717b"],
@@ -75,10 +64,8 @@ const KNOWN_FALLBACKS = new Map<string, string>(
   Object.values(THEME_TOKENS).map(([token, fallback]) => [token, fallback]),
 );
 
-/**
- * Resolve a theme variable (`"--lumesec"`) or a CSS colour on an element, using the documented fallback
- * when the variable is one of the theme tokens and the page does not define it.
- */
+/** Resolve a theme variable (`"--lumesec"`) or a CSS colour on an element, with the token's own fallback
+ *  when the page does not define it. */
 export const resolveColor = (element: Element, tokenOrColor: string): RGB =>
   readColor(element, tokenOrColor, KNOWN_FALLBACKS.get(tokenOrColor));
 
@@ -115,10 +102,8 @@ function watchTheme(): () => void {
   };
 }
 
-/**
- * Subscribe to theme changes (`.dark` or `data-theme` on `<html>`, inline theme variables, the OS colour
- * scheme). Returns an unsubscribe function; the page observer stops with the last subscriber.
- */
+/** Subscribe to theme changes (`.dark` or `data-theme` on `<html>`, inline theme variables, the OS colour scheme).
+ *  Returns an unsubscribe function; the page observer stops with the last subscriber. */
 export function onThemeChange(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   listeners.add(listener);
@@ -132,11 +117,8 @@ export function onThemeChange(listener: () => void): () => void {
   };
 }
 
-/**
- * Theme colours for the element behind `ref`, resolved after mount and again on every theme change.
- * Returns a ref so animation loops read the current palette without re-rendering. `tokens` defaults to
- * {@link THEME_TOKENS}; `onChange` runs after every read (typically the animation loop's `kick`).
- */
+/** Theme colours for the element behind `ref`, read after mount and on every theme change; `onChange` runs after each read.
+ *  Returns a ref, so animation loops read the current palette without re-rendering. */
 export function usePalette(
   ref: React.RefObject<Element | null>,
   tokens?: undefined,

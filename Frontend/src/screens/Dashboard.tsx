@@ -12,7 +12,7 @@ import { PxSelect } from '@/components/ui/px-select'
 import { alertWord, Blocks, PixelSeverity } from './common'
 import { Icon } from './Icons'
 import { active, budget, Figures, hist, lateTasks, liveOrders, openTasks, share, SiteMap, spent, Units } from './DashboardShared'
-import './dashboard.css'
+import './Dashboard.css'
 
 const ProjectManagerLegacy = lazy(() => import('./DashboardLegacy').then((m) => ({ default: m.ProjectManagerLegacy })))
 const SiteManager = lazy(() => import('./DashboardRoles').then((m) => ({ default: m.SiteManager })))

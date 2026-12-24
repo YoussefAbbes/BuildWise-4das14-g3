@@ -1,0 +1,114 @@
+package com.dynamika.buildwise.planning.service;
+
+import com.dynamika.buildwise.planning.dto.TaskProgressRequest;
+import com.dynamika.buildwise.planning.dto.TaskRequest;
+import com.dynamika.buildwise.planning.dto.TaskResponse;
+import com.dynamika.buildwise.planning.dto.TaskUpdateRequest;
+import com.dynamika.buildwise.planning.enums.TaskStatus;
+import com.dynamika.buildwise.planning.events.TaskDelayed;
+import com.dynamika.buildwise.planning.exception.ConflictException;
+import com.dynamika.buildwise.planning.exception.NotFoundException;
+import com.dynamika.buildwise.planning.mapper.PlanningMapper;
+import com.dynamika.buildwise.planning.model.Phase;
+import com.dynamika.buildwise.planning.model.Task;
+import com.dynamika.buildwise.planning.repository.PhaseRepository;
+import com.dynamika.buildwise.planning.repository.ProjectRepository;
+import com.dynamika.buildwise.planning.repository.TaskRepository;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class TaskService implements ITaskService {
+    private final TaskRepository tasks;
+    private final PhaseRepository phases;
+    private final ProjectRepository projects;
+    private final PlanningMapper mapper;
+    private final ApplicationEventPublisher events;
+
+    public TaskService(TaskRepository tasks, PhaseRepository phases, ProjectRepository projects,
+                       PlanningMapper mapper, ApplicationEventPublisher events) {
+        this.tasks = tasks;
+        this.phases = phases;
+        this.projects = projects;
+        this.mapper = mapper;
+        this.events = events;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TaskResponse> findAll(UUID phaseId) {
+        List<Task> found = phaseId == null ? tasks.findAll() : tasks.findByPhaseId(phaseId);
+        return found.stream().map(mapper::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TaskResponse> findByProject(UUID projectId) {
+        if (!projects.existsById(projectId)) {
+            throw new NotFoundException("chantier introuvable : " + projectId);
+        }
+        return tasks.findByPhaseProjectIdOrderByPhasePositionAscPlannedEndAsc(projectId).stream()
+                .map(mapper::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TaskResponse findById(UUID id) {
+        return mapper.toResponse(find(id));
+    }
+
+    @Override
+    public TaskResponse create(TaskRequest request) {
+        Phase phase = phases.findById(request.phaseId())
+                .orElseThrow(() -> new NotFoundException("phase introuvable : " + request.phaseId()));
+        Task task = mapper.toModel(request);
+        phase.addTask(task);
+        return mapper.toResponse(announceIfLate(tasks.save(task)));
+    }
+
+    @Override
+    public TaskResponse update(UUID id, TaskUpdateRequest request) {
+        return mapper.toResponse(announceIfLate(mapper.update(find(id), request)));
+    }
+
+    // Une tâche bloquée attend un matériau : on ne peut pas l'avancer. Le statut suit l'avancement.
+    @Override
+    public TaskResponse updateProgress(UUID id, TaskProgressRequest request) {
+        Task task = find(id);
+        if (task.getStatus() == TaskStatus.BLOCKED) {
+            throw new ConflictException("tâche bloquée, avancement refusé : " + id);
+        }
+        int progress = request.progress();
+        task.setProgress(progress);
+        task.setStatus(progress == 0 ? TaskStatus.TODO : progress == 100 ? TaskStatus.DONE : TaskStatus.IN_PROGRESS);
+        return mapper.toResponse(announceIfLate(task));
+    }
+
+    // orphanRemoval : retirée de la liste de sa phase, la tâche est supprimée.
+    @Override
+    public void delete(UUID id) {
+        Task task = find(id);
+        task.getPhase().removeTask(task);
+    }
+
+    // Annonce interne ; events/EventRelay l'envoie à RabbitMQ, s'il est activé (sinon rien).
+    // ponytail: le retard n'est vu que lorsqu'une tâche est créée ou modifiée ; une tâche que personne ne touche
+    // n'est jamais annoncée. Pour l'annoncer sans écriture : un contrôle quotidien (@Scheduled) sur les tâches ouvertes.
+    private Task announceIfLate(Task task) {
+        long daysLate = ChronoUnit.DAYS.between(task.getPlannedEnd(), LocalDate.now());
+        if (daysLate > 0 && task.getStatus() != TaskStatus.DONE) {
+            events.publishEvent(new TaskDelayed(task.getPhase().getProject().getId(), task.getId(), daysLate));
+        }
+        return task;
+    }
+
+    private Task find(UUID id) {
+        return tasks.findById(id).orElseThrow(() -> new NotFoundException("tâche introuvable : " + id));
+    }
+}

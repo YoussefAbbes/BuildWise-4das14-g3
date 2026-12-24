@@ -19,6 +19,7 @@ docker compose --profile demo run --rm demo   # données d'exemple et un compte 
 | http://localhost:8761 | Eureka : les services enregistrés |
 | http://localhost:8180 | Keycloak (compte `admin`) |
 | http://localhost:15673 | RabbitMQ (compte `buildwise`) |
+| http://localhost:8025 | les e-mails envoyés (liens d'accès, mot de passe oublié) |
 
 Comptes de démonstration, tous avec le mot de passe `DEMO_PASSWORD` de [.env.example](.env.example) :
 
@@ -31,6 +32,11 @@ Comptes de démonstration, tous avec le mot de passe `DEMO_PASSWORD` de [.env.ex
 | direction@buildwise.tn | direction |
 
 Les trois derniers sont créés par la commande `demo`. Pour changer les mots de passe, copier `.env.example` en `.env` avant le premier lancement.
+
+Nouveau compte : « Demander un accès » sur l'écran de connexion, puis l'administrateur accepte dans Utilisateurs. La personne reçoit un lien à usage unique et choisit son mot de passe.
+Les e-mails restent dans la boîte de test ; pour qu'ils partent vraiment, remplir `SMTP_HOST` et la suite dans `.env`.
+
+L'assistant IA a son propre dépôt et sa clé d'API : son conteneur rejoint cette pile sous le nom `assistant`. Sans lui, le reste fonctionne.
 
 Une partie seulement (peu de mémoire) : `docker compose up -d front planning`. Compose ajoute ce dont ces services dépendent.
 
@@ -73,7 +79,7 @@ Technologies : Java 17, Spring Boot 4.1, Spring Cloud Gateway, Eureka, OpenFeign
 ```
 Backend/             un dossier par service, avec son Dockerfile
 Frontend/            l'application React (Frontend/README.md, Frontend/AGENTS.md)
-Documentation/       dossier technique, diagrammes, présentation
+Documentation/       diagrammes, présentation
 docker/              realm Keycloak et données d'exemple
 docker-compose.yml   la pile complète
 ```

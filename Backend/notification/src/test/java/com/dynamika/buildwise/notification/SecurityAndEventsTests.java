@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -11,6 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.dynamika.buildwise.notification.events.AccessRequested;
+import com.dynamika.buildwise.notification.events.EventsConfig;
 import com.dynamika.buildwise.notification.events.NotificationEventListener;
 import com.dynamika.buildwise.notification.events.UserRegistered;
 import com.dynamika.buildwise.notification.model.Notification;
@@ -21,6 +24,10 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -42,6 +49,8 @@ class SecurityAndEventsTests {
 
     @Autowired MockMvc mvc;
     @Autowired NotificationEventListener listener;
+    @Autowired MessageConverter converter;
+    @Autowired List<Binding> bindings;
     @MockitoBean NotificationRepository repo;
     @MockitoBean StringRedisTemplate redis;
 
@@ -77,6 +86,44 @@ class SecurityAndEventsTests {
         assertThat(saved.getValue().read()).isFalse();
         assertThat(saved.getValue().message()).contains("nadia@buildwise.tn");
         verify(redis).delete(NotificationService.counterKey(U1));
+    }
+
+    // AccessRequested -> un message par administrateur, qui nomme la personne et l'entreprise.
+    @Test
+    void accessRequestedWarnsEachAdmin() {
+        when(repo.save(any())).then(returnsFirstArg());
+        UUID other = UUID.fromString("10000000-0000-0000-0000-000000000009");
+        // le JSON tel qu'identity le publie : les ids y sont des textes
+        MessageProperties json = new MessageProperties();
+        json.setContentType("application/json");
+        json.setInferredArgumentType(AccessRequested.class);
+        AccessRequested event = (AccessRequested) converter.fromMessage(new Message(("{\"requestId\":\"" + C1
+                + "\",\"companyName\":\"Carthage Travaux\",\"fullName\":\"Nadia Achats\",\"adminIds\":[\"" + U1
+                + "\",\"" + other + "\"]}").getBytes(java.nio.charset.StandardCharsets.UTF_8), json));
+        listener.onAccessRequested(event);
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(repo, times(2)).save(saved.capture());
+        assertThat(saved.getAllValues()).extracting(Notification::userId).containsExactly(U1, other);
+        assertThat(saved.getAllValues()).allSatisfy(n -> {
+            assertThat(n.type()).isEqualTo("ACCESS_REQUESTED");
+            assertThat(n.title()).isEqualTo("Demande d'accès");
+            assertThat(n.message()).contains("Nadia Achats", "Carthage Travaux");
+            assertThat(n.read()).isFalse();
+        });
+        assertThat(bindings).anySatisfy(b -> {
+            assertThat(b.getDestination()).isEqualTo(EventsConfig.ACCESS_REQUESTED_QUEUE)
+                    .isEqualTo("notification.access-requested");
+            assertThat(b.getRoutingKey()).isEqualTo("access.requested");
+            assertThat(b.getExchange()).isEqualTo("buildwise.events");
+        });
+    }
+
+    @Test
+    void anAccessRequestWithoutAdminsIsIgnored() {
+        listener.onAccessRequested(new AccessRequested(C1, "x", "y", null));
+        listener.onAccessRequested(new AccessRequested(C1, "x", "y", List.of()));
+        verify(repo, never()).save(any());
     }
 
     @Test

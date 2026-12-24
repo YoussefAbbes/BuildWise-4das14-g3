@@ -12,10 +12,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * buildwise.security.enabled=false (valeur par défaut) : seuls /me et /me/** exigent un jeton, le reste est ouvert, comme avant.
- * buildwise.security.enabled=true : sans jeton Keycloak valide, 401 partout, sauf /auth/** (login, refresh, logout :
- * sans jeton par définition), la santé et Swagger.
- * Un bean par cas : aucun ne connaît l'autre.
+ * buildwise.security.enabled=false : seuls /me et /me/** exigent un jeton.
+ * true : 401 sans jeton valide, sauf /auth/**, la santé et Swagger.
  */
 @Configuration
 public class SecurityConfig {
@@ -46,9 +44,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        // La page d'erreur interne de Spring (/error) : la requête a déjà passé ce filtre. Sans cette
-                        // ligne, un JSON illisible sur /auth/** répond 401 au lieu de 400, et le front croit sa
-                        // session finie.
+                        // Page d'erreur de Spring : sans cette ligne, un JSON illisible sur /auth/** répond 401 au lieu de 400.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()

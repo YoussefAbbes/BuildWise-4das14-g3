@@ -16,9 +16,8 @@ import jakarta.persistence.Table;
 import java.util.UUID;
 import org.hibernate.annotations.DynamicUpdate;
 
-// Le mot de passe n'est pas ici : il est dans Keycloak.
-// DynamicUpdate : seules les colonnes modifiées sont écrites. Sans lui, modifier un nom pendant qu'un lien sert
-// réécrirait l'ancien lien, qui marcherait une seconde fois.
+// Le mot de passe est dans Keycloak, pas ici.
+// DynamicUpdate : n'écrit que les colonnes modifiées, pour ne pas rétablir un lien déjà utilisé.
 @Entity
 @DynamicUpdate
 @Table(name = "user_profile")

@@ -15,13 +15,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Le contrôle du jeton dans le service lui-même : la Gateway le vérifie déjà, mais un appel direct au service
- * (d'un autre PC du tunnel, d'un autre service) ne passe pas par elle.
- *
- * buildwise.security.enabled=false (valeur par défaut) : le filtre de sécurité n'est pas installé, tout passe
- * sans jeton, exactement comme avant.
- * buildwise.security.enabled=true : sans jeton Keycloak valide, 401 (sauf la santé et Swagger).
- * Un bean par cas : aucun ne connaît l'autre.
+ * Le service vérifie aussi le jeton : un appel direct ne passe pas par la Gateway.
+ * buildwise.security.enabled=false : tout passe. true : 401 sans jeton valide, sauf santé et Swagger.
  */
 @Configuration
 public class SecurityConfig {

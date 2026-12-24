@@ -97,9 +97,8 @@ public class TaskService implements ITaskService {
         task.getPhase().removeTask(task);
     }
 
-    // Annonce interne ; events/EventRelay l'envoie à RabbitMQ, s'il est activé (sinon rien).
-    // ponytail: le retard n'est vu que lorsqu'une tâche est créée ou modifiée ; une tâche que personne ne touche
-    // n'est jamais annoncée. Pour l'annoncer sans écriture : un contrôle quotidien (@Scheduled) sur les tâches ouvertes.
+    // Annonce interne, envoyée à RabbitMQ par events/EventRelay.
+    // ponytail: un retard n'est vu qu'à l'écriture d'une tâche ; ajouter un contrôle quotidien (@Scheduled) si besoin.
     private Task announceIfLate(Task task) {
         long daysLate = ChronoUnit.DAYS.between(task.getPlannedEnd(), LocalDate.now());
         if (daysLate > 0 && task.getStatus() != TaskStatus.DONE) {

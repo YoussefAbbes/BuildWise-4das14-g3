@@ -55,9 +55,8 @@ public class KeycloakAdminClient {
     }
 
     /**
-     * Crée le compte et lui donne son rôle ; renvoie l'id du compte. 409 si l'e-mail a déjà un compte.
-     * ponytail: si Keycloak crée le compte mais répond trop tard, l'id est inconnu et le compte reste (503, puis 409
-     * au nouvel essai) ; le chercher par e-mail et le supprimer si cela arrive vraiment.
+     * Crée le compte avec son rôle et renvoie son id ; 409 si l'e-mail a déjà un compte.
+     * ponytail: si Keycloak répond trop tard, le compte reste sans profil ; le chercher par e-mail si cela arrive.
      */
     public String create(String email, String fullName, String password, Role role, UUID companyId) {
         return call(() -> {
@@ -82,9 +81,8 @@ public class KeycloakAdminClient {
     }
 
     /**
-     * Noms, entreprise et rôle. Depuis Keycloak 24, les attributs ne se modifient plus en partie : un attribut absent
-     * est effacé, username et email compris. On renvoie donc le compte complet.
-     * Le nouveau rôle est ajouté avant de retirer l'ancien : après un échec au milieu, relancer le PUT suffit.
+     * Keycloak efface tout attribut absent de la requête : on renvoie donc le compte complet.
+     * Le nouveau rôle est ajouté avant de retirer l'ancien : après un échec, relancer le PUT suffit.
      */
     public void update(String id, String email, String fullName, Role oldRole, Role newRole, UUID companyId) {
         call(() -> {

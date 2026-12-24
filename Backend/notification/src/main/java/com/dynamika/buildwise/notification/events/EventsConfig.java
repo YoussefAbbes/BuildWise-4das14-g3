@@ -11,9 +11,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * RabbitMQ côté récepteur. L'exchange buildwise.events est commun à tout BuildWise ; notification y attache
- * ses propres queues (une par événement écouté). Une queue durable garde les messages pendant que le service
- * est arrêté : ils sont traités à son redémarrage.
+ * RabbitMQ côté récepteur : une queue durable par événement écouté, elle garde les messages si le service est arrêté.
  * N'existe que si buildwise.events.enabled=true.
  */
 @Configuration

@@ -24,9 +24,7 @@ public class EventRelay {
     }
 
     // Après le commit : un événement ne part jamais pour une écriture annulée.
-    // fallbackExecution : part aussi quand la méthode appelante n'a pas de transaction.
-    // ponytail: envoi direct, sans outbox. RabbitMQ éteint = événement perdu (noté dans le log) ;
-    // passer à une table outbox si un événement manqué devient grave.
+    // ponytail: sans table outbox, un événement est perdu si RabbitMQ est éteint.
     @TransactionalEventListener(fallbackExecution = true)
     public void relay(BuildwiseEvent event) {
         try {

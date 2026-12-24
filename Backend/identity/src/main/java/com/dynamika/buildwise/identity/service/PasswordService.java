@@ -76,9 +76,8 @@ public class PasswordService implements IPasswordService {
                 user.getLink().expiresAt());
     }
 
-    // La ligne reste réservée pendant les appels à Keycloak : de deux envois du même lien, le second attend, puis ne
-    // trouve plus le lien. Une exception annule tout : le lien reste utilisable, même si seule la fermeture des
-    // sessions a échoué (recommencer refait les deux).
+    // La ligne reste réservée pendant l'appel à Keycloak : de deux envois du même lien, un seul réussit.
+    // Une erreur annule tout et le lien reste utilisable.
     @Override
     @Transactional
     public void set(PasswordSetRequest request) {

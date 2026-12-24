@@ -10,10 +10,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 @Configuration
 public class SeedData {
-    // Ids fixes, pour tester les services entre eux : chantiers d0…N (les mêmes que l'index de search),
-    // phases 90…N, tâches e0…N (le taskId des affectations et des pointages de workforce).
-    // En SQL et non par save() : Hibernate génère les ids (@GeneratedValue) et refuse un id déjà posé.
-    // Les tables existent déjà : Hibernate les crée avant ce runner.
+    // Ids fixes, partagés avec search et workforce.
+    // En SQL : Hibernate génère les ids et refuse un id déjà posé.
     @Bean
     CommandLineRunner seedProjects(ProjectRepository projects, JdbcTemplate jdbc) {
         return args -> {

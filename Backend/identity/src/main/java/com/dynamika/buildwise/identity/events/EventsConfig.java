@@ -8,8 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * RabbitMQ côté émetteur. Un seul exchange pour tout BuildWise : chaque service qui veut un événement y attache
- * sa propre queue, donc un même événement arrive chez tous ceux qui l'écoutent.
+ * RabbitMQ côté émetteur : un seul exchange, chaque service intéressé y attache sa propre queue.
  * N'existe que si buildwise.events.enabled=true.
  */
 @Configuration

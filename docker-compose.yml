@@ -1,10 +1,5 @@
-# BuildWise complet sur une seule machine : dix services, le front, Keycloak, RabbitMQ et une base par service.
-#   docker compose up -d                          tout lancer (images construites ici si elles ne sont pas publiées)
-#   docker compose --profile demo run --rm demo   remplir avec des données d'exemple
-#   docker compose down                           arrêter (ajouter -v pour effacer aussi les données)
-# Front http://localhost:3000   Gateway http://localhost:8080   Eureka http://localhost:8761   Keycloak http://localhost:8180
-# Mémoire : à donner à Docker, 4 Go au moins pour tout. Moins de mémoire : ne lancer qu'une partie, compose ajoute ce dont elle dépend,
-#   par exemple  docker compose up -d front planning
+# BuildWise complet sur une seule machine : docker compose up -d (mode d'emploi dans README.md).
+# Environ 4 Go de mémoire pour tout ; une partie seulement : docker compose up -d front planning
 name: buildwise
 
 # commun aux services Spring : les valeurs de application.properties (réseau VPN de l'équipe) sont remplacées ici

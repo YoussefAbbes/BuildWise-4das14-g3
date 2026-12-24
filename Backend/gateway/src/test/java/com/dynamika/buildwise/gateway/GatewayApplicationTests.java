@@ -20,10 +20,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-// Tourne sans Eureka ni aucun vrai service : chaque service est un faux serveur HTTP qui répond son nom,
-// déclaré à la Gateway comme une instance (découverte "simple" de Spring Cloud à la place d'Eureka).
-// On appelle la Gateway comme un client, et on regarde quel service a répondu.
-// Le contrôle du jeton est éteint ici (valeur par défaut) : voir GatewaySecurityTests.
+// Sans Eureka ni vrai service : chaque service est un faux serveur HTTP qui répond son nom.
+// Jeton non contrôlé ici : voir GatewaySecurityTests.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GatewayApplicationTests {
 

@@ -52,10 +52,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
-// Tourne sur H2 (mode MySQL), sans MySQL, ni Eureka, ni Keycloak : les vraies tables sont créées par Hibernate, les
-// données de départ (SeedData) sont insérées comme en vrai, et un faux Keycloak note les appels qu'il reçoit.
-// Chaque test crée ses propres entreprises et utilisateurs ; les données de départ ne sont que lues.
-// le vrai secret n'est jamais dans le dépôt (variable d'environnement) : les tests en posent un à eux
+// Sur H2 (mode MySQL), avec un faux Keycloak qui note les appels reçus.
+// Chaque test crée ses propres données ; celles de SeedData ne sont que lues.
 @SpringBootTest(properties = "buildwise.keycloak.client-secret=secret-de-test")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

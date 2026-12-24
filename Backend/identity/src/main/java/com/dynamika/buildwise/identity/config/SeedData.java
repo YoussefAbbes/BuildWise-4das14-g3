@@ -8,11 +8,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 @Configuration
 public class SeedData {
-    // Ids fixes, pour tester les services entre eux : entreprises c0…N (le companyId de planning et de workforce),
-    // utilisateurs 80…N ; leurs comptes Keycloak 10…N viennent du fichier du realm buildwise.
-    // En SQL et non par save() : Hibernate génère les ids (@GeneratedValue) et refuse un id déjà posé.
-    // Les ids sont écrits en texte : les colonnes sont du texte, pas du binaire.
-    // Les tables existent déjà : Hibernate les crée avant ce runner.
+    // Ids fixes, partagés avec planning, workforce et le realm Keycloak.
+    // En SQL : Hibernate génère les ids et refuse un id déjà posé.
     @Bean
     CommandLineRunner seedCompanies(CompanyRepository companies, JdbcTemplate jdbc) {
         return args -> {

@@ -17,9 +17,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * Compteur de non-lus : Redis garde le nombre, MongoDB reste la source de vérité.
- * Chaque écriture (nouveau message, message lu) efface la clé ; la lecture suivante la recalcule.
- * Redis éteint : on compte dans MongoDB, le service continue de répondre.
+ * Redis garde le compteur de non-lus, effacé à chaque écriture ; MongoDB reste la source de vérité.
+ * Redis éteint : on compte dans MongoDB.
  */
 @Service
 public class NotificationService implements INotificationService {

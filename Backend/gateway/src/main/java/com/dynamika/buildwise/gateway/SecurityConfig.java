@@ -10,12 +10,8 @@ import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 
 /**
- * Le contrôle du jeton. Le client se connecte auprès de Keycloak, reçoit un jeton signé (JWT) et l'envoie
- * dans l'en-tête "Authorization: Bearer ...". La Gateway vérifie la signature avec la clé publique de Keycloak
- * (lue une fois, à l'adresse jwk-set-uri) et la date d'expiration, puis transmet la requête et son jeton au service.
- *
- * buildwise.security.enabled=false (valeur par défaut) : tout passe sans jeton, comme avant.
- * buildwise.security.enabled=true : sans jeton valide, 401 (sauf /actuator/health et /realms/**, la connexion).
+ * Vérifie la signature et l'expiration du jeton Keycloak avant de transmettre la requête et son jeton au service.
+ * buildwise.security.enabled=false : tout passe. true : sans jeton valide, 401.
  */
 @Configuration
 @EnableWebFluxSecurity

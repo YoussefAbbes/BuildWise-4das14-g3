@@ -15,9 +15,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * Les e-mails de BuildWise. Envoyer est facultatif : un échec donne une ligne de log et null, jamais une exception.
- * Un identifiant de connexion n'est pas toujours une boîte aux lettres : les domaines internes (…@buildwise.tn, que
- * l'équipe ne possède pas) ne reçoivent jamais rien, le message arriverait chez quelqu'un d'autre.
+ * Les e-mails de BuildWise. Un échec donne une ligne de log et null, jamais une exception.
+ * Rien n'est envoyé aux domaines internes : @buildwise.tn n'appartient pas à l'équipe.
  */
 @Component
 public class Mailer {

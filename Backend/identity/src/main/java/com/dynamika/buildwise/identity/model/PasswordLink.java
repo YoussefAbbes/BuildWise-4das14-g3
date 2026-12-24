@@ -17,8 +17,7 @@ import java.util.HexFormat;
 
 /**
  * Un lien à usage unique pour choisir son mot de passe, gardé dans la ligne de l'utilisateur.
- * hash : l'empreinte SHA-256 du jeton, jamais le jeton ; lire la base ne permet pas d'ouvrir un compte.
- * Un hachage lent (bcrypt) n'apporterait rien : le jeton est fait de 32 octets au hasard, pas choisi par quelqu'un.
+ * Seule l'empreinte SHA-256 du jeton est en base : la lire ne permet pas d'ouvrir un compte.
  */
 @Embeddable
 public record PasswordLink(

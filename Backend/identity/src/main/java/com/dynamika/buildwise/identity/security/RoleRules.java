@@ -18,10 +18,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
 
 /**
- * Quel rôle peut faire quoi. Spring l'appelle avant chaque méthode de nos contrôleurs, qui ne changent pas ;
- * actuator, Swagger et /error ne sont pas concernés. /me et /auth ne passent pas par ici (voir RoleRulesConfig).
- * Sans jeton dans le contexte, rien n'est vérifié.
- * Une route sans règle est refusée : une nouvelle route demande une nouvelle ligne dans RULES.
+ * Quel rôle peut faire quoi, vérifié avant chaque méthode de nos contrôleurs. Sans jeton, rien n'est vérifié.
+ * Une route sans règle est refusée : une nouvelle route demande une ligne dans RULES.
  */
 public class RoleRules implements HandlerInterceptor {
     private static final String OURS = "com.dynamika.buildwise";

@@ -16,13 +16,8 @@ import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 /**
- * Convertit entre les entités (model) et les DTO.
- * MapStruct écrit le code à la compilation (PlanningMapperImpl) : on déclare seulement les méthodes.
- * Spring l'injecte comme un bean.
- *
- * Pas d'id ici : Hibernate le génère à l'enregistrement. Les relations (project, phase) sont posées par le
- * service. À la modification, le service passe l'entité chargée à update(...) et Hibernate enregistre les
- * changements à la fin de la transaction.
+ * Convertit entre les entités et les DTO ; MapStruct écrit le code à la compilation.
+ * L'id et les relations sont posés ailleurs : par Hibernate et par le service.
  */
 @Mapper(componentModel = "spring")
 public abstract class PlanningMapper {

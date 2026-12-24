@@ -24,9 +24,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
-// Tourne sur H2 (mode PostgreSQL), sans PostgreSQL ni Eureka : les vraies tables sont créées par Hibernate,
-// et les données de départ (SeedData) sont insérées comme en vrai.
-// Chaque test crée son propre chantier ; les données de départ ne sont que lues.
+// Sur H2 (mode PostgreSQL), sans PostgreSQL ni Eureka.
+// Chaque test crée son propre chantier ; les données de SeedData ne sont que lues.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

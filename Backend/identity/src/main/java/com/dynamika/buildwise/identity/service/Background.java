@@ -7,9 +7,8 @@ import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Component;
 
 /**
- * Le travail facultatif, fait après la réponse : un serveur d'e-mail ou RabbitMQ lent ne fait attendre personne, et le
- * temps de réponse ne dit pas ce qui a été trouvé.
- * ponytail: en mémoire ; un travail en attente est perdu si le service s'arrête (la personne redemande).
+ * Le travail facultatif, fait après la réponse : ni attente, ni temps de réponse qui en dit trop.
+ * ponytail: en mémoire, un travail en attente est perdu si le service s'arrête.
  */
 @Component
 public class Background {

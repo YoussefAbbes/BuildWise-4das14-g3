@@ -54,8 +54,8 @@ services:
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-gateway:1.0
     environment:
       <<: *java-env
-      # l'assistant IA est un projet à part, il n'est pas dans cette pile : adresse à donner s'il tourne ailleurs
-      BUILDWISE_ASSISTANT_URL: ${ASSISTANT_URL:-http://host.docker.internal:8089}
+      # l'assistant IA a son propre dépôt (il lui faut une clé d'API) ; son conteneur rejoint ce réseau sous le nom « assistant »
+      BUILDWISE_ASSISTANT_URL: ${ASSISTANT_URL:-http://assistant:8089}
     ports: ["8080:8080"]
     depends_on: [eureka, keycloak, identity]
     restart: on-failure
@@ -269,10 +269,10 @@ services:
   s3:
     image: floci/floci:latest-compat
 
-  # l'émulateur ne garde rien après un arrêt : les trois espaces sont recréés à chaque démarrage
+  # l'émulateur ne garde rien après un arrêt : les quatre espaces sont recréés à chaque démarrage
   s3-buckets:
     image: curlimages/curl:8.16.0
-    command: ["-sf", "--retry", "20", "--retry-delay", "2", "--retry-all-errors", "-X", "PUT", "http://s3:4566/bw-workforce", "-X", "PUT", "http://s3:4566/bw-materials", "-X", "PUT", "http://s3:4566/bw-budget"]
+    command: ["-sf", "--retry", "20", "--retry-delay", "2", "--retry-all-errors", "-X", "PUT", "http://s3:4566/bw-workforce", "-X", "PUT", "http://s3:4566/bw-materials", "-X", "PUT", "http://s3:4566/bw-budget", "-X", "PUT", "http://s3:4566/bw-assistant"]
     depends_on: [s3]
 
   # ---------- données d'exemple, à la demande ----------

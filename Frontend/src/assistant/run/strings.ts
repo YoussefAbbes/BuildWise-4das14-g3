@@ -210,6 +210,8 @@ addTranslations('fr', {
   'Entered by hand': 'Saisi à la main',
   // failures
   'No assistant agent is available for your role.': "Aucun agent de l'assistant n'est disponible pour votre rôle.",
+  'The administrator has switched the assistant off.': "L'administrateur a arrêté l'assistant.",
+  'The model you chose is not available any more. Choose another one in the settings.': "Le modèle que vous avez choisi n'est plus disponible. Choisissez-en un autre dans les paramètres.",
   'The assistant has reached its usage limit for now. Try again later.': "L'assistant a atteint sa limite d'utilisation pour le moment. Réessayez plus tard.",
   'The assistant could not find what you asked about.': "L'assistant n'a pas trouvé ce que vous cherchez.",
   'The assistant is busy with another question. Try again in a moment.': "L'assistant traite déjà une autre question. Réessayez dans un instant.",
@@ -429,6 +431,8 @@ addTranslations('ar', {
   Other: 'أخرى',
   'Entered by hand': 'إدخال يدوي',
   'No assistant agent is available for your role.': 'لا يتوفر وكيل من المساعد لدورك.',
+  'The administrator has switched the assistant off.': 'أوقف المسؤول المساعد.',
+  'The model you chose is not available any more. Choose another one in the settings.': 'النموذج الذي اخترته لم يعد متاحًا. اختر نموذجًا آخر من الإعدادات.',
   'The assistant has reached its usage limit for now. Try again later.': 'بلغ المساعد حد الاستخدام حاليًا. أعد المحاولة لاحقًا.',
   'The assistant could not find what you asked about.': 'لم يعثر المساعد على ما طلبته.',
   'The assistant is busy with another question. Try again in a moment.': 'المساعد مشغول بسؤال آخر. أعد المحاولة بعد لحظات.',

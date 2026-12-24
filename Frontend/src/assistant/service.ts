@@ -1,7 +1,6 @@
 // The running assistant service behind the interface, reached through the Gateway (/assistant/**).
 // The calls go through the app's own `api()`: it carries the session's token, renews it once on a 401, and goes back to the
-// sign-in screen when that fails. It reads errors as ProblemDetail, so the service's `{ error }` code is lost, but the HTTP status is
-// kept (0: no answer), and the status is all that is needed here.
+// sign-in screen when that fails. A refusal keeps the HTTP status (0: no answer) and the service's `{ error }` code.
 import { useEffect, useRef, useState } from 'react'
 import { api, getSession } from '@/api/http'
 import { useMock } from '@/mock/store'
@@ -21,11 +20,8 @@ const statusOf = (e: unknown) => (e as { status?: number }).status
 // The session can end on a question. The sign-in screen then replaces everything, so the question waits here for its author.
 let parked: { user: string; chat: Chat; own: Own[] } | undefined
 
-const REASONS: Record<number, FailureReason> = { 403: 'no_agent_for_role', 409: 'busy', 429: 'spend_limit', 503: 'no_file_store' }
-const reasonOf = (e: unknown, files: boolean): FailureReason => {
-  const status = statusOf(e) ?? 0
-  return (status !== 503 || files ? REASONS[status] : undefined) ?? 'unknown' // 503 is also "Keycloak is down": not about files if there are none
-}
+const REASONS: FailureReason[] = ['no_agent_for_role', 'busy', 'spend_limit', 'no_file_store', 'disabled', 'provider_unavailable']
+const reasonOf = (e: unknown): FailureReason => REASONS.find((r) => r === (e as { code?: string }).code) ?? 'unknown'
 
 // The composer takes these by their extension; what the browser says they are depends on the machine (Excel makes a CSV an .xls).
 const TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
@@ -111,7 +107,7 @@ export function useAssistant(): AssistantData {
         setOwn(settle(sent.conversationId, { ...asked.turn, id: sent.turnId })) // until the service sends it itself
         setChat((c) => (c.id === key ? { ...c, id: sent.conversationId } : c))
       } catch (e) {
-        const reason = reasonOf(e, files.length > 0), failed = settle(key, { ...asked.turn, status: 'failed', reason })
+        const reason = reasonOf(e), failed = settle(key, { ...asked.turn, status: 'failed', reason })
         if (!getSession()) parked = { user, chat: { ...chat, id: key }, own: failed([...own, asked]) }
         else if (shown.current !== key || (wanted.current ?? key) !== key) toast(notSent(reason), true) // left, or on the way out: nobody sees it fail there
         setOwn(failed)

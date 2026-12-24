@@ -9,7 +9,7 @@ import { Preferences } from './Account'
 import { Avatar, Block, Btn, DataTable, EmptyState, FormPanel, Page, Select, Skeleton, StatTiles, type Col } from '../ui/kit'
 
 interface Provider { id: string; label: string; model: string; available: boolean; allowed: boolean }
-interface Limit { maxCostUsd: number; hours: number; spentUsd: number; resetsAt: string | null }
+interface Limit { maxCostUsd: number; hours: number | null /* sans période : une limite pour toujours */; spentUsd: number; resetsAt: string | null }
 interface AssistantSettings {
   admin: boolean; enabled: boolean; providers: Provider[]; efforts: string[]
   mine: { provider: string | null; effort: string | null }; defaults: { provider: string; effort: string }
@@ -41,7 +41,7 @@ function Remote<T>({ of, live, children }: { of: ReturnType<typeof useRemote<T>>
   return <Skeleton rows={4} />
 }
 
-const period = (l: Limit) => (l.hours % 24 === 0 ? `${l.hours / 24} jour${l.hours > 24 ? 's' : ''}` : `${l.hours} h`)
+const period = (l: Limit) => (!l.hours ? 'toute la durée du service' : l.hours % 24 === 0 ? `${l.hours / 24} jour${l.hours > 24 ? 's' : ''}` : `${l.hours} h`)
 function Usage({ limit }: { limit: Limit }) {
   const share = limit.maxCostUsd ? Math.min(1, limit.spentUsd / limit.maxCostUsd) : 1
   return (
@@ -153,7 +153,7 @@ export function AssistantAdminPage() {
                 fields={[
                   { label: 'Assistant', name: 'enabled', type: 'select', options: [['true', 'En service'], ['false', 'Arrêté']], value: String(s.enabled) },
                   { label: 'Limite de dépense ($)', name: 'maxCostUsd', type: 'number', min: 0, max: 100, step: 0.5, required: true, value: String(s.limit.maxCostUsd) },
-                  { label: 'Par période de (heures)', name: 'hours', type: 'number', min: 1, max: 720, step: 1, required: true, value: String(s.limit.hours) },
+                  { label: 'Par période de (heures)', name: 'hours', type: 'number', min: 1, max: 720, step: 1, required: true, value: String(s.limit.hours ?? 24) },
                   { label: 'Modèle par défaut', name: 'defaultProvider', type: 'select', options: usable.map((p): [string, string] => [p.id, p.label]), value: s.defaults.provider },
                   { label: 'Effort par défaut', name: 'defaultEffort', type: 'select', options: s.efforts.map((e): [string, string] => [e, effortName(e)]), value: s.defaults.effort },
                   { label: 'Modèles que les utilisateurs peuvent choisir', name: 'allowedProviders', type: 'checks', options: usable.map((p): [string, string] => [p.id, `${p.label} (${p.model})`]), value: usable.filter((p) => p.allowed).map((p) => p.id).join(',') },

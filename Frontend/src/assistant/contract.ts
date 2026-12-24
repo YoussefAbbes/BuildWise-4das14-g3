@@ -65,7 +65,7 @@ export type Approval = {
 
 export type FailureReason =
   | 'no_agent_for_role' | 'spend_limit' | 'not_found' | 'busy' | 'model_error' | 'no_model' | 'turn_limit'
-  | 'file_not_stored' | 'no_file_store' | 'unknown'
+  | 'file_not_stored' | 'no_file_store' | 'disabled' | 'provider_unavailable' | 'unknown'
 
 export type TurnStatus = 'working' | 'approval' | 'done' | 'failed'
 

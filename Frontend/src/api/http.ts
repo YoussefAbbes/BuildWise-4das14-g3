@@ -9,7 +9,9 @@ export class ApiError extends Error {
   status: number
   /** Erreurs par champ (400 de validation : `errors` du ProblemDetail). */
   fields: Record<string, string>
-  constructor(status: number, message: string, fields: Record<string, string> = {}) { super(message); this.status = status; this.fields = fields }
+  /** Refus de l'assistant : son code (`{ error: 'spend_limit' }`), là où les services Spring envoient un ProblemDetail. */
+  code?: string
+  constructor(status: number, message: string, fields: Record<string, string> = {}, code?: string) { super(message); this.status = status; this.fields = fields; this.code = code }
 }
 
 // ---- Session : dans sessionStorage, pour qu'un rechargement de la page ne déconnecte pas (fermée avec l'onglet).
@@ -52,7 +54,7 @@ export function tidy(detail: string) {
 }
 async function fail(res: Response): Promise<never> {
   const p = await res.json().catch(() => ({}))
-  throw new ApiError(res.status, (typeof p.detail === 'string' && tidy(p.detail)) || byStatus[res.status] || `Le service a refusé la demande (${res.status}).`, p.errors ?? {})
+  throw new ApiError(res.status, (typeof p.detail === 'string' && tidy(p.detail)) || byStatus[res.status] || `Le service a refusé la demande (${res.status}).`, p.errors ?? {}, typeof p.error === 'string' ? p.error : undefined)
 }
 
 // Un seul renouvellement à la fois, partagé par les requêtes parties en même temps.

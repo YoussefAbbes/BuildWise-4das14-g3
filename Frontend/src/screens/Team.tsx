@@ -45,6 +45,7 @@ export function WorkersPage() {
   const cols: Col<Worker>[] = [
     { label: 'Ouvrier', head: true, cell: (w) => <span className="who"><Avatar name={w.fullName} size={26} />{w.fullName}</span> },
     { label: 'Compétences', cell: (w) => <span className="chips">{w.skills.map((s) => <span key={s} className="chip">{skillLabel[s]}</span>)}</span> },
+    { label: 'Charge · 7 jours', cell: (w) => { const load = nextWeekLoad(w.id); return <span>{load.busy}/7 jours occupés{load.overlaps > 0 && <span className="muted"> · {load.overlaps} chevauchement{load.overlaps > 1 ? 's' : ''}</span>}</span> } },
     { label: 'Taux horaire', num: true, cell: (w) => `${fr(w.rate)} DT/h` },
     { label: 'Note', cell: (w) => (w.reviews ? <Stars value={w.score} /> : <span className="muted">Pas encore noté</span>) },
   ]
@@ -100,6 +101,7 @@ export function WorkerPage({ id }: { id: string }) {
         { label: 'Note moyenne', value: w.reviews ? w.score.toLocaleString('fr-FR', { minimumFractionDigits: 1 }) : '—', icon: 'reviews', ring: w.score / 5, note: w.reviews ? 'Sur 5' : 'Pas encore noté' },
         { label: 'Avis', value: String(w.reviews), icon: 'doc', note: 'Toutes tâches' },
         { label: 'Taux horaire', value: `${fr(w.rate)} DT`, icon: 'budget', note: 'Par heure pointée' },
+        { label: 'Charge · 7 jours', value: `${nextWeekLoad(w.id).busy}/7`, icon: 'clock', note: `${nextWeekLoad(w.id).overlaps} jour${nextWeekLoad(w.id).overlaps === 1 ? '' : 's'} avec plusieurs affectations` },
       ]} />
       <div className="grid-2">
         <Block title="Forces et faiblesses"><Data rows={6}><Strengths id={w.id} /></Data></Block>
@@ -120,6 +122,29 @@ export function WorkerPage({ id }: { id: string }) {
 }
 
 const first = (name: string) => name.split(' ')[0]
+const activeAssignment = (a: Assignment) => ['TODO', 'IN_PROGRESS'].includes(taskById(a.taskId).status)
+
+/** Jours occupés sur l’intervalle, en fusionnant les affectations qui se chevauchent. */
+function assignedDays(workerId: string, from: string, to: string, exceptTaskId?: string) {
+  const ranges = assignments
+    .filter((a) => a.workerId === workerId && a.taskId !== exceptTaskId && activeAssignment(a) && a.from <= to && from <= a.to)
+    .map((a) => ({ from: a.from < from ? from : a.from, to: a.to > to ? to : a.to }))
+    .sort((a, b) => a.from.localeCompare(b.from))
+  let start = '', end = '', days = 0
+  for (const range of ranges) {
+    if (!start) { start = range.from; end = range.to; continue }
+    if (range.from <= addDays(end, 1)) end = range.to > end ? range.to : end
+    else { days += diffDays(start, end) + 1; start = range.from; end = range.to }
+  }
+  return start ? days + diffDays(start, end) + 1 : days
+}
+
+function nextWeekLoad(workerId: string) {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(TODAY, i))
+  const counts = days.map((day) => assignments.filter((a) => a.workerId === workerId && activeAssignment(a) && a.from <= day && day <= a.to).length)
+  return { busy: counts.filter(Boolean).length, overlaps: counts.filter((count) => count > 1).length }
+}
+
 /** Le chantier de la tâche borne les dates : rien avant son début ni après sa fin (le calendrier dit pourquoi). */
 function siteWindow(taskId: string): Live {
   const t = taskById(taskId), p = projectById(t.projectId)
@@ -148,17 +173,178 @@ const assignmentLive = (a: Assignment | undefined, end: boolean) => (v: Record<s
     warn: [end && days ? `${who} a déjà ${days} jour${days > 1 ? 's' : ''} pris sur cette période (${[...new Set(clash.map((x) => taskById(x.taskId).name))].join(', ')}).` : '', late].filter(Boolean).join(' ') || undefined,
   }
 }
-const assignmentFields = (a?: Assignment, taskId?: string | null): Field[] => [
-  { label: 'Ouvrier', name: 'workerId', type: 'select', options: options.workers(), value: a?.workerId },
+const assignmentFields = (a?: Assignment, taskId?: string | null, workerId?: string | null, from?: string | null, to?: string | null): Field[] => [
+  { label: 'Ouvrier', name: 'workerId', type: 'select', options: options.workers(), value: a?.workerId ?? workerId ?? undefined },
   { label: 'Tâche', name: 'taskId', type: 'select', options: options.tasks(!a), value: a?.taskId ?? taskId ?? undefined },
-  { label: 'Du', name: 'from', type: 'date', value: a?.from ?? TODAY, required: true, endsWith: 'to', live: assignmentLive(a, false) },
-  { label: 'Au', name: 'to', type: 'date', value: a?.to ?? addDays(TODAY, 10), required: true, startsWith: 'from', live: assignmentLive(a, true) },
+  { label: 'Du', name: 'from', type: 'date', value: a?.from ?? from ?? TODAY, required: true, endsWith: 'to', live: assignmentLive(a, false) },
+  { label: 'Au', name: 'to', type: 'date', value: a?.to ?? to ?? addDays(TODAY, 10), required: true, startsWith: 'from', live: assignmentLive(a, true) },
 ]
+
+function AbsenceReplacementSimulator() {
+  const [absentId, setAbsentId] = useState('')
+  const [from, setFrom] = useState(TODAY)
+  const [to, setTo] = useState(addDays(TODAY, 1))
+  const [simulated, setSimulated] = useState(false)
+  const invalidRange = Boolean(from && to && from > to)
+  const impacted = simulated && absentId && !invalidRange
+    ? assignments
+      .filter((a) => a.workerId === absentId && activeAssignment(a) && a.from <= to && from <= a.to)
+      .reduce<{ taskId: string; from: string; to: string }[]>((items, a) => {
+        const start = a.from > from ? a.from : from
+        const end = a.to < to ? a.to : to
+        const existing = items.find((item) => item.taskId === a.taskId)
+        if (existing) {
+          if (start < existing.from) existing.from = start
+          if (end > existing.to) existing.to = end
+        } else items.push({ taskId: a.taskId, from: start, to: end })
+        return items
+      }, [])
+      .sort((a, b) => a.from.localeCompare(b.from))
+    : []
+
+  const rankings = (impact: (typeof impacted)[number]) => {
+    const task = taskById(impact.taskId)
+    const periodDays = Math.min(730, diffDays(impact.from, impact.to) + 1)
+    if (periodDays < 1) return []
+    const eligible = workers.filter((candidate) =>
+      candidate.id !== absentId
+      && candidate.skills.includes(task.skill)
+      && !assignments.some((a) => a.workerId === candidate.id && a.taskId === task.id && a.from <= impact.to && impact.from <= a.to),
+    )
+    const rates = eligible.map((candidate) => candidate.rate)
+    const minRate = Math.min(...rates)
+    const maxRate = Math.max(...rates)
+    return eligible.map((candidate) => {
+      const otherAssignments = assignments.filter((a) =>
+        a.workerId === candidate.id && a.taskId !== task.id && activeAssignment(a) && a.from <= impact.to && impact.from <= a.to,
+      )
+      const dailyLoad = Array.from({ length: periodDays }, (_, index) => {
+        const day = addDays(impact.from, index)
+        return otherAssignments.filter((a) => a.from <= day && day <= a.to).length
+      })
+      const busyDays = dailyLoad.filter((count) => count > 0).length
+      const overloadDays = dailyLoad.filter((count) => count > 1).length
+      const availabilityPoints = 45 * (periodDays - busyDays) / periodDays
+      const workloadPoints = 25 * (periodDays - overloadDays) / periodDays
+      const qualityPoints = 20 * Math.max(0, Math.min(5, candidate.score)) / 5
+      const costPoints = maxRate === minRate ? 10 : 10 * (maxRate - candidate.rate) / (maxRate - minRate)
+      return {
+        worker: candidate,
+        busyDays,
+        periodDays,
+        score: Math.round(availabilityPoints + workloadPoints + qualityPoints + costPoints),
+      }
+    }).sort((a, b) => b.score - a.score || a.worker.rate - b.worker.rate)
+  }
+
+  return (
+    <Block title="Simulateur IA de remplacement d’absence" info="Moteur de recommandation explicable : compétences requises, disponibilité, surcharge, évaluations et coût. Aucun remplacement n’est appliqué sans validation du responsable.">
+      <div className="form" style={{ '--cols': 3 } as React.CSSProperties}>
+        <Select
+          label="Ouvrier absent"
+          value={absentId}
+          onChange={(value) => { setAbsentId(value); setSimulated(false) }}
+          options={[['', 'Sélectionner un ouvrier'], ...workers.map((w): [string, string] => [w.id, w.fullName])]}
+        />
+        <label>
+          <span>Début de l’absence</span>
+          <input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setSimulated(false) }} />
+        </label>
+        <label>
+          <span>Fin de l’absence</span>
+          <input type="date" value={to} min={from || undefined} onChange={(event) => { setTo(event.target.value); setSimulated(false) }} />
+        </label>
+      </div>
+      {invalidRange && <p className="field-err">La fin de l’absence doit être égale ou postérieure au début.</p>}
+      <div className="form-foot">
+        <Btn kind="primary" icon="chartLine" disabled={!absentId || !from || !to || invalidRange} onClick={() => setSimulated(true)}>Simuler les remplacements</Btn>
+      </div>
+      {simulated && !invalidRange && (
+        <div className="gap-note">
+          <span>Score sur 100 : disponibilité (45 %), surcharge (25 %), évaluation (20 %) et taux horaire relatif (10 %). La compétence est un prérequis. Il s’agit d’une aide à la décision multi-critères, pas d’une IA générative ni d’une affectation automatique.</span>
+        </div>
+      )}
+      {simulated && !invalidRange && impacted.length === 0 && (
+        <EmptyState text={`${workerById(absentId).fullName} n’a aucune affectation active chevauchant cette période.`} />
+      )}
+      {impacted.map((impact) => {
+        const task = taskById(impact.taskId)
+        const candidates = rankings(impact)
+        return (
+          <section key={impact.taskId} className="detail">
+            <h3 className="detail-h">{task.name} · {projectById(task.projectId).short}</h3>
+            <p className="muted small">Compétence requise : {skillLabel[task.skill]} · Période à couvrir : {frDate(impact.from)} – {frDate(impact.to)}</p>
+            <DataTable
+              label={`Remplaçants pour ${task.name}`}
+              cols={[
+                { label: 'Remplaçant', head: true, cell: (candidate) => who(candidate.worker.id) },
+                { label: 'Score multicritère', num: true, cell: (candidate) => `${candidate.score}/100` },
+                { label: 'Disponibilité', cell: (candidate) => `${candidate.periodDays - candidate.busyDays}/${candidate.periodDays} jours sans autre affectation` },
+                { label: 'Évaluation', cell: (candidate) => `${fr(candidate.worker.score)}/5 · ${candidate.worker.reviews} avis` },
+                { label: 'Taux', cell: (candidate) => `${fr(candidate.worker.rate)} DT/h` },
+                { label: 'Action', cell: (candidate) => candidate.busyDays === candidate.periodDays
+                  ? <span className="field-warn">Indisponible sur toute la période</span>
+                  : <Btn small kind="soft" icon="assign" to={`/equipe/affectations?tache=${task.id}&ouvrier=${candidate.worker.id}&du=${impact.from}&au=${impact.to}`}>Préparer l’affectation</Btn> },
+              ] as Col<(typeof candidates)[number]>[]}
+              rows={candidates.slice(0, 5)}
+              empty={`Aucun remplaçant avec la compétence « ${skillLabel[task.skill]} » n’est disponible dans l’équipe.`}
+            />
+          </section>
+        )
+      })}
+    </Block>
+  )
+}
+
+function AssignmentSuggestions({ taskId, selectedTaskId, onSelectTask }: {
+  taskId?: string | null; selectedTaskId: string; onSelectTask: (id: string) => void
+}) {
+  const openTasks = tasks.filter((t) => t.status === 'TODO' || t.status === 'IN_PROGRESS')
+  const target = openTasks.find((t) => t.id === selectedTaskId)
+    ?? openTasks.find((t) => t.id === taskId)
+    ?? openTasks.find((t) => !assignments.some((a) => a.taskId === t.id))
+    ?? openTasks[0]
+  const candidates = target ? workers
+    .filter((w) => w.skills.includes(target.skill) && !assignments.some((a) => a.taskId === target.id && a.workerId === w.id))
+    .map((w) => {
+      const totalDays = Math.max(1, diffDays(target.start, target.due) + 1)
+      const occupiedDays = assignedDays(w.id, target.start, target.due, target.id)
+      return { worker: w, occupiedDays, totalDays, score: Math.round(60 + 40 * (1 - occupiedDays / totalDays)) }
+    })
+    .sort((a, b) => b.score - a.score || a.worker.rate - b.worker.rate)
+    .slice(0, 3) : []
+  const cols: Col<(typeof candidates)[number]>[] = [
+    { label: 'Ouvrier', head: true, cell: (c) => who(c.worker.id) },
+    { label: 'Compétence', cell: () => skillLabel[target!.skill] },
+    { label: 'Compatibilité indicative', num: true, cell: (c) => `${c.score} %` },
+    { label: 'Disponibilité sur la période', cell: (c) => `${c.totalDays - c.occupiedDays}/${c.totalDays} jours sans autre affectation` },
+    { label: 'Action', cell: (c) => <Btn small kind="soft" icon="assign" to={`/equipe/affectations?tache=${target!.id}&ouvrier=${c.worker.id}`}>Préremplir</Btn> },
+  ]
+  return (
+    <Block title="Suggestions d’affectation" info="Classement indicatif selon la compétence requise et les jours déjà affectés. Le chef de projet choisit et confirme.">
+      <Select
+        label="Tâche à pourvoir"
+        icon="filter"
+        value={target?.id ?? ''}
+        onChange={onSelectTask}
+        options={openTasks.map((t): [string, string] => [t.id, `${t.name} · ${projectById(t.projectId).short}`])}
+      />
+      {target && <p className="gap-note">Repère transparent : compétence requise et disponibilité entre le {frDate(target.start)} et le {frDate(target.due)}. Ce n’est pas une décision automatique.</p>}
+      <DataTable
+        label="Suggestions d’affectation"
+        cols={cols}
+        rows={candidates}
+        empty={target ? `Aucun ouvrier disponible avec la compétence « ${skillLabel[target.skill]} ».` : 'Aucune tâche ouverte à pourvoir.'}
+      />
+    </Block>
+  )
+}
 
 export function AssignmentsPage() {
   const { user, go, query, save, remove } = useMock()
   const [edit, setEdit] = useState<Assignment | null>(null)
   const [worker, setWorker] = useState('')
+  const [suggestedTaskId, setSuggestedTaskId] = useState('')
   const visibleAssignments = assignments.filter((a) => !worker || a.workerId === worker)
   const pm = user && canEdit(user.role, 'assignments')
   const label = (a: Assignment) => `l’affectation de ${workerById(a.workerId).fullName}`
@@ -182,14 +368,23 @@ export function AssignmentsPage() {
     <Page title="Affectations" filters={<Select label="Ouvrier" icon="filter" value={worker} onChange={setWorker} options={[['', 'Tous les ouvriers'], ...workers.map((w): [string, string] => [w.id, w.fullName])]} />}>
       {pm ? (
         <Block title="Affecter un ouvrier">
-          <FormPanel cols={4} submit="Affecter" done="Ouvrier affecté" fields={assignmentFields(undefined, query.get('tache') ?? fromSite)} onSubmit={(v) => save('assignment', v)} />
+          <FormPanel
+            key={`${query.get('tache') ?? fromSite ?? ''}:${query.get('ouvrier') ?? ''}:${query.get('du') ?? ''}:${query.get('au') ?? ''}`}
+            cols={4}
+            submit="Affecter"
+            done="Ouvrier affecté"
+            fields={assignmentFields(undefined, query.get('tache') ?? fromSite, query.get('ouvrier'), query.get('du'), query.get('au'))}
+            onSubmit={(v) => save('assignment', v)}
+          />
         </Block>
       ) : null}
+      {pm && <AbsenceReplacementSimulator />}
       {load.length > 0 && (
         <Block title="Charge des quatre prochaines semaines" info="Une tâche par jour = demi-hauteur ; deux tâches le même jour = hauteur pleine." tools={<p className="keys"><span><i className="key-series" />Une tâche</span><span><i className="key-spark" />Deux tâches le même jour</span></p>} flush>
           <Data rows={8}><Load rows={load} weeks={[0, 7, 14, 21].map((n) => shortDate(addDays(from, n)))} /></Data>
         </Block>
       )}
+      {pm && <AssignmentSuggestions taskId={query.get('tache') ?? fromSite} onSelectTask={setSuggestedTaskId} selectedTaskId={suggestedTaskId} />}
       <Block title="Affectations" flush><DataTable label="Affectations" cols={cols} rows={visibleAssignments} rowTo={(a) => `/equipe/ouvriers/${a.workerId}`} empty="Aucune affectation ne correspond au filtre." /></Block>
       <EditDrawer open={Boolean(edit)} title="Modifier l’affectation" onClose={() => setEdit(null)} fields={edit ? assignmentFields(edit) : []} onSubmit={(v) => save('assignment', v, edit!.id)} />
     </Page>
@@ -216,6 +411,38 @@ const timesheetFields = (t?: Timesheet, taskId?: string | null): Field[] => [
   { label: 'Heures', name: 'hours', type: 'number', min: 0.25, max: 24, step: 0.25, value: String(t?.hours ?? 8), required: true },
 ]
 
+interface TimesheetAlert {
+  id: string
+  date: string
+  workerId: string
+  taskIds: string[]
+  hours: number
+  reasons: string[]
+}
+
+/** Alertes explicables uniquement : elles signalent des lignes à vérifier, sans bloquer ni modifier un pointage. */
+function timesheetAlerts(rows: Timesheet[]): TimesheetAlert[] {
+  const groups = new Map<string, Timesheet[]>()
+  for (const row of rows) {
+    const key = `${row.workerId}|${row.date}`
+    groups.set(key, [...(groups.get(key) ?? []), row])
+  }
+  return [...groups.entries()].flatMap(([id, group]) => {
+    const hours = group.reduce((sum, row) => sum + row.hours, 0)
+    const reasons: string[] = []
+    if (hours > 8) reasons.push(`Total quotidien de ${hours.toLocaleString('fr-FR')} h, au-dessus du repère indicatif de 8 h.`)
+    if (group.some((row) => row.hours > 12)) reasons.push('Au moins une ligne dépasse 12 h.')
+    const counts = new Map<string, number>()
+    for (const row of group) counts.set(row.taskId, (counts.get(row.taskId) ?? 0) + 1)
+    const duplicates = [...counts].filter(([, count]) => count > 1).map(([taskId]) => taskId)
+    if (duplicates.length) reasons.push(`Plusieurs lignes le même jour sur : ${duplicates.map((taskId) => taskById(taskId).name).join(', ')}.`)
+    return reasons.length ? [{
+      id, date: group[0].date, workerId: group[0].workerId,
+      taskIds: [...new Set(group.map((row) => row.taskId))], hours, reasons,
+    }] : []
+  }).sort((a, b) => b.date.localeCompare(a.date))
+}
+
 export function TimesheetsPage() {
   const { user, query, save, remove } = useMock()
   const [edit, setEdit] = useState<Timesheet | null>(null)
@@ -223,6 +450,14 @@ export function TimesheetsPage() {
   const [worker, setWorker] = useState('')
   const visibleTimesheets = timesheets.filter((t) => !worker || t.workerId === worker)
   const totalHours = visibleTimesheets.reduce((sum, t) => sum + t.hours, 0)
+  const alerts = timesheetAlerts(visibleTimesheets)
+  const alertCols: Col<TimesheetAlert>[] = [
+    { label: 'Date', cell: (a) => frDate(a.date) },
+    { label: 'Ouvrier', head: true, cell: (a) => who(a.workerId) },
+    { label: 'Tâches', cell: (a) => <span className="wrap">{a.taskIds.map((id) => taskById(id).name).join(', ')}</span> },
+    { label: 'Total', num: true, cell: (a) => `${a.hours.toLocaleString('fr-FR')} h` },
+    { label: 'À vérifier', cell: (a) => <span className="wrap">{a.reasons.join(' ')}</span> },
+  ]
   const cols: Col<Timesheet>[] = [
     { label: 'Date', cell: (t) => frDate(t.date) },
     { label: 'Ouvrier', head: true, cell: (t) => who(t.workerId) },
@@ -240,6 +475,9 @@ export function TimesheetsPage() {
           <p className="gap-note">Chaque pointage ajoute son coût de main-d’œuvre au budget du chantier (heures × taux horaire). Corriger ou supprimer un pointage ne corrige pas ce coût : prévenez le chef de projet, qui le rectifie dans le budget du chantier.</p>
         </Block>
       ) : null}
+      <Block title="Pointages à vérifier" info="Repères indicatifs : plus de 8 h cumulées par jour, une ligne de plus de 12 h ou plusieurs lignes sur la même tâche et le même jour. Aucune ligne n’est bloquée ou modifiée automatiquement." flush>
+        <DataTable label="Pointages à vérifier" cols={alertCols} rows={alerts} empty="Aucun pointage ne déclenche les repères de vérification." />
+      </Block>
       {heat.length > 0 && (
         <Block title="Heures par ouvrier et par jour" tools={<p className="keys"><span><i className="key-series" />Jusqu’à 8 h</span><span><i className="key-spark" />Au-delà de 8 h</span></p>} flush>
           <Data rows={8}><Heat rows={heat} limit={8} days={dates.map((d) => ({ key: d, top: day2[weekday(d)], n: String(Number(d.slice(8))), off: weekday(d) === 6, today: d === TODAY }))} /></Data>

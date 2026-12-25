@@ -267,6 +267,17 @@ export function useLeaveGuard(unsaved: () => boolean) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [])
 }
+/** Mot de passe : l'œil du formulaire de connexion montre ce qui est tapé. Les autres champs passent tels quels. */
+function Reveal({ on, children }: { on: boolean; children: (type?: 'text') => ReactNode }) {
+  const [shown, setShown] = useState(false)
+  if (!on) return children()
+  return (
+    <span className="reveal">
+      {children(shown ? 'text' : undefined)}
+      <button type="button" aria-pressed={shown} aria-label="Afficher le mot de passe" title="Afficher le mot de passe" onClick={() => setShown((s) => !s)}><Icon name={shown ? 'eye' : 'eyeOff'} size={18} /></button>
+    </span>
+  )
+}
 /** `onSubmit` fait l'appel ; s'il échoue, le refus s'affiche sous le champ que le service nomme, et rien n'est effacé.
  *  `keep` : ne pas vider le formulaire après la réussite. Règles de saisie : ./validate. */
 export function FormPanel({ fields, submit, done, onDone, onSubmit, keep, cols = 2 }: { fields: Field[]; submit: string; done: string; onDone?: () => void; onSubmit?: (values: Values) => Promise<unknown>; keep?: boolean; cols?: number }) {
@@ -371,9 +382,9 @@ export function FormPanel({ fields, submit, done, onDone, onSubmit, keep, cols =
         ) : f.type === 'range' ? (
           <RangeField id={fid} f={f} />
         ) : (
-          <input id={fid} name={f.name} type={f.type ?? 'text'} defaultValue={f.value} min={f.min} max={f.max} step={f.step}
+          <Reveal on={f.type === 'password'}>{(type) => <input id={fid} name={f.name} type={type ?? f.type ?? 'text'} defaultValue={f.value} min={f.min} max={f.max} step={f.step}
             inputMode={f.type === 'number' ? (f.step === 1 ? 'numeric' : 'decimal') : undefined} aria-required={f.required || undefined} autoComplete={f.autoComplete} spellCheck={f.type === 'email' ? false : undefined}
-            aria-invalid={Boolean(msg)} aria-describedby={errId} onBlur={look} onInput={look} />
+            aria-invalid={Boolean(msg)} aria-describedby={errId} onBlur={look} onInput={look} />}</Reveal>
         )}
         {note}
       </label>

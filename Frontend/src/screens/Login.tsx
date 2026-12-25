@@ -4,6 +4,7 @@ import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
 import { EyeSlashIcon } from '@phosphor-icons/react/dist/icons/EyeSlash'
 import { LockIcon } from '@phosphor-icons/react/dist/icons/Lock'
 import { Brand } from '../ui/Brand'
+import { Logo } from '../ui/Logo'
 import { IconWeightContext } from './icon-context'
 import { check } from '../ui/validate'
 import './Login.css'
@@ -61,13 +62,13 @@ export default function Login({ onSignIn, demo, panel, instead }: LoginProps) {
   }
 
   return (
-    <div className={panel ? 'login login-v3' : 'login'}>
+    <div className={instead ? 'login login-solo' : panel ? 'login login-v3' : 'login'}>
       <main className="login-form-col">
         <div className="login-inner">
-          {!panel && <Brand />}
+          {!panel && !instead && <Brand />}
 
           <div className="login-body">
-            {instead ?? <>
+            {instead ? <><div className="login-logo"><Logo /></div>{instead}</> : <>
             <h1>Bon retour !</h1>
             {!panel && (
               <p className="login-intro">
@@ -143,7 +144,7 @@ export default function Login({ onSignIn, demo, panel, instead }: LoginProps) {
         </div>
       </main>
 
-      {panel ? <aside className="login-art">{panel}</aside> : <aside className="login-panel">
+      {instead ? null : panel ? <aside className="login-art">{panel}</aside> : <aside className="login-panel">
         <div className="panel-pitch">
           <h2>Chaque chantier suivi,<br />de la fondation à la livraison</h2>
           <figure>

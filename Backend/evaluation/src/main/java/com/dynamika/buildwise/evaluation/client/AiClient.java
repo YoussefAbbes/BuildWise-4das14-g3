@@ -68,13 +68,27 @@ public abstract class AiClient {
         }
     }
 
+    // Le code seulement : le reste de la réponse peut reprendre la phrase ou l'avis d'un ouvrier.
+    static String errorCode(String body) {
+        try {
+            JsonNode error = JSON.readTree(body).path("error");
+            String code = error.path("code").asString("");
+            if (code.isEmpty()) {
+                code = error.path("type").asString("");
+            }
+            return code.matches("[a-z0-9_]{1,60}") ? code : "sans code";
+        } catch (JacksonException e) {
+            return "sans code";
+        }
+    }
+
     private JsonNode send(Map<String, Object> body) {
         try {
             return http.post().uri(path).headers(headers(key)).contentType(MediaType.APPLICATION_JSON)
                     .body(body).retrieve().body(JsonNode.class);
         } catch (RestClientResponseException e) {
             int status = e.getStatusCode().value();
-            log.warn("IA : {} {}", status, e.getResponseBodyAsString());
+            log.warn("IA : {} {}", status, errorCode(e.getResponseBodyAsString()));
             if (status == 401 || status == 403) {
                 throw new UpstreamException(HttpStatus.BAD_GATEWAY, "la clé de l'IA est refusée : vérifiez " + keyName);
             }

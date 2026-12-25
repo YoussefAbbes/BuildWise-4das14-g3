@@ -4,6 +4,7 @@ import { ACCOUNT_ONLY, endpoints } from '../config'
 import { ApiError, open } from '../api/http'
 import { roleLabel, type Role } from '../mock/data'
 import { FormPanel, type Field } from '../ui/kit'
+import { PixelCheck } from '../ui/PixelCheck'
 
 export type AccessView = { kind: 'request' } | { kind: 'forgot' } | { kind: 'link'; token: string }
 
@@ -92,7 +93,7 @@ function ChoosePassword({ token }: { token: string }) {
     open<Link>('GET', endpoints.passwordLink(encodeURIComponent(token))).then(setState, failed)
   }, [token])
   if (state === 'loading') return <p className="login-intro" aria-busy="true">Vérification du lien…</p>
-  if (state === 'done') return <Done title="Mot de passe enregistré">{!ACCOUNT_ONLY && <p className="login-signup"><a href="#/">Se connecter</a></p>}</Done>
+  if (state === 'done') return <><PixelCheck /><Done title="Mot de passe enregistré">{!ACCOUNT_ONLY && <p className="login-signup"><a href="#/">Se connecter</a></p>}</Done></>
   if (state === 'expired') return <Done title="Lien expiré"><p className="login-signup"><a href="#/mot-de-passe">Recevoir un nouveau lien</a></p>{back}</Done>
   if (state instanceof Error) return <Done title="Service indisponible"><p>{state.message}</p>{back}</Done>
   return <PasswordForm link={state} token={token} onDone={() => setState('done')} onExpired={() => setState('expired')} />

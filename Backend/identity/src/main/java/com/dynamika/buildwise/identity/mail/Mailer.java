@@ -9,6 +9,7 @@ import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
@@ -48,24 +49,35 @@ public class Mailer {
     public String sendLink(UserProfile user, String token) {
         boolean welcome = user.getLink().purpose() == LinkPurpose.WELCOME;
         long hours = user.getLink().life().toHours();
-        // le nom vient d'un formulaire : sur une seule ligne, il ne peut pas ajouter de paragraphe au message
-        return send(addressOf(user),
-                welcome ? "Votre accès à BuildWise" : "Votre mot de passe BuildWise",
-                "Bonjour " + user.getFullName().strip().replaceAll("\\s+", " ") + ",",
-                welcome ? "Votre compte BuildWise est ouvert. Choisissez votre mot de passe pour vous connecter avec "
-                        + user.getEmail() + "."
-                        : "Vous pouvez choisir un nouveau mot de passe pour votre compte BuildWise.",
-                frontUrl + "/#/acces/" + token,
+        return send(addressOf(user), new Message(
+                welcome ? "Votre accès à BuildWise" : "Votre mot de passe BuildWise", "field.gif",
+                welcome ? "Votre compte est ouvert" : "Nouveau mot de passe", hello(user),
+                welcome ? "Choisissez votre mot de passe pour vous connecter avec " + user.getEmail() + "."
+                        : "Choisissez un nouveau mot de passe pour " + user.getEmail() + ".",
+                "Choisir mon mot de passe", frontUrl + "/#/acces/" + token,
                 "Ce lien est valable " + (hours == 1 ? "1 heure" : hours + " heures") + " et ne sert qu'une fois. "
-                        + "Si vous n'avez rien demandé, ignorez ce message.");
+                        + "Si vous n'avez rien demandé, ignorez ce message."));
+    }
+
+    /** Prévient la personne que son mot de passe vient de changer : elle seule sait si c'était elle. */
+    public void sendChanged(UserProfile user) {
+        send(addressOf(user), new Message("Votre mot de passe BuildWise a changé", "check.gif", "Mot de passe changé",
+                hello(user), "Le mot de passe de " + user.getEmail() + " vient d'être changé.", null, null,
+                "Ce n'était pas vous ? Demandez un nouveau mot de passe sur " + frontUrl
+                        + "/#/mot-de-passe puis prévenez votre administrateur."));
     }
 
     // Cette adresse a été tapée par un inconnu : le message ne reprend rien de la demande, sinon le formulaire
     // servirait à faire écrire n'importe quoi à n'importe qui.
     public void sendRefusal(String email) {
-        send(deliverable(email), "Votre demande d'accès à BuildWise", "Bonjour,",
-                "Merci de votre intérêt pour BuildWise. Nous ne pouvons pas donner suite à votre demande d'accès.",
-                null, "Si vous n'avez rien demandé, ignorez ce message.");
+        send(deliverable(email), new Message("Votre demande d'accès à BuildWise", null, "Votre demande d'accès",
+                "Bonjour,", "Merci de votre intérêt pour BuildWise. Nous ne pouvons pas donner suite à votre demande.",
+                null, null, "Si vous n'avez rien demandé, ignorez ce message."));
+    }
+
+    // le nom vient d'un formulaire : sur une seule ligne, il ne peut pas ajouter de paragraphe au message
+    private static String hello(UserProfile user) {
+        return "Bonjour " + user.getFullName().strip().replaceAll("\\s+", " ") + ",";
     }
 
     /** L'adresse elle-même, ou null si on ne peut pas ou ne doit pas y écrire. */
@@ -84,14 +96,20 @@ public class Mailer {
         }
     }
 
-    private String send(String to, String subject, String hello, String text, String link, String note) {
+    /** image, button et link : null quand le message n'en a pas. */
+    private record Message(String subject, String image, String title, String hello, String text, String button,
+                           String link, String note) {}
+
+    private String send(String to, Message m) {
         if (to == null) return null;
         try {
             MimeMessageHelper message = new MimeMessageHelper(sender.createMimeMessage(), true, "UTF-8");
             message.setFrom(from);
             message.setTo(to);
-            message.setSubject(subject);
-            message.setText(plain(hello, text, link, note), html(hello, text, link, note));
+            message.setSubject(m.subject());
+            message.setText(plain(m), html(m));
+            // l'image voyage dans le message : elle s'affiche sans rien demander à un serveur
+            if (m.image() != null) message.addInline("header", "buildwise.gif", new ClassPathResource("mail/" + m.image()));
             sender.send(message.getMimeMessage());
             return to;
         } catch (MessagingException | RuntimeException e) {
@@ -101,29 +119,39 @@ public class Mailer {
         }
     }
 
-    private static String plain(String hello, String text, String link, String note) {
-        return hello + "\n\n" + text + "\n\n" + (link == null ? "" : link + "\n\n") + note + "\n\nBuildWise\n";
+    private static String plain(Message m) {
+        return m.hello() + "\n\n" + m.text() + "\n\n" + (m.link() == null ? "" : m.link() + "\n\n") + m.note()
+                + "\n\nBuildWise\n";
     }
 
-    private static String html(String hello, String text, String link, String note) {
-        String button = link == null ? "" : """
-                <p style="margin:24px 0"><a href="%1$s" style="background:#1f2937;color:#ffffff;padding:12px 20px;\
-                border-radius:6px;text-decoration:none;font-weight:bold">Choisir mon mot de passe</a></p>
-                <p style="font-size:13px;color:#4b5563">Si le bouton ne marche pas, copiez cette adresse :<br>
-                <a href="%1$s" style="color:#1f2937;word-break:break-all">%1$s</a></p>
-                """.formatted(escape(link));
+    // Des tableaux et des styles en ligne : Gmail et Outlook ignorent le reste. Couleurs : la palette du front.
+    private static String html(Message m) {
+        String image = m.image() == null ? "" : """
+                <tr><td style="line-height:0"><img src="cid:header" width="520" alt="BuildWise" \
+                style="display:block;width:100%;height:auto;border:0"></td></tr>
+                """;
+        String button = m.link() == null ? "" : """
+                <p style="margin:24px 0 0"><a href="%1$s" style="display:inline-block;background:#12215A;\
+                color:#ffffff;padding:13px 22px;border-radius:6px;font-size:15px;font-weight:bold;\
+                text-decoration:none">%2$s</a></p>
+                <p style="margin:18px 0 0;font-size:12px;line-height:1.5"><a href="%1$s" \
+                style="color:#4A5A80;word-break:break-all">%1$s</a></p>
+                """.formatted(escape(m.link()), escape(m.button()));
+        String note = escape(m.note()).replaceAll("https?://\\S+",
+                "<a href=\"$0\" style=\"color:#12215A;font-weight:bold\">$0</a>");
         return """
                 <!doctype html>
-                <html lang="fr"><body style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,sans-serif;\
-                color:#111827">
-                <div style="max-width:520px;margin:0 auto;padding:28px;background:#ffffff;border-radius:8px;\
-                line-height:1.5">
-                <p style="margin-top:0;font-size:20px;font-weight:bold">BuildWise</p>
-                <p>%s</p>
-                <p>%s</p>
-                %s<p style="font-size:13px;color:#4b5563">%s</p>
-                </div></body></html>
-                """.formatted(escape(hello), escape(text), button, escape(note));
+                <html lang="fr"><body style="margin:0;padding:24px 12px;background:#F4F6FA">
+                <table role="presentation" align="center" width="100%%" cellpadding="0" cellspacing="0" \
+                style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #D6DCE8;border-radius:10px;\
+                border-collapse:separate;overflow:hidden;font-family:Figtree,Arial,sans-serif;color:#12215A">
+                %s<tr><td style="padding:18px 32px 30px">
+                <h1 style="margin:0;font-size:23px;line-height:1.25">%s</h1>
+                <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#4A5A80">%s<br>%s</p>
+                %s<p style="margin:26px 0 0;padding-top:16px;border-top:1px solid #D6DCE8;font-size:13px;\
+                line-height:1.55;color:#4A5A80">%s</p>
+                </td></tr></table></body></html>
+                """.formatted(image, escape(m.title()), escape(m.hello()), escape(m.text()), button, note);
     }
 
     private static String escape(String text) {

@@ -192,6 +192,16 @@ class AccountOnboardingTests {
         return all.toString();
     }
 
+    static void assertChanged(MimeMessage m, String to) throws Exception {
+        assertThat(to(m)).isEqualTo(to);
+        assertThat(m.getSubject()).isEqualTo("Votre mot de passe BuildWise a changé");
+        assertThat(text(m)).contains("vient d'être changé", "href=\"http://front.test/#/mot-de-passe\"", "cid:header").doesNotContain("/#/acces/");
+        ByteArrayOutputStream whole = new ByteArrayOutputStream();
+        m.saveChanges();
+        m.writeTo(whole);
+        assertThat(whole.toString(StandardCharsets.US_ASCII)).contains("Content-ID: <header>", "image/gif");
+    }
+
     static List<Integer> together(List<Callable<Integer>> actions) throws Exception {
         CyclicBarrier start = new CyclicBarrier(actions.size());
         ExecutorService pool = Executors.newFixedThreadPool(actions.size());
@@ -414,6 +424,7 @@ class AccountOnboardingTests {
         choose(token, PASSWORD).andExpect(status().isNoContent());
         verify(keycloak, times(2)).setPassword(account(user), PASSWORD);
         verify(keycloak).closeSessions(account(user));
+        mails(1);   // le lien seulement : un premier mot de passe n'est pas un changement
 
         // utilisé, inconnu, expiré : la même réponse
         String expired = token(newLink(id(user)));
@@ -526,12 +537,12 @@ class AccountOnboardingTests {
         // même après avoir servi, le lien compte dans les 2 minutes
         choose(token, PASSWORD).andExpect(status().isNoContent());
         forgot("oubli@buildwise.tn").andExpect(status().isAccepted());
-        mails(1);
+        assertChanged(mails(2).get(1), "oubli@example.com");
         jdbc.update("update user_profile set link_created_at = ? where id = ?",
                 Timestamp.from(Instant.now().minusSeconds(86400)), id(user));
         Callable<Integer> one = () -> forgot("oubli@buildwise.tn").andReturn().getResponse().getStatus();
         together(List.of(one, one, one));
-        mails(2);
+        mails(3);
         forgot("pas-un-email").andExpect(status().isBadRequest());
     }
 
@@ -577,7 +588,7 @@ class AccountOnboardingTests {
         sent.writeTo(new ByteArrayOutputStream());   // le message est complet et peut partir
         String[] versions = text(sent).split("<!doctype html>");
         assertThat(versions[0]).contains("Bonjour <img src=x> Cliquez & gagnez,");
-        assertThat(versions[1]).contains("&lt;img src=x&gt; Cliquez &amp; gagnez").doesNotContain("<img");
+        assertThat(versions[1]).contains("&lt;img src=x&gt; Cliquez &amp; gagnez").doesNotContain("<img src=x");
     }
 
     // --- Son propre compte ------------------------------------------------------------------------------------
@@ -633,6 +644,7 @@ class AccountOnboardingTests {
         verify(keycloak).setPassword(account, PASSWORD);
         verify(login).logout("session");   // la session ouverte pour vérifier est refermée
         mvc.perform(get("/auth/password-links/" + token)).andExpect(status().isNotFound());
+        assertChanged(mails(2).get(1), "change@example.com");   // le premier : le lien ; aucun pour les deux refus
     }
 
     @Test

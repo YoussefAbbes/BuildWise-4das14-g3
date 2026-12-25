@@ -79,12 +79,21 @@ public class PasswordService implements IPasswordService {
     // La ligne reste réservée pendant l'appel à Keycloak : de deux envois du même lien, un seul réussit.
     // Une erreur annule tout et le lien reste utilisable.
     @Override
-    @Transactional
     public void set(PasswordSetRequest request) {
-        UserProfile user = usable(users.findWithLockByLinkHash(PasswordLink.hash(request.token())));
-        keycloak.setPassword(user.getKeycloakId(), request.password());
-        keycloak.closeSessions(user.getKeycloakId());
-        user.passwordChosen();
+        boolean[] first = new boolean[1];
+        UserProfile user = tx.execute(status -> {
+            UserProfile found = usable(users.findWithLockByLinkHash(PasswordLink.hash(request.token())));
+            first[0] = found.getLink().purpose() == LinkPurpose.WELCOME;
+            keycloak.setPassword(found.getKeycloakId(), request.password());
+            keycloak.closeSessions(found.getKeycloakId());
+            found.passwordChosen();
+            return found;
+        });
+        if (!first[0]) tellChanged(user);   // un premier mot de passe n'est pas un changement
+    }
+
+    private void tellChanged(UserProfile user) {
+        background.run("mot de passe changé", () -> mailer.sendChanged(user));
     }
 
     private static UserProfile usable(Optional<UserProfile> found) {
@@ -95,17 +104,19 @@ public class PasswordService implements IPasswordService {
     // Se connecter est la seule façon de vérifier un mot de passe auprès de Keycloak ; la session ouverte pour cela est
     // refermée aussitôt. 403 et non 401 : sur un 401, le front renouvelle son jeton et recommence.
     @Override
-    @Transactional
     public void change(String keycloakId, PasswordChangeRequest request) {
-        UserProfile user = users.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> new NotFoundException("aucun profil pour ce compte : " + keycloakId));
-        try {
-            login.logout(login.login(user.getEmail(), request.currentPassword()).refreshToken());
-        } catch (InvalidCredentialsException e) {
-            throw new AccessDeniedException("Le mot de passe actuel est incorrect.");
-        }
-        keycloak.setPassword(keycloakId, request.newPassword());
-        user.passwordChosen();
+        tellChanged(tx.execute(status -> {
+            UserProfile user = users.findByKeycloakId(keycloakId)
+                    .orElseThrow(() -> new NotFoundException("aucun profil pour ce compte : " + keycloakId));
+            try {
+                login.logout(login.login(user.getEmail(), request.currentPassword()).refreshToken());
+            } catch (InvalidCredentialsException e) {
+                throw new AccessDeniedException("Le mot de passe actuel est incorrect.");
+            }
+            keycloak.setPassword(keycloakId, request.newPassword());
+            user.passwordChosen();
+            return user;
+        }));
     }
 
     @Override

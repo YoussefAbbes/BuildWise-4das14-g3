@@ -244,6 +244,11 @@
 
 /* demande d'accès, mot de passe oublié, lien reçu : le formulaire de l'application, avec le bouton pleine largeur de cette colonne */
 .login-solo { grid-template-columns: 1fr; }
+.pixel-check { display: block; width: 78px; height: 78px; margin-bottom: 20px; overflow: visible; fill: var(--series-5); }
+.pixel-check .on { fill: var(--series-3); }
+.pixel-check rect { animation: pixel-in .2s steps(2) both; }
+@keyframes pixel-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pixel-check rect { animation: none; } }
 .login-logo { margin-bottom: 26px; }
 .login-logo .logo { width: 72px; }
 .login .form { display: grid; }

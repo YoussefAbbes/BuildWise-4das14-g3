@@ -20,7 +20,7 @@ export default function LoginView({ onSignIn, demo, paletteId, access }: {
       demo={demo}
       instead={access && <Suspense fallback={null}><LoginAccess view={access} /></Suspense>}
       // même id de palette des deux côtés ; Browserbase n'a pas d'équivalent dans le panneau : couleurs d'origine du panneau
-      panel={<LoginPanel palette={PALETTES.find((p) => p.id === paletteId) ?? PALETTES[0]} />}
+      panel={!access && <LoginPanel palette={PALETTES.find((p) => p.id === paletteId) ?? PALETTES[0]} />}
     />
   )
 }

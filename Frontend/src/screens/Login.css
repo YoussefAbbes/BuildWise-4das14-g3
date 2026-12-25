@@ -243,6 +243,9 @@
 .field input[aria-invalid='true'] { border-color: var(--danger); }
 
 /* demande d'accès, mot de passe oublié, lien reçu : le formulaire de l'application, avec le bouton pleine largeur de cette colonne */
+.login-solo { grid-template-columns: 1fr; }
+.login-logo { margin-bottom: 26px; }
+.login-logo .logo { width: 72px; }
 .login .form { display: grid; }
 .login .form label { margin-bottom: 0; }
 .login .form-foot .b { width: 100%; height: var(--control-h); justify-content: center; }

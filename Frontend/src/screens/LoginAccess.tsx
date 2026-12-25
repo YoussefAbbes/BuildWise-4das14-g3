@@ -1,13 +1,13 @@
 // Avant la connexion : demande d'accès, mot de passe oublié, lien à usage unique. Aucun de ces appels ne porte de jeton.
 import { useEffect, useState, type ReactNode } from 'react'
-import { endpoints } from '../config'
+import { ACCOUNT_ONLY, endpoints } from '../config'
 import { ApiError, open } from '../api/http'
 import { roleLabel, type Role } from '../mock/data'
 import { FormPanel, type Field } from '../ui/kit'
 
 export type AccessView = { kind: 'request' } | { kind: 'forgot' } | { kind: 'link'; token: string }
 
-const back = <p className="login-signup"><a href="#/">Retour à la connexion</a></p>
+const back = !ACCOUNT_ONLY && <p className="login-signup"><a href="#/">Retour à la connexion</a></p>
 
 const Done = ({ title, children }: { title: string; children: ReactNode }) => (
   <>
@@ -41,7 +41,7 @@ function RequestAccess() {
     <>
       <h1>Demander un accès</h1>
       <FormPanel cols={1} submit="Envoyer la demande" done="Demande envoyée" fields={requestFields} onSubmit={ask} />
-      <p className="login-signup">Déjà un compte ? <a href="#/">Se connecter</a></p>
+      {!ACCOUNT_ONLY && <p className="login-signup">Déjà un compte ? <a href="#/">Se connecter</a></p>}
     </>
   )
 }
@@ -92,7 +92,7 @@ function ChoosePassword({ token }: { token: string }) {
     open<Link>('GET', endpoints.passwordLink(encodeURIComponent(token))).then(setState, failed)
   }, [token])
   if (state === 'loading') return <p className="login-intro" aria-busy="true">Vérification du lien…</p>
-  if (state === 'done') return <Done title="Mot de passe enregistré"><p className="login-signup"><a href="#/">Se connecter</a></p></Done>
+  if (state === 'done') return <Done title="Mot de passe enregistré">{!ACCOUNT_ONLY && <p className="login-signup"><a href="#/">Se connecter</a></p>}</Done>
   if (state === 'expired') return <Done title="Lien expiré"><p className="login-signup"><a href="#/mot-de-passe">Recevoir un nouveau lien</a></p>{back}</Done>
   if (state instanceof Error) return <Done title="Service indisponible"><p>{state.message}</p>{back}</Done>
   return <PasswordForm link={state} token={token} onDone={() => setState('done')} onExpired={() => setState('expired')} />

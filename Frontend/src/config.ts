@@ -6,6 +6,8 @@ const env = import.meta.env ?? {} // hors de Vite (scripts de contrôle) : valeu
 export const API_BASE = (env.VITE_API_BASE ?? '/api').replace(/\/$/, '')
 /** Comptes de démonstration proposés à la connexion (données d'exemple, aucun service appelé). */
 export const DEMO = env.VITE_DEMO !== 'false'
+/** Copie publique, hors du VPN : seulement les pages de compte (lien reçu, mot de passe oublié, demande d'accès), sans connexion. */
+export const ACCOUNT_ONLY = env.VITE_ACCOUNT_ONLY === 'true'
 /** Fond de carte : modèle d'adresse des tuiles (Leaflet : {z} {x} {y}) et crédit demandé par le serveur. */
 export const MAP_TILES = env.VITE_MAP_TILES || 'https://tile.openstreetmap.de/{z}/{x}/{y}.png'
 export const MAP_CREDIT = env.VITE_MAP_CREDIT || '© contributeurs OpenStreetMap, rendu OSM.de'

@@ -6,7 +6,7 @@ import { demoAccounts, roleLabel, type Role } from './mock/data'
 import { Avatar } from './ui/Avatar'
 import { ConfirmDialog } from './ui/ConfirmDialog'
 import { Toasts } from './ui/Toasts'
-import { DEMO } from './config'
+import { ACCOUNT_ONLY, DEMO } from './config'
 
 // Sans comptes de démonstration (VITE_DEMO=false), les notes en pointillés qui expliquent la maquette sont masquées.
 if (!DEMO) document.documentElement.dataset.product = 'true'
@@ -50,7 +50,7 @@ function Root() {
   useEffect(() => { if (!user && path === '/') document.title = 'Connexion · BuildWise' }, [user, path])
   // adresses ouvertes sans compte ; un lien reçu passe devant la session déjà ouverte dans cet onglet (celle d'un autre compte, peut-être)
   const token = /^\/acces\/([\w-]+)$/.exec(path)?.[1]
-  const access: AccessView | undefined = token ? { kind: 'link', token } : user ? undefined : path === '/demande' ? { kind: 'request' } : path === '/mot-de-passe' ? { kind: 'forgot' } : undefined
+  const access: AccessView | undefined = token ? { kind: 'link', token } : user ? undefined : path === '/demande' ? { kind: 'request' } : path === '/mot-de-passe' || ACCOUNT_ONLY ? { kind: 'forgot' } : undefined
   const retry = () => { set({ outage: 'loading' }); setTimeout(() => set({ outage: 'none' }), 1500) }
   async function signIn(email: string, password: string) {
     warmApp()

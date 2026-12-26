@@ -5,7 +5,7 @@ import { alertKindLabel, categoryLabel, costSourceLabel, frDate, LIVE, projects,
 import { can, canRead, reach } from '../mock/flow'
 import { endpoints } from '../config'
 import { stream } from '../api/http'
-import { EmptyState, Skeleton, Stars } from '../ui/kit'
+import { Btn, EmptyState, Skeleton, Stars } from '../ui/kit'
 import { Icon, type IconName } from './Icons'
 import { ProjectPill, TaskPill } from './common'
 import { named, scoreOf, type SearchResponse } from './Search'
@@ -41,7 +41,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
   const { user, go } = useMock()
   const ref = useRef<HTMLDialogElement>(null), id = useId()
   const [text, setText] = useState(''), [kind, setKind] = useState<Kind | ''>(''), [active, setActive] = useState(-1)
-  const [found, setFound] = useState<Found | null>(null)
+  const [found, setFound] = useState<Found | null>(null), [again, setAgain] = useState(0)
   const q = text.trim(), ready = q.length > 1, key = `${kind}|${q}`, stale = ready && found?.key !== key
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal() }, [])
   // précédent ou suivant du navigateur : la page change, le panneau se ferme
@@ -58,7 +58,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
       )
     }, 160)
     return () => { clearTimeout(later); stop.abort() }
-  }, [key, ready])
+  }, [key, ready, again])
   if (!user) return null
 
   const role = user.role
@@ -132,7 +132,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
         </div>
         {ready && !groups.length && (
           !LIVE ? <EmptyState text="Connectez-vous pour rechercher dans le service Search." /> :
-          found?.error ? <EmptyState text={found.error} /> :
+          found?.error ? <EmptyState text={found.error} action={<Btn small onClick={() => setAgain((n) => n + 1)}>Réessayer</Btn>} /> :
           !stale ? <EmptyState text={`Aucun résultat pour « ${q} ».`} /> : <Skeleton rows={4} />
         )}
       </div>

@@ -109,6 +109,7 @@
 
 /* ---------- Messages ---------- */
 .toasts { position: fixed; left: 50%; bottom: 20px; z-index: 50; display: grid; gap: 8px; translate: -50% 0; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
+.toasts[popover] { inset: auto auto 20px 50%; margin: 0; padding: 0; border: 0; background: none; overflow: visible; }
 .toast { display: flex; align-items: center; gap: 9px; padding: 11px 16px; border-radius: var(--r-card); background: var(--ink); color: var(--surface); font-size: 0.875rem; font-weight: 500; box-shadow: 0 12px 30px -10px color-mix(in srgb, #000 45%, transparent); animation: toast-in 0.4s var(--ease); }
 .toast .icon { color: color-mix(in srgb, var(--ok) 60%, var(--surface)); }
 @keyframes toast-in { from { translate: 0 12px; opacity: 0; } }

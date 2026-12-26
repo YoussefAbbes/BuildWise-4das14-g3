@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useContext, useLayoutEffect, useRef } from 'react'
 import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
 import { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
 import { XIcon } from '@phosphor-icons/react/dist/icons/X'
@@ -8,8 +8,16 @@ import { useOverlays } from '../mock/store'
 export function Toasts() {
   const { toasts, dismiss } = useOverlays()
   const weight = useContext(IconWeightContext)
+  // devant un panneau ouvert, les messages passent dans la même couche du navigateur, au-dessus de lui
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.popover = null
+    if (toasts.length && document.querySelector('dialog:modal')) { el.popover = 'manual'; el.showPopover() }
+  }, [toasts])
   return (
-    <div className="toasts" role="status" aria-live="polite">
+    <div ref={box} className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
         <p key={t.id} className={t.error ? 'toast toast-error' : 'toast'}>
           {t.error

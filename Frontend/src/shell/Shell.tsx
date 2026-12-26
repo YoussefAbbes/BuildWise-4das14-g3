@@ -4,8 +4,8 @@ import type { View } from '../assistant/contract'
 import { Brand, Icon, type IconName } from '../screens/Icons'
 import { useMock } from '../mock/store'
 import { can, match, nav, screenById, type ScreenId } from '../mock/flow'
-import { alerts, companyName, notifications, roleLabel, type Role } from '../mock/data'
-import { Avatar, Btn, EmptyState, useNotificationPanel } from '../ui/kit'
+import { alerts, companyName, missing, notifications, roleLabel, type Role } from '../mock/data'
+import { Avatar, Btn, EmptyState, Page, useNotificationPanel } from '../ui/kit'
 import { Dissolve } from '../ui/Dissolve'
 import { Flip } from '../ui/Flip'
 import { preloadRoute, routes } from '../screens/routes'
@@ -22,6 +22,13 @@ const Assistant = lazy(() => import('../assistant/Assistant').then((m) => ({ def
 // Sous cette largeur, l'assistant ouvert à côté de la page et la barre dépliée laisseraient moins d'environ 880 px à la page.
 const TIGHT = '(max-width: 1631px)'
 const onTight = (changed: () => void) => { const m = matchMedia(TIGHT); m.addEventListener('change', changed); return () => m.removeEventListener('change', changed) }
+
+/** Services sans lesquels un écran n'a rien à montrer. */
+const source: Partial<Record<ScreenId, string[]>> = {
+  projects: ['planning'], project: ['planning'], tasks: ['planning'], task: ['planning'], planning: ['planning'], budget: ['planning', 'budget'],
+  assignments: ['planning', 'workforce'], timesheets: ['planning', 'workforce'], reviews: ['evaluation'],
+  catalog: ['materials'], stock: ['materials'], shortages: ['materials'], orders: ['materials'], dashboard: ['planning'],
+}
 
 export default function Shell() {
   const { user, path, settings, set, down, reload, live } = useMock()
@@ -58,6 +65,7 @@ export default function Shell() {
   if (settings.outage === 'down') body = <div className="err-wrap"><ErrorPage kind="service-down" onRetry={() => { set({ outage: 'loading' }); setTimeout(() => set({ outage: 'none' }), 1500) }} /></div>
   else if (!found) body = <div className="err-wrap"><ErrorPage kind="404" /></div>
   else if (!can(user.role, found.screen.id)) body = <Missing text={`« ${found.screen.title} » n’est pas accessible au rôle ${roleLabel[user.role]}.`} />
+  else if (source[found.screen.id]?.some((s) => missing.has(s))) body = <Page title={found.screen.title}><EmptyState text="Ces données ne sont pas disponibles pour le moment." action={<Btn onClick={reload}>Réessayer</Btn>} /></Page>
   else body = routes[found.screen.id](found.params)
 
   const current = found?.screen.id
@@ -100,7 +108,7 @@ export default function Shell() {
           {down.length > 0 && (
             <p className="down-banner">
               <Icon name="warning" size={17} weight="fill" />
-              <span>{down.length > 1 ? 'Ces services ne répondent pas' : 'Ce service ne répond pas'} : <strong>{down.join(', ')}</strong>. Leurs données ne sont pas affichées ; le reste est à jour.</span>
+              <span>{down.length > 1 ? 'Ces services ne répondent pas' : 'Ce service ne répond pas'} : <strong>{down.join(', ')}</strong>. {missing.size ? `${down.length > 1 ? 'Leurs' : 'Ses'} données ne sont pas affichées` : 'Les dernières données reçues restent affichées'} ; le reste est à jour.</span>
               <Btn small onClick={reload}>Réessayer</Btn>
             </p>
           )}
@@ -135,7 +143,7 @@ function NavLinks({ activeId, flat }: { activeId?: ScreenId; flat?: boolean }) {
                   <li key={id}>
                     <a href={`#${s.pattern}`} aria-current={activeId === id ? 'page' : undefined} title={s.title} onPointerEnter={warm} onFocus={warm}>
                       <Icon name={s.icon} size={settings.version === 'C' ? 21 : 19} weight={settings.version === 'C' ? 'duotone' : activeId === id ? 'fill' : undefined} /><span className="nav-text">{s.title}</span>
-                      {settings.version === 'C' && id === 'alerts' && <span className="badge" aria-label={`${alerts.length} ouvertes`}>{alerts.length}</span>}
+                      {settings.version === 'C' && id === 'alerts' && !missing.size && <span className="badge" aria-label={`${alerts.length} ouvertes`}>{alerts.length}</span>}
                     </a>
                   </li>
                 )

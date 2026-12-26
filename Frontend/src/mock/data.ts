@@ -362,8 +362,11 @@ const seed = structuredClone({ lists, maps })
 export function fill<T>(list: T[], rows: T[]) { list.length = 0; list.push(...rows) }
 function refill(target: Record<string, unknown>, from: Record<string, unknown>) { for (const k of Object.keys(target)) delete target[k]; Object.assign(target, from) }
 /** Passe des données d'exemple (false) aux données des services (true : tout est vidé, api/live.ts remplit). */
+/** Services déjà lus depuis la connexion ; ceux qui ne répondent pas et n'ont encore rien donné (leurs chiffres sont inconnus, pas nuls). */
+export const seen = new Set<string>(), missing = new Set<string>()
 export function setLive(on: boolean) {
   LIVE = on
+  seen.clear(); missing.clear()
   TODAY = on ? new Date().toLocaleDateString('sv') : DEMO_TODAY // « sv » : AAAA-MM-JJ, à l'heure locale
   const copy = structuredClone(seed)
   for (const k of Object.keys(lists) as (keyof typeof lists)[]) fill(lists[k] as unknown[], on ? [] : copy.lists[k])

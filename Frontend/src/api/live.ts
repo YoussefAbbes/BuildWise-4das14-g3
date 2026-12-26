@@ -75,16 +75,27 @@ const may = (r: Res) => !me || canRead(me.role, r)
 const getIf = (r: Res, url: string) => (may(r) ? get(url) : Promise.resolve([] as Dto[]))
 const allServices: Service[] = ['identity', 'planning', 'workforce', 'evaluation', 'notification', 'materials', 'budget']
 
+/** Numéro de la dernière lecture de chaque service : la réponse d'une lecture plus ancienne est ignorée. */
+const turn: Partial<Record<Service, number>> = {}
+let turns = 0
+/** Une donnée vient de changer : les lectures en cours sont dépassées. */
+export const outdate = (s: Service) => { turn[s] = ++turns }
+/** Au-delà, l'écran s'ouvre sans attendre le service. */
+const PATIENCE = 4000
+
 /** Services qui n'ont pas répondu au dernier chargement. */
 let down: Service[] = []
 
 /** Relit les services demandés (tous par défaut), puis recalcule ce qui en dépend.
- *  Les appels partent ensemble ; seuls stock et coûts par chantier attendent GET /projects. */
-export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
+ *  Les appels partent ensemble ; seuls stock et coûts par chantier attendent GET /projects.
+ *  `late` : ne pas attendre un service lent ; il est rappelé quand les derniers ont répondu. */
+export async function load(user: d.User, only?: Service[], late?: (down: Service[]) => void): Promise<Service[]> {
   me = user
   if (!d.LIVE) return [] // déconnexion pendant le chargement : les tableaux sont déjà revenus aux exemples
   const wanted = only ? allServices.filter((s) => only.includes(s)) : allServices
-  const failed: Service[] = []
+  const failed: Service[] = [], waiting = new Set(wanted), started: Partial<Record<Service, number>> = {}
+  for (const s of wanted) { outdate(s); started[s] = turn[s] }
+  const fresh = (s: Service) => d.LIVE && turn[s] === started[s]
 
   // Promesse partagée des identifiants de chantiers : résolue dès que GET /projects répond (ou tout de suite si planning n'est pas relu).
   let resolvePids!: (pids: string[]) => void
@@ -100,7 +111,7 @@ export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
         admin ? get(endpoints.companies) : me?.companyId ? api<Dto>('GET', endpoints.company(me.companyId)).then((c) => [c]) : Promise.resolve([] as Dto[]),
         getIf('users', endpoints.users),
       ])
-      if (!d.LIVE) return
+      if (!fresh('identity')) return
       d.fill(d.companies, companies.filter((c) => mine(c.id)).map(map.company))
       d.fill(d.users, users.filter((u) => mine(u.companyId)).map(map.user))
     },
@@ -120,7 +131,7 @@ export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
         each(pids, (p) => get(endpoints.phases(p))),
         each(pids, (p) => api<Dto>('GET', endpoints.projectProgress(p))),
       ])
-      if (!d.LIVE) return
+      if (!fresh('planning')) return
       progress = Object.fromEntries(prog.map((x) => [x.projectId, x.progress]))
       d.fill(d.projects, projects.map((p) => ({ ...blank.project, ...map.project(p) })))
       d.fill(d.phases, phases.flat().map(map.phase).sort((a, b) => a.position - b.position))
@@ -128,7 +139,7 @@ export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
     },
     async workforce() {
       const [workers, assignments, timesheets] = await Promise.all([getIf('workers', endpoints.workers), getIf('assignments', endpoints.assignments), getIf('timesheets', endpoints.timesheets)])
-      if (!d.LIVE) return
+      if (!fresh('workforce')) return
       d.fill(d.workers, workers.filter((w) => mine(w.companyId)).map((w) => ({ ...blank.worker, ...map.worker(w) })))
       const known = new Set(ids(d.workers))
       d.fill(d.assignments, assignments.filter((a) => known.has(a.workerId)).map(map.assignment))
@@ -137,7 +148,7 @@ export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
     async evaluation() {
       // les critères viennent de leur propre stockage ; un service resté à l'ancienne version ne les a pas : les avis se lisent quand même
       const [reviews, sc, crit] = await Promise.all([getIf('reviews', endpoints.reviews), getIf('reviews', endpoints.scores), getIf('reviews', endpoints.reviewCriteria).catch(() => [] as Dto[])])
-      if (!d.LIVE) return
+      if (!fresh('evaluation')) return
       scores = sc
       const marks = new Map(crit.map((c) => [c.reviewId as string, c.marks as number[]]))
       d.fill(d.reviews, reviews.map((r) => { const x = map.review(r), m = marks.get(x.id); return m?.length === d.criteria.length ? { ...x, criteria: m } : x }).sort((a, b) => b.date.localeCompare(a.date)))
@@ -149,7 +160,7 @@ export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
         getIf('shortages', endpoints.shortages),
         may('stock') ? pidsReady.then((pids) => each(pids, (p) => get(endpoints.projectStock(p)))) : Promise.resolve([] as Dto[][]),
       ])
-      if (!d.LIVE) return
+      if (!fresh('materials')) return
       shortageRows = shortages
       d.fill(d.materials, materials.map(map.material))
       d.fill(d.orders, orders.map((o) => ({ ...structuredClone(blank.order), ...map.order(o) })))
@@ -160,7 +171,7 @@ export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
         getIf('budget', endpoints.budgetLines),
         pidsReady.then(async (pids) => [pids, may('budget') ? await each(pids, (p) => get(endpoints.projectCosts(p))) : pids.map(() => [] as Dto[])] as const),
       ])
-      if (!d.LIVE) return
+      if (!fresh('budget')) return
       const pidSet = new Set(pids)
       costRows = costs.flatMap((rows, i) => rows.map((c) => ({ ...c, projectId: pids[i] })))
       d.fill(d.budgetLines, lines.filter((b) => pidSet.has(b.projectId)).map((b) => ({ ...structuredClone(blank.budgetLine), ...map.budgetLine(b) })))
@@ -168,16 +179,27 @@ export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
     async notification() {
       if (!me?.keycloakId) return
       const rows = await get(endpoints.notifications(me.keycloakId))
-      if (!d.LIVE) return
+      if (!fresh('notification')) return
       d.fill(d.notifications, rows.map((n) => ({ id: n.id, title: n.title, message: n.message, received: ago(n.createdAt), read: n.read, to: notifTarget(n.type, n.subjectId) })))
     },
   }
 
-  await Promise.all(wanted.map((s) => loaders[s]().catch(() => { failed.push(s) })))
-  if (!d.LIVE) return []
-  down = [...down.filter((s) => only && !only.includes(s)), ...failed]
-  link(); derive()
-  return down
+  const all = Promise.all(wanted.map((s) => loaders[s]().then(() => { if (fresh(s)) d.seen.add(s) }, () => { failed.push(s) }).finally(() => waiting.delete(s))))
+  const settle = () => {
+    if (!d.LIVE) return []
+    const own = wanted.filter(fresh) // une lecture plus récente répond pour les autres
+    down = [...down.filter((s) => !own.includes(s)), ...own.filter((s) => failed.includes(s) || waiting.has(s))]
+    d.missing.clear()
+    for (const s of down) if (!d.seen.has(s)) d.missing.add(s)
+    link(); derive()
+    return down
+  }
+  if (late && !(await Promise.race([all.then(() => true), new Promise<boolean>((r) => { setTimeout(() => r(false), PATIENCE) })]))) {
+    void all.then(() => { if (d.LIVE && me === user) late(settle()) })
+    return settle()
+  }
+  await all
+  return settle()
 }
 
 // ---- Liens entre services (dans les deux modes) : les ouvriers d'une tâche sont ceux de ses affectations ----

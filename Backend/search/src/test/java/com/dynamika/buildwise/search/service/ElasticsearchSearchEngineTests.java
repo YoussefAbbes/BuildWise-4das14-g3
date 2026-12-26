@@ -56,4 +56,12 @@ class ElasticsearchSearchEngineTests {
         verify(operations).delete(id.toString(), coordinates);
         verify(indexOperations).refresh();
     }
+
+    // Les noms montrés à l'écran trouvent les alertes, dès le début du mot et sans accent.
+    @Test
+    void anAlertIsFoundByTheNameOfItsKind() {
+        assertTrue(engine.query("penur", SearchType.ALERTS, "c").contains("{\"terms\":{\"kind\":[\"MATERIAL_SHORTAGE\"]}}"));
+        assertTrue(engine.query("Dépassement", SearchType.ALERTS, "c").contains("{\"terms\":{\"kind\":[\"BUDGET_OVERRUN\"]}}"));
+        assertFalse(engine.query("penur", SearchType.TASKS, "c").contains("MATERIAL_SHORTAGE"));
+    }
 }

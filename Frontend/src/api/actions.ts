@@ -2,7 +2,7 @@
 // Sans session (démonstration), les mêmes actions changent les données d'exemple en mémoire.
 import { endpoints as E } from '../config.ts'
 import { api, ApiError } from './http.ts'
-import { blank, link, load, map, type Service } from './live.ts'
+import { blank, link, load, outdate, map, type Service } from './live.ts'
 import * as d from '../mock/data.ts'
 
 export type Values = Record<string, string>
@@ -196,5 +196,6 @@ export async function remove(user: d.User, kind: Kind, id: string, changed: () =
 // ---- Notifications ----
 export async function markRead(user: d.User, id?: string) {
   if (d.LIVE) await api('PATCH', id ? E.notificationRead(id) : E.notificationsReadAll(user.keycloakId ?? ''))
+  outdate('notification')
   for (const n of d.notifications) if (!id || n.id === id) n.read = true
 }

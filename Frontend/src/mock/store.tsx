@@ -395,15 +395,12 @@ export function MockProvider({ children }: { children: ReactNode }) {
     return { ...s, theme: { ...s.theme, [v]: id }, palette: { ...s.palette, [v]: id ?? (fromTheme ? defaults.palette[v] : s.palette[v]) } }
   }), [])
   const go = useCallback((to: string) => { location.hash = to }, [])
-  // Un dialog modal rend le reste inerte : le message attend sa fermeture.
-  // Une réussite s'efface seule ; un refus reste jusqu'à ce qu'on le ferme.
+  // Une réussite s'efface seule ; un refus reste jusqu'à ce qu'on le ferme, sauf devant un panneau ouvert, qui rend sa croix inerte.
   const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), [])
-  const toast = useCallback(function show(text: string, error?: boolean) {
-    const modal = document.querySelector('dialog:modal')
-    if (modal) { modal.addEventListener('close', () => show(text, error), { once: true }); return }
+  const toast = useCallback((text: string, error?: boolean) => {
     const id = Date.now() + Math.random()
     setToasts((t) => [...t.filter((x) => x.text !== text), { id, text, error }]) // le même message ne s'empile pas
-    if (!error) setTimeout(() => dismiss(id), 3200)
+    if (!error || document.querySelector('dialog:modal')) setTimeout(() => dismiss(id), error ? 8000 : 3200)
   }, [dismiss])
 
   const user = account ?? users.find((u) => u.id === settings.userId) ?? null
@@ -412,9 +409,12 @@ export function MockProvider({ children }: { children: ReactNode }) {
     const u = getSession()?.user as User | undefined
     if (!u) return
     const { load: loadData, serviceLabel } = await import('../api/live')
-    const next = (await loadData(u)).map((s) => serviceLabel[s])
-    setDown((prev) => (prev.length === next.length && prev.every((x, i) => x === next[i]) ? prev : next))
-    bump()
+    const tell = (services: Awaited<ReturnType<typeof loadData>>) => {
+      const next = services.map((s) => serviceLabel[s])
+      setDown((prev) => (prev.length === next.length && prev.every((x, i) => x === next[i]) ? prev : next))
+      bump()
+    }
+    tell(await loadData(u, undefined, tell))
   }, [bump])
   useEffect(() => { if (account) reload().finally(() => setLoading(false)) }, [account, reload])
   // Onglet visible : les notifications sont relues toutes les 30 s, le reste chaque minute, ou dès qu'une nouvelle arrive.

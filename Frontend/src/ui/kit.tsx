@@ -5,7 +5,7 @@ import { Icon, type IconName } from '../screens/Icons'
 import { PxSelect } from '@/components/ui/px-select'
 import { useMock } from '../mock/store'
 import { match, reach } from '../mock/flow'
-import { LIVE, notifications, roleLabel } from '../mock/data'
+import { LIVE, missing, notifications, roleLabel } from '../mock/data'
 import { api, ApiError, download } from '../api/http'
 import type { Values } from '../api/actions'
 import { prefersReducedMotion } from '@/components/ui/px-select-utils/motion'
@@ -157,7 +157,7 @@ export function Block({ title, info, link, tools, children, className = '', flus
 
 // ---------- Indicateurs ----------
 // ring : part de 0 à 1, en jauge autour de l'icône
-export interface Stat { label: string; value: string; icon?: IconName; delta?: string; down?: boolean; note?: string; tone?: 'danger' | 'ok' | 'warn' | 'spark'; visual?: ReactNode; ring?: number }
+export interface Stat { label: string; value: string; icon?: IconName; delta?: string; down?: boolean; note?: string; tone?: 'danger' | 'ok' | 'warn' | 'spark'; visual?: ReactNode; ring?: number; of?: string /* service d'où vient le chiffre : inconnu s'il n'a pas répondu */ }
 /** Le chiffre compte jusqu'à sa valeur, dans son format d'origine (« 38 % », « 5 250 000 DT ») ; s'il change, il repart de l'ancien. */
 function CountUp({ text }: { text: string }) {
   const ref = useRef<HTMLSpanElement>(null), from = useRef(0)
@@ -177,7 +177,8 @@ function CountUp({ text }: { text: string }) {
   }, [text])
   return <span ref={ref}>{text}</span>
 }
-export function StatTiles({ items }: { items: Stat[] }) {
+export function StatTiles({ items: given }: { items: Stat[] }) {
+  const items = given.map((s) => (s.of && missing.has(s.of) ? { label: s.label, icon: s.icon, value: '—', note: 'Donnée indisponible' } as Stat : s))
   const { settings } = useMock()
   const loading = settings.data === 'loading', C = settings.version === 'C', filled = settings.data === 'filled'
   // le premier indicateur sans alerte est le chiffre principal, en bleu ; en chargement, aucune couleur : l'orange est déjà un résultat

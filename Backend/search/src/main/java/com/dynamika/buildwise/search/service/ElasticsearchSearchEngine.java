@@ -1,6 +1,7 @@
 package com.dynamika.buildwise.search.service;
 
 import com.dynamika.buildwise.search.config.CompanyFilterConfig;
+import com.dynamika.buildwise.search.enums.AlertKind;
 import com.dynamika.buildwise.search.enums.SearchType;
 import com.dynamika.buildwise.search.exception.NotFoundException;
 import com.dynamika.buildwise.search.security.RoleRules;
@@ -166,7 +167,7 @@ public class ElasticsearchSearchEngine implements SearchEngine {
             filters.add("{\"terms\":{\"kind\":%s}}".formatted(json.writeValueAsString(RoleRules.readableAlerts())));
         }
         List<String> words = Arrays.stream(q.split("[^\\p{L}\\p{N}'’]+")).filter(w -> !w.isEmpty()).limit(MAX_WORDS)
-                .map(w -> word(json.writeValueAsString(w), fields)).toList();
+                .map(w -> word(json.writeValueAsString(w), fields, type == SearchType.ALERTS ? kinds(w) : "")).toList();
         if (words.isEmpty()) {
             return "{\"match_none\":{}}";
         }
@@ -177,12 +178,18 @@ public class ElasticsearchSearchEngine implements SearchEngine {
 
     // Chaque mot doit être trouvé, dans n'importe quel champ : par son début, ou avec une faute
     // (une dès 4 lettres, deux dès 8 ; jamais la première lettre, sinon « lac » trouve « la »).
-    private static String word(String word, String fields) {
+    private static String word(String word, String fields, String more) {
         return """
                 {"bool":{"should":[
                   {"multi_match":{"query":%1$s,"fields":%2$s,"type":"bool_prefix","boost":2}},
-                  {"multi_match":{"query":%1$s,"fields":%2$s,"operator":"and","fuzziness":"AUTO:4,8","prefix_length":1}}
-                ]}}""".formatted(word, fields);
+                  {"multi_match":{"query":%1$s,"fields":%2$s,"operator":"and","fuzziness":"AUTO:4,8","prefix_length":1}}%3$s
+                ]}}""".formatted(word, fields, more);
+    }
+
+    // « pénurie » : les alertes dont c'est le type, même si leur texte ne le dit pas
+    private String kinds(String word) {
+        List<AlertKind> named = Arrays.stream(AlertKind.values()).filter(k -> k.named(word)).toList();
+        return named.isEmpty() ? "" : ",{\"terms\":{\"kind\":%s}}".formatted(json.writeValueAsString(named));
     }
 
     private static IndexCoordinates coordinates(SearchType type) {

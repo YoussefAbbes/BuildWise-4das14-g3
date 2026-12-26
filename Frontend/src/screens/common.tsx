@@ -6,7 +6,7 @@ import {
   qty,
   alertKindLabel, alerts, alertWeeks, budgetLines, categoryLabel, companies, elapsed, materials, phases, tasks, workers, frDate, roleLabel, spending, type Role,  materialById, orderStatusLabel, phaseName, projectById, projectStatusLabel, projects,
   shortages, siteContacts, skillLabel, stock, taskStatusLabel, TODAY, LIVE, users, workerById,
-  type Alert, type AlertKind, type Order, type Project, type ProjectStatus, type Task, type TaskStatus,
+  missing, type Alert, type AlertKind, type Order, type Project, type ProjectStatus, type Task, type TaskStatus,
 } from '../mock/data'
 import { AvatarStack, Btn, DataTable, Pill, Progress, type Col } from '../ui/kit'
 import { Block, Data } from '../ui/kit'
@@ -155,7 +155,7 @@ export function AlertsTable({ rows = alerts, empty = 'Aucune alerte ouverte.' }:
     { label: 'Chantier', head: true, cell: (a) => projectById(a.projectId).name },
     { label: 'Détail', cell: (a) => <span className="wrap">{a.detail}</span> },
   ]
-  return <DataTable label="Alertes" cols={cols} rows={rows} rowTo={(a) => (a.kind === 'WORKER_SAFETY' && a.to) || `/chantiers/${a.projectId}`} empty={empty} />
+  return <DataTable label="Alertes" cols={cols} rows={rows} rowTo={(a) => (a.kind === 'WORKER_SAFETY' && a.to) || `/chantiers/${a.projectId}`} empty={missing.size ? 'Alertes incomplètes : un service ne répond pas.' : empty} />
 }
 
 export function ShortagesTable({ rows = shortages, onRow, actions }: { rows?: typeof shortages; onRow?: () => void; actions?: (s: (typeof shortages)[number]) => ReactNode }) {

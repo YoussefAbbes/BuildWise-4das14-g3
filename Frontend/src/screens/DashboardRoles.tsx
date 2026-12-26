@@ -48,7 +48,7 @@ export function SiteManager({ A }: { A: boolean }) {
         { label: 'Avancement', value: `${p.progress} %`, icon: 'chartLine', ring: p.progress / 100, note: 'Temps écoulé', delta: `${elapsed(p)} %`, down: elapsed(p) > p.progress },
         { label: 'Tâches en cours', value: String(running), icon: 'tasks', note: 'Sur ce chantier', visual: <Units of={list.length} on={running} text={`sur ${list.length}`} /> },
         { label: 'Bloquées ou en retard', value: String(stuck), icon: 'warning', tone: stuck ? 'spark' : undefined, note: stuck ? 'À traiter aujourd’hui' : 'Rien ne bloque', visual: <Units of={list.length} on={stuck} text={`sur ${list.length}`} /> },
-        { label: 'Stock sous le seuil', value: String(short), icon: 'stock', note: 'Matériaux du chantier', visual: <Units of={low.length} on={short} text={`sur ${low.length}`} /> },
+        { label: 'Stock sous le seuil', of: 'materials', value: String(short), icon: 'stock', note: 'Matériaux du chantier', visual: <Units of={low.length} on={short} text={`sur ${low.length}`} /> },
       ]} />
       {A ? (
         <div className="bms">
@@ -82,9 +82,9 @@ export function Purchasing({ A }: { A: boolean }) {
   return (
     <>
       <StatTiles items={[
-        { label: 'Pénuries ouvertes', value: String(shortages.length), icon: 'warning', tone: shortages.length ? 'spark' : undefined, ...hist('+1', 'Depuis hier', 'À traiter', true), visual: <Units of={shortages.length} on={shortages.length} text="" /> },
-        { label: 'Commandes en attente', value: String(pending.length), icon: 'truck', note: 'Livraisons attendues', visual: <Units of={liveOrders().length} on={pending.length} text={`sur ${liveOrders().length}`} /> },
-        { label: 'Stock sous le seuil', value: String(stock.filter((s) => s.qty < s.threshold).length), icon: 'stock', note: 'Tous chantiers', ring: stock.filter((s) => s.qty < s.threshold).length / stock.length, visual: <span className="units"><small>sur {stock.length} lignes de stock</small></span> },
+        { label: 'Pénuries ouvertes', of: 'materials', value: String(shortages.length), icon: 'warning', tone: shortages.length ? 'spark' : undefined, ...hist('+1', 'Depuis hier', 'À traiter', true), visual: <Units of={shortages.length} on={shortages.length} text="" /> },
+        { label: 'Commandes en attente', of: 'materials', value: String(pending.length), icon: 'truck', note: 'Livraisons attendues', visual: <Units of={liveOrders().length} on={pending.length} text={`sur ${liveOrders().length}`} /> },
+        { label: 'Stock sous le seuil', of: 'materials', value: String(stock.filter((s) => s.qty < s.threshold).length), icon: 'stock', note: 'Tous chantiers', ring: stock.filter((s) => s.qty < s.threshold).length / stock.length, visual: <span className="units"><small>sur {stock.length} lignes de stock</small></span> },
       ]} />
       <Block title="Niveau de stock par rapport au seuil" link={{ to: '/materiaux/stock' }} tools={<TankKeys />} flush>
         <Data rows={6}><Tanks items={tankItems(stock)} /></Data>
@@ -105,7 +105,7 @@ export function Executive({ A }: { A: boolean }) {
     <StatTiles items={[
       { label: 'Chantiers', value: String(projects.length), icon: 'sites', ...hist('+1', 'Depuis le mois dernier', 'Tous statuts'), visual: <Units of={projects.length} on={active().length} text={`${active().length} en cours`} /> },
       { label: 'En retard', value: String(behind().length), icon: 'clock', tone: behind().length ? 'spark' : undefined, ...hist('+1', 'Depuis le mois dernier', 'Sur leur calendrier', true), visual: <Units of={active().length} on={behind().length} text={`sur ${active().length} en cours`} /> },
-      { label: 'Budget consommé', value: `${Math.round(share() * 100)} %`, icon: 'budget', ring: share(), note: `${projects.filter(overrun).length} dépassement${projects.filter(overrun).length > 1 ? 's' : ''} probable${projects.filter(overrun).length > 1 ? 's' : ''}`, visual: <span className="units"><small>{mdt(spent())} sur {mdt(budget())}</small></span> },
+      { label: 'Budget consommé', of: 'budget', value: `${Math.round(share() * 100)} %`, icon: 'budget', ring: share(), note: `${projects.filter(overrun).length} dépassement${projects.filter(overrun).length > 1 ? 's' : ''} probable${projects.filter(overrun).length > 1 ? 's' : ''}`, visual: <span className="units"><small>{mdt(spent())} sur {mdt(budget())}</small></span> },
     ]} />
   )
   if (!A) {

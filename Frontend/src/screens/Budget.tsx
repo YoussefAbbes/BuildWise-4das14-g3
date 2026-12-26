@@ -84,7 +84,7 @@ export function BudgetPage() {
           {curve && <Block title="Dépense cumulée" info="Projection = coût réel divisé par l’avancement."><Data rows={5}><CostLine key={pid} {...curve} format={mdt} /></Data></Block>}
         </div>
       )}
-      <Block title="Postes" info="Une ligne ouvre ses factures." flush><DataTable label="Postes" cols={lCols} rows={lines} onRow={(b) => setInv(b.id)} empty="Aucun poste budgétaire : ajoutez le premier." /></Block>
+      <Block title="Postes" info="Une ligne ouvre ses factures." flush><DataTable label="Postes" cols={lCols} rows={lines} onRow={(b) => setInv(b.id)} empty={pm ? 'Aucun poste budgétaire : ajoutez le premier.' : 'Aucun poste budgétaire.'} /></Block>
       <Block title="Coûts" flush><DataTable label="Coûts" cols={cCols} rows={costs.filter((c) => c.projectId === pid)} empty="Aucun coût enregistré." /></Block>
       <p className="gap-note">Les coûts de main-d’œuvre (pointages) et de matériaux (livraisons) s’ajoutent seuls ; les autres se saisissent ici. Un pointage ou une livraison corrigé après coup ne retire pas son coût : supprimez-le dans la liste ci-dessus.</p>
       <EditDrawer open={form} title="Ajouter un poste" onClose={() => setForm(false)} submit="Ajouter le poste" done="Poste ajouté" fields={lineFields(pid)} onSubmit={(v) => save('budgetLine', v)} />

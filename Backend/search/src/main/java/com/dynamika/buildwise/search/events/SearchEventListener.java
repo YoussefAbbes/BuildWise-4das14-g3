@@ -74,6 +74,16 @@ public class SearchEventListener {
         search.save(SearchType.MATERIALS, new MaterialDoc(e.materialId(), e.name()));
     }
 
+    @RabbitListener(queues = EventsConfig.DELETED_QUEUE)
+    public void onDeleted(Deleted e, @Header(AmqpHeaders.RECEIVED_ROUTING_KEY) String eventName) {
+        SearchType type = SearchType.fromIndex(eventName.replace(".deleted", "s")).orElse(null);
+        if (e.id() == null || type == null) {
+            ignored(e);
+            return;
+        }
+        search.delete(type, e.id());
+    }
+
     @RabbitListener(queues = EventsConfig.TASK_DELAYED_QUEUE)
     public void onTaskDelayed(TaskDelayed e, @Header(name = AmqpHeaders.MESSAGE_ID, required = false) String messageId) {
         if (e.projectId() == null || e.taskId() == null) {

@@ -4,6 +4,7 @@ import com.dynamika.buildwise.workforce.dto.WorkerRequest;
 import com.dynamika.buildwise.workforce.dto.WorkerResponse;
 import com.dynamika.buildwise.workforce.exception.ConflictException;
 import com.dynamika.buildwise.workforce.exception.NotFoundException;
+import com.dynamika.buildwise.workforce.events.WorkerDeleted;
 import com.dynamika.buildwise.workforce.events.WorkerUpserted;
 import com.dynamika.buildwise.workforce.model.Worker;
 import com.dynamika.buildwise.workforce.mapper.WorkforceMapper;
@@ -61,6 +62,7 @@ public class WorkerService implements IWorkerService {
             throw new ConflictException("cet ouvrier a encore des affectations ou des pointages");
         }
         workers.deleteById(id);
+        events.publishEvent(new WorkerDeleted(id));
     }
 
     private Worker announce(Worker worker) {

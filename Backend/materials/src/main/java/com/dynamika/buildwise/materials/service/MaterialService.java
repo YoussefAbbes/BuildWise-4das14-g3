@@ -2,6 +2,7 @@ package com.dynamika.buildwise.materials.service;
 
 import com.dynamika.buildwise.materials.dto.MaterialRequest;
 import com.dynamika.buildwise.materials.dto.MaterialResponse;
+import com.dynamika.buildwise.materials.events.MaterialDeleted;
 import com.dynamika.buildwise.materials.events.MaterialUpserted;
 import com.dynamika.buildwise.materials.exception.ConflictException;
 import com.dynamika.buildwise.materials.exception.NotFoundException;
@@ -70,6 +71,7 @@ public class MaterialService implements IMaterialService {
             throw new ConflictException("ce matériau a encore des stocks ou des commandes");
         }
         materials.deleteById(id);
+        events.publishEvent(new MaterialDeleted(id));
     }
 
     // Annonce interne ; events/EventRelay l'envoie à RabbitMQ s'il est activé (sinon rien).

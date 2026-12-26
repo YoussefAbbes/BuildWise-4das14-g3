@@ -24,8 +24,12 @@ public class EventsConfig {
     public static final String MATERIAL_UPSERTED_QUEUE = "search.material-upserted";
     public static final String TASK_DELAYED_QUEUE = "search.task-delayed";
     public static final String BUDGET_OVERRUN_RISK_QUEUE = "search.budget-overrun-risk";
+    public static final String DELETED_QUEUE = "search.deleted";
 
     static final Map<String, String> QUEUES = Map.of(
+            "project.deleted", DELETED_QUEUE,
+            "worker.deleted", DELETED_QUEUE,
+            "material.deleted", DELETED_QUEUE,
             "project.upserted", PROJECT_UPSERTED_QUEUE,
             "worker.upserted", WORKER_UPSERTED_QUEUE,
             "worker.rated", WORKER_RATED_QUEUE,

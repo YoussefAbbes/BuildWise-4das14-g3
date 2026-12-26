@@ -4,6 +4,7 @@ import com.dynamika.buildwise.planning.dto.ProjectProgress;
 import com.dynamika.buildwise.planning.dto.ProjectRequest;
 import com.dynamika.buildwise.planning.dto.ProjectResponse;
 import com.dynamika.buildwise.planning.enums.TaskStatus;
+import com.dynamika.buildwise.planning.events.ProjectDeleted;
 import com.dynamika.buildwise.planning.events.ProjectUpserted;
 import com.dynamika.buildwise.planning.exception.NotFoundException;
 import com.dynamika.buildwise.planning.mapper.PlanningMapper;
@@ -61,6 +62,7 @@ public class ProjectService implements IProjectService {
     @Override
     public void delete(UUID id) {
         projects.delete(find(id));
+        events.publishEvent(new ProjectDeleted(id));
     }
 
     @Override

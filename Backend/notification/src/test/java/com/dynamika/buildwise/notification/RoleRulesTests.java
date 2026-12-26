@@ -86,7 +86,7 @@ class RoleRulesTests {
     // jamais 403 ; un rôle refusé reçoit 403 avant toute lecture.
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "POST  | /notifications           | ADMIN PM SITE ACHATS DIR",
+            "POST  | /notifications           | ADMIN",
             "PATCH | /notifications/{id}/read | ADMIN PM SITE ACHATS DIR"})
     void everyRoleOnEveryRoute(String method, String url, String allowed) throws Exception {
         String path = url.replace("{id}", UUID.randomUUID().toString());
@@ -139,12 +139,16 @@ class RoleRulesTests {
                 .andExpect(status().isForbidden());
     }
 
-    // Comme avant : un compte peut écrire à un autre.
+    // Un compte n'écrit pas dans la boîte d'un autre ; l'administrateur le peut.
     @Test
-    void creatingForAnotherUserStillWorks() throws Exception {
+    void onlyTheAdministratorWritesToAnotherUser() throws Exception {
         mvc.perform(request(HttpMethod.POST, "/notifications").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\":\"" + OTHER + "\",\"type\":\"LOW_STOCK\",\"title\":\"Stock faible\"}")
                         .with(caller(ME.toString(), "SITE_MANAGER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(request(HttpMethod.POST, "/notifications").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"" + OTHER + "\",\"type\":\"LOW_STOCK\",\"title\":\"Stock faible\"}")
+                        .with(caller(ME.toString(), "ADMIN")))
                 .andExpect(status().isCreated());
     }
 

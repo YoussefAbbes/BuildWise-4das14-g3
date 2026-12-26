@@ -39,7 +39,7 @@ export function PxBars({ data, max, ticks = 4, label, format, height = 236 }: {
       for (let x = AXIS; x < w; x += 6) f.dot(x, y, palette.foreground, 0.14, 1.6)
       g.globalAlpha = 1
       g.fillStyle = rgba(palette.muted)
-      g.fillText(String((max * q) / ticks), AXIS - 8, y)
+      g.fillText(((max * q) / ticks).toLocaleString('fr-FR'), AXIS - 8, y)
     }
     if (bars.current.length === 0) start.current = time
     g.textAlign = 'center'

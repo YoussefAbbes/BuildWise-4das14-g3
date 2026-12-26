@@ -74,6 +74,9 @@ export const canEdit = (role: Role, id: ScreenId) => screenById[id].access[role]
 /** Ce rôle peut-il ouvrir cette adresse ? Un lien ou une ligne qui mènerait à un refus n'est pas proposé. */
 export const reach = (role: Role, to: string) => Boolean(match(to.split('?')[0])?.screen.access[role])
 
+// adresse mal formée (« 100% ») : gardée telle quelle, l'écran dira que l'élément n'existe pas
+const decoded = (s: string) => { try { return decodeURIComponent(s) } catch { return s } }
+
 // Route → écran + paramètres. Les motifs fixes passent avant les motifs à paramètre (/chantiers/nouveau avant /chantiers/:id).
 export function match(path: string): { screen: Screen; params: Record<string, string> } | null {
   const parts = path.split('/').filter(Boolean)
@@ -82,7 +85,7 @@ export function match(path: string): { screen: Screen; params: Record<string, st
     const pp = screen.pattern.split('/').filter(Boolean)
     if (pp.length !== parts.length) continue
     const params: Record<string, string> = {}
-    if (pp.every((p, i) => (p.startsWith(':') ? (params[p.slice(1)] = decodeURIComponent(parts[i])) : p === parts[i]))) return { screen, params }
+    if (pp.every((p, i) => (p.startsWith(':') ? (params[p.slice(1)] = decoded(parts[i])) : p === parts[i]))) return { screen, params }
   }
   return null
 }

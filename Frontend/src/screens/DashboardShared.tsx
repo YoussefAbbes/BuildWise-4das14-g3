@@ -31,17 +31,18 @@ export function Units({ of, on, text }: { of: number; on: number; text: string }
 }
 
 // Avancement et budget, côte à côte (chef de projet et direction). Graphiques en pixels de 21st.dev, adaptés.
-const money = (): PxPair[] => active().map((p) => ({ label: p.short, planned: plannedCost(p) / 1e6, actual: p.cost / 1e6, over: overrun(p) ? `+${Math.round(overrun(p) * 100)} %` : undefined }))
-const mdtOf = (v: number) => mdt(v * 1e6)
+// petits budgets : en milliers, sinon l'axe n'a que des décimales
+const scale = () => (Math.max(0, ...active().map((p) => Math.max(plannedCost(p), p.cost))) < 1e6 ? 1e3 : 1e6)
+const money = (unit: number): PxPair[] => active().map((p) => ({ label: p.short, planned: plannedCost(p) / unit, actual: p.cost / unit, over: overrun(p) ? `+${Math.round(overrun(p) * 100)} %` : undefined }))
 export function Figures() {
-  const rows = money()
+  const unit = scale(), rows = money(unit), inUnit = `en ${unit === 1e3 ? 'milliers' : 'millions'} de dinars`
   return (
     <div className="grid-2 even">
       <Block title={progressSeries.title} info={progressSeries.info} tools={<p className="keys"><span><i className="key-series" />Réalisé</span><span><i className="key-plan" />Prévu</span></p>} className="figure">
         <Data rows={6}><DitherArea label={`${progressSeries.title}, en${progressSeries.unit}`} labels={progressSeries.labels} values={progressSeries.values} planned={progressSeries.planned} max={progressSeries.max} step={progressSeries.step} unit={progressSeries.unit} /></Data>
       </Block>
-      <Block title="Budget par chantier" info="Prévu = budget voté × avancement du chantier, en millions de dinars." tools={<p className="keys"><span><i className="key-ghost" />Prévu à ce stade</span><span><i className="key-series" />Réel</span><span><i className="key-spark" />Dépassement</span></p>} className="figure">
-        <Data rows={6}>{rows.length ? <PxBars label="Budget par chantier, en millions de dinars" data={rows} max={niceTop(Math.max(...rows.map((m) => Math.max(m.planned, m.actual))))} format={mdtOf} /> : <EmptyState text="Aucun chantier en cours." />}</Data>
+      <Block title="Budget par chantier" info={`Prévu = budget voté × avancement du chantier, ${inUnit}.`} tools={<p className="keys"><span><i className="key-ghost" />Prévu à ce stade</span><span><i className="key-series" />Réel</span><span><i className="key-spark" />Dépassement</span></p>} className="figure">
+        <Data rows={6}>{rows.length ? <PxBars label={`Budget par chantier, ${inUnit}`} data={rows} max={niceTop(Math.max(...rows.map((m) => Math.max(m.planned, m.actual))))} format={(v) => mdt(v * unit)} /> : <EmptyState text="Aucun chantier en cours." />}</Data>
       </Block>
     </div>
   )

@@ -456,16 +456,17 @@ export function MockProvider({ children }: { children: ReactNode }) {
     return () => { ended = true; clearTimeout(timer); stop(); setLiveReviews({ on: false }) }
   }, [follows, bump, toast])
   // les messages du compte qui part ne restent pas pour le suivant
-  const leave = useCallback(() => { setLive(false); setAccount(null); setDown((p) => (p.length ? [] : p)); setToasts([]); location.hash = '/' }, [])
+  const leave = useCallback(() => { setLive(false); setAccount(null); setDown((p) => (p.length ? [] : p)); setToasts([]) }, [])
   useEffect(() => onSessionExpired(() => { leave(); toast('Session expirée : reconnectez-vous.', true) }), [leave, toast])
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const u = await apiSignIn(email, password) as User
-    setLive(true); setLoading(true); setAccount(u); location.hash = '/'
+    const [u, { reach }] = await Promise.all([apiSignIn(email, password) as Promise<User>, import('./flow')])
+    setLive(true); setLoading(true); setAccount(u)
+    if (!reach(u.role, readHash().path)) location.hash = '/' // sinon la page demandée avant la connexion
   }, [])
   const updateMe = useCallback((u: User) => { setSessionUser(u); setAccount(u) }, [])
   const signInAs = useCallback((role: Role) => { apiSignOut(); setLive(false); setAccount(null); setDown((p) => (p.length ? [] : p)); set({ userId: demoAccounts[role].id }); location.hash = '/' }, [set])
-  const signOut = useCallback(() => { apiSignOut(); leave(); set({ userId: null }) }, [leave, set])
+  const signOut = useCallback(() => { apiSignOut(); leave(); location.hash = '/'; set({ userId: null }) }, [leave, set])
 
   const ask = useCallback((text: string, yes = 'Supprimer') => new Promise<boolean>((answer) => setQuestion({ text, yes, answer: (ok) => { setQuestion(null); answer(ok) } })), [])
   const save = useCallback(async (kind: Kind, values: Values, id?: string) => {

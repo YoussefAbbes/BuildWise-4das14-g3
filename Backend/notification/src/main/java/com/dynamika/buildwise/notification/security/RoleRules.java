@@ -42,6 +42,8 @@ public class RoleRules implements HandlerInterceptor {
     private static final List<Rule> RULES = List.of(
             // seulement les siennes : voir service/ScopedNotificationService
             new Rule(READ, "/notifications/**", "une notification", Set.of(ADMIN, PM, SITE, ACHATS, DIR)),
+            // écrire à quelqu'un : les services passent par RabbitMQ, aucun écran ne le fait
+            new Rule(WRITE, "/notifications", "une notification", Set.of(ADMIN)),
             new Rule(WRITE, "/notifications/**", "une notification", Set.of(ADMIN, PM, SITE, ACHATS, DIR)));
 
     private static final AntPathMatcher PATHS = new AntPathMatcher();

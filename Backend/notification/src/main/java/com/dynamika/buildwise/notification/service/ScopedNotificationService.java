@@ -39,7 +39,7 @@ public class ScopedNotificationService implements INotificationService {
         return delegate.unreadCount(userId);
     }
 
-    // Un service ou le listener écrit à n'importe quel utilisateur : comme avant.
+    // Le listener ou l'administrateur écrit à n'importe quel utilisateur (voir security/RoleRules).
     @Override
     public NotificationResponse create(NotificationRequest request) {
         return delegate.create(request);

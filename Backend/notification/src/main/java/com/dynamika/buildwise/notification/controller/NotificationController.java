@@ -52,7 +52,7 @@ public class NotificationController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Envoyer un message à un utilisateur", description = "Appelé par les autres services.")
+    @Operation(summary = "Envoyer un message à un utilisateur", description = "Administrateur seulement ; les services passent par RabbitMQ.")
     public NotificationResponse create(@Valid @RequestBody NotificationRequest request) {
         log.info("requête reçue sur le port {}", port);   // pour voir la Gateway alterner entre deux instances
         return service.create(request);

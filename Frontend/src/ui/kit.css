@@ -508,11 +508,11 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 .down-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 24px 0; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line)); border-radius: var(--r-ctl); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); font-size: 0.875rem; }
 .down-banner .icon { color: var(--warn-ink); flex: none; }
 .down-banner span { flex: 1; min-width: 200px; }
-.toast-error { background: var(--danger); color: var(--on-danger); }
-.toast-error .icon { color: inherit; }
-.toast-error { pointer-events: auto; }
-.toast-error .icon-btn { width: 26px; height: 26px; margin: -4px -8px -4px 2px; color: inherit; }
-.toast-error .icon-btn:hover { background: color-mix(in srgb, var(--on-danger) 18%, transparent); color: inherit; }
+.toast.toast-error { background: var(--danger); color: var(--on-danger); }
+.toast.toast-error .icon { color: inherit; }
+.toast.toast-error { pointer-events: auto; }
+.toast.toast-error .icon-btn { width: 26px; height: 26px; margin: -4px -8px -4px 2px; color: inherit; }
+.toast.toast-error .icon-btn:hover { background: color-mix(in srgb, var(--on-danger) 18%, transparent); color: inherit; }
 .form-alert:empty { margin-top: -14px; } /* zone d'annonce vide : pas de rangée de plus dans la grille */
 .file-add:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
 

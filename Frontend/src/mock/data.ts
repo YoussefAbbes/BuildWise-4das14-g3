@@ -124,7 +124,8 @@ const noTask: Task = { id: '', ref: '', projectId: '', phaseId: '', name: 'Tâch
 export const taskById = (id: string) => tasks.find((t) => t.id === id) ?? noTask
 export const phaseName = (id: string) => phases.find((p) => p.id === id)?.name ?? '—'
 
-export interface Worker { id: string; fullName: string; skills: Skill[]; rate: number; score: number; reviews: number; phone: string }
+/** `nameOnly` : l'équipe (workforce) ne répond pas ; le nom vient des évaluations, le taux et les compétences sont inconnus. */
+export interface Worker { id: string; fullName: string; skills: Skill[]; rate: number; score: number; reviews: number; phone: string; nameOnly?: boolean }
 export const workers: Worker[] = [
   { id: 'w1', fullName: 'Amine Gharbi', skills: ['MASON'], rate: 14, score: 4.6, reviews: 12, phone: '+216 22 418 903' },
   { id: 'w2', fullName: 'Walid Ferchichi', skills: ['MASON', 'LABORER'], rate: 12, score: 4.1, reviews: 8, phone: '+216 98 102 554' },
@@ -140,6 +141,10 @@ export const workers: Worker[] = [
 ]
 const noWorker: Worker = { id: '', fullName: 'Ouvrier supprimé', skills: [], rate: 0, score: 0, reviews: 0, phone: '' }
 export const workerById = (id: string) => workers.find((w) => w.id === id) ?? noWorker
+
+export type Medal = 'gold' | 'silver' | 'bronze'
+/** Médaille de la carte d'un ouvrier. Moins de 3 avis : jamais l'or, un seul 5 sur 5 ne suffit pas. */
+export const medalOf = (w: Worker): Medal | null => (!w.reviews || w.score < 3 ? null : w.score >= 4.5 && w.reviews >= 3 ? 'gold' : w.score >= 4 ? 'silver' : 'bronze')
 
 export interface Assignment { id: string; workerId: string; taskId: string; from: string; to: string }
 export const assignments: Assignment[] = tasks.flatMap((t) =>

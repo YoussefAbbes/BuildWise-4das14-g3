@@ -17,6 +17,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class EventRelay {
     private static final Logger log = LoggerFactory.getLogger(EventRelay.class);
 
+    /** Cette instance du service : LiveEventListener reconnaît ainsi ses propres messages. */
+    static final String INSTANCE = UUID.randomUUID().toString();
+
     private final RabbitTemplate rabbit;
 
     public EventRelay(RabbitTemplate rabbit) {
@@ -34,6 +37,7 @@ public class EventRelay {
             rabbit.convertAndSend(EventsConfig.EXCHANGE, event.eventName(), event, message -> {
                 // un identifiant par message : un service qui le reçoit deux fois peut le reconnaître
                 message.getMessageProperties().setMessageId(UUID.randomUUID().toString());
+                message.getMessageProperties().setAppId(INSTANCE);
                 return message;
             });
         } catch (RuntimeException e) {

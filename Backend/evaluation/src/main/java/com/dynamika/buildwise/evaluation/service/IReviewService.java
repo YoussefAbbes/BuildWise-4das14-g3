@@ -12,6 +12,11 @@ public interface IReviewService {
 
     ReviewResponse findById(UUID id);
 
+    /** L'avis avant une écriture : le contrôle d'entreprise y est plus strict (voir ScopedReviewService). */
+    default ReviewResponse findForWrite(UUID id) {
+        return findById(id);
+    }
+
     ReviewResponse create(ReviewRequest request);
 
     ReviewResponse update(UUID id, ReviewUpdateRequest request);

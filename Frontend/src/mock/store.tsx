@@ -2,7 +2,7 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { defaultPalette, type Palette } from './default-palette'
 import type { Theme } from './themes'
-import { demoAccounts, setLive, users, type Role, type User } from './data'
+import { demoAccounts, setLive, users, workers, type Role, type User } from './data'
 import { ApiError, getSession, onSessionExpired, setSessionUser, signIn as apiSignIn, signOut as apiSignOut } from '../api/http'
 import type { Kind, Values } from '../api/actions'
 
@@ -270,6 +270,8 @@ interface Ctx {
   down: string[]
   signIn: (email: string, password: string) => Promise<void>
   reload: () => Promise<void>
+  /** Avis suivis en direct : `on`, la liaison est ouverte ; `workerId`, le dernier ouvrier dont un avis a changé. */
+  liveReviews: { on: boolean; workerId?: string }
   /** Crée (sans id) ou modifie. Lève ApiError : le formulaire affiche le refus du service. */
   save: (kind: Kind, values: Values, id?: string) => Promise<string>
   /** Minutes pendant lesquelles ce compte peut encore corriger ou supprimer l'élément qu'il a créé (0 : délai passé, ou pas le sien). */
@@ -416,6 +418,28 @@ export function MockProvider({ children }: { children: ReactNode }) {
     bump()
   }, [bump])
   useEffect(() => { if (account) reload().finally(() => setLoading(false)) }, [account, reload])
+  // Avis en direct : le service signale un changement, l'écran relit ses données par les routes habituelles.
+  const [liveReviews, setLiveReviews] = useState<{ on: boolean; workerId?: string }>({ on: false })
+  const follows = account && account.role !== 'ADMIN' && account.role !== 'PURCHASING_MANAGER' ? account : null
+  useEffect(() => {
+    if (!follows) return
+    let timer = 0, ended = false, stop = () => {}
+    void Promise.all([import('../api/stream'), import('../api/live')]).then(([{ followReviews }, { load: loadData, serviceLabel }]) => {
+      if (ended) return
+      stop = followReviews(({ alert, workerId, mark }) => {
+        clearTimeout(timer) // un avis fait deux signaux (la note, puis les critères) : une seule relecture
+        timer = window.setTimeout(async () => {
+          const next = (await loadData(follows, ['evaluation'])).map((s) => serviceLabel[s])
+          if (ended) return
+          setDown((prev) => (prev.length === next.length && prev.every((x, i) => x === next[i]) ? prev : next))
+          if (workerId) setLiveReviews((l) => ({ ...l, workerId }))
+          bump()
+        }, 400)
+        if (alert && workerId) toast(`Alerte sécurité : ${workers.find((w) => w.id === workerId)?.fullName ?? 'un ouvrier'} a reçu ${mark} sur 5 en sécurité.`, true)
+      }, (on) => setLiveReviews((l) => (l.on === on ? l : { ...l, on })))
+    })
+    return () => { ended = true; clearTimeout(timer); stop(); setLiveReviews({ on: false }) }
+  }, [follows, bump, toast])
   // les messages du compte qui part ne restent pas pour le suivant
   const leave = useCallback(() => { setLive(false); setAccount(null); setDown((p) => (p.length ? [] : p)); setToasts([]); location.hash = '/' }, [])
   useEffect(() => onSessionExpired(() => { leave(); toast('Session expirée : reconnectez-vous.', true) }), [leave, toast])
@@ -452,10 +476,10 @@ export function MockProvider({ children }: { children: ReactNode }) {
 
   const live = Boolean(account)
   const value = useMemo(
-    () => ({ settings, set, setPalette, setTheme, ...route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, updateMe, reload, save, grace, remove, act, ask }),
+    () => ({ settings, set, setPalette, setTheme, ...route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, updateMe, reload, liveReviews, save, grace, remove, act, ask }),
     // rev force un nouveau contexte quand les tableaux partagés de data.ts changent
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings, set, setPalette, setTheme, route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, updateMe, reload, save, grace, remove, act, ask, rev],
+    [settings, set, setPalette, setTheme, route, go, toast, dismiss, user, signInAs, signOut, live, loading, down, signIn, updateMe, reload, liveReviews, save, grace, remove, act, ask, rev],
   )
   const overlays = useMemo(() => ({ toasts, dismiss, question }), [toasts, dismiss, question])
   return (

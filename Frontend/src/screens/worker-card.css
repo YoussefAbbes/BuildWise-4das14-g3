@@ -1,0 +1,58 @@
+/* Carte d'un ouvrier (WorkerCard.tsx). Elle redéfinit les jetons de couleur : le pentagone et les boutons suivent sans règle à eux. */
+.wcard {
+  --metal: #7f93b8; --metal-ink: #0b1233;
+  --surface: #0e1a48; --ink: #f2f4fa; --muted: #b4bfd8; --line: #2b3a72; --hair: #2b3a72; --side-line: #5a6da6;
+  --series: var(--metal); --accent: var(--metal); --warn: #f0b429; --spark: #ff8a4c;
+  --tx: 0; --ty: 0;
+  width: 100%; max-width: 400px; margin-inline: auto; perspective: 1100px; color: var(--ink);
+}
+.wcard[data-medal='gold'] { --metal: #ecbc4b; }
+.wcard[data-medal='silver'] { --metal: #ccd4e2; }
+.wcard[data-medal='bronze'] { --metal: #d08f5e; }
+
+.wcard-turn { display: grid; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.3, 1.2, 0.4, 1); transform: rotateX(calc(var(--ty) * -9deg)) rotateY(calc(var(--tx) * 11deg)); }
+.wcard:hover .wcard-turn { transition-duration: 0.22s; transition-timing-function: ease-out; }
+.wcard[data-back] .wcard-turn { transform: rotateY(180deg); }
+/* le retournement garde sa durée, même souris dessus */
+.wcard[data-back]:hover .wcard-turn, .wcard:has(.wcard-face:first-child .b:active):hover .wcard-turn { transition-duration: 0.7s; }
+
+.wcard-face {
+  grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; backface-visibility: hidden;
+  border: 2px solid var(--metal); border-radius: var(--r-card); background: var(--surface);
+}
+.wcard-back { transform: rotateY(180deg); padding-top: 20px; }
+.wcard-face > .b { margin: auto 20px 20px; justify-content: center; border-color: var(--side-line); background: transparent; color: var(--ink); }
+.wcard-face > .b:hover { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 16%, transparent); }
+
+.wcard-top { position: relative; display: flex; align-items: flex-start; justify-content: space-between; padding: 14px 20px 62px; background: linear-gradient(var(--metal), var(--metal)) top / 100% calc(100% - 60px) no-repeat; color: var(--metal-ink); }
+.wcard-score { font-size: 4.75rem; font-weight: 800; line-height: 0.95; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.wcard-medal { display: grid; padding-top: 6px; text-align: right; font-size: 0.875rem; font-weight: 500; }
+.wcard-medal strong { font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.wcard-foil { position: absolute; inset: auto 0 0; height: 60px; pointer-events: none; }
+.wcard-foil i { display: block; height: 12px; background: var(--metal); }
+/* reflet qui suit l'inclinaison */
+.wcard-top::after { content: ''; position: absolute; inset: 0 0 60px; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%) calc(50% + var(--tx) * 130%) 0 / 260% 100% no-repeat; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+.wcard:hover .wcard-top::after { opacity: 1; }
+
+/* reflet unique quand un avis arrive en direct */
+.wcard-fresh { position: absolute; inset: 0 0 60px; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.85) 50%, transparent 65%) 130% 0 / 260% 100% no-repeat; pointer-events: none; animation: wcard-fresh 1.1s 0.1s ease-out both; }
+@keyframes wcard-fresh { from { background-position: 130% 0; } to { background-position: -40% 0; } }
+
+.wcard-id { padding: 0 20px; }
+.wcard-id h3 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.wcard-id p { color: var(--muted); font-size: 0.875rem; }
+.wcard .radar { padding: 4px 14px 18px; }
+.wcard .state { flex: 1; padding: 40px 20px; }
+
+.wcard-reviews { flex: 1; margin: 12px 0 0; padding: 0 20px; list-style: none; }
+.wcard-reviews li { padding: 12px 0; border-top: 1px solid var(--line); }
+.wcard-reviews li > p:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.wcard-text { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 0.875rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.wcard-reviews small { color: var(--muted); font-size: 0.8125rem; }
+.wcard-rule { padding: 0 20px 14px; color: var(--muted); font-size: 0.8125rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wcard { --tx: 0 !important; --ty: 0 !important; }
+  .wcard .wcard-turn { transition: none; }
+  .wcard-fresh { display: none; }
+}

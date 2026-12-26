@@ -14,6 +14,8 @@ export const MAP_CREDIT = env.VITE_MAP_CREDIT || '© contributeurs OpenStreetMap
 /** Serveur de secours, pris tout seul quand le premier ne répond plus (voir interactive-map.tsx). Vide : pas de secours. */
 export const MAP_TILES_ALT = env.VITE_MAP_TILES_ALT ?? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'
 export const MAP_CREDIT_ALT = env.VITE_MAP_CREDIT_ALT || 'Tuiles © Esri'
+/** Service de transcription (github.com/malekchine/transcriber), par exemple http://localhost:8090. Vide : pas de bouton « Dicter ». */
+export const SPEECH_URL = (env.VITE_SPEECH_URL ?? '').replace(/\/$/, '')
 
 const id = (base: string) => (x: string) => `${base}/${x}`
 const files = (base: (x: string) => string) => (x: string, name?: string) => `${base(x)}${name ? `/${encodeURIComponent(name)}` : ''}`
@@ -38,6 +40,7 @@ export const endpoints = {
   // evaluation
   reviews: '/reviews', review: id('/reviews'), scores: '/scores',
   // les cinq critères d'un avis ont leur propre stockage dans le service évaluation ; l'origine d'une tâche (auteur, heure) dans planning
+  reviewStream: '/reviews/stream', reviewAnalysis: '/reviews/analyse',
   reviewCriteria: '/reviews/criteria', reviewCriteriaOf: (r: string) => `/reviews/${r}/criteria`, taskOrigin: (t: string) => `/tasks/${t}/origin`,
   // materials
   materials: '/materials', material: id('/materials'),

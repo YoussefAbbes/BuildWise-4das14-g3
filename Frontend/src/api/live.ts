@@ -208,6 +208,11 @@ function derive() {
   }
   for (const t of d.tasks) t.start = minStart.get(t.id) ?? t.due
 
+  // workforce éteint et jamais lu : les évaluations gardent le nom des ouvriers notés, les avis restent donc lisibles
+  if (d.LIVE && down.includes('workforce') && d.workers.every((w) => w.nameOnly)) {
+    d.fill(d.workers, scores.map((s) => ({ ...blank.worker, id: s.workerId as string, fullName: (s.fullName as string) || 'Ouvrier sans nom', skills: [], rate: 0, nameOnly: true })))
+  }
+
   const scoreByWorker = new Map<string, Dto>()
   for (const s of scores) if (!scoreByWorker.has(s.workerId)) scoreByWorker.set(s.workerId, s)
   for (const w of d.workers) {

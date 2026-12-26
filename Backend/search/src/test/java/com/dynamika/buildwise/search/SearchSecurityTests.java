@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import com.dynamika.buildwise.search.controller.SearchController;
 import com.dynamika.buildwise.search.enums.SearchType;
 import com.dynamika.buildwise.search.model.MaterialDoc;
 import com.dynamika.buildwise.search.model.ProjectDoc;
@@ -16,10 +17,13 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 class SearchSecurityTests {
     private static final String COMPANY_ID = "c0000000-0000-0000-0000-000000000001";
@@ -100,6 +104,28 @@ class SearchSecurityTests {
         verify(delegate).update(SearchType.WORKERS, fields);
         verify(delegate).find(SearchType.MATERIALS, materialId);
         verify(delegate).delete(SearchType.MATERIALS, materialId);
+    }
+
+    @Test
+    void alertsAreLimitedToTheCallersCompany() {
+        SearchEngine delegate = mock(SearchEngine.class);
+        UUID id = UUID.randomUUID();
+        authenticate(List.of("PROJECT_MANAGER"), COMPANY_ID);
+
+        new ScopedSearchService(delegate).find(SearchType.ALERTS, id);
+
+        verify(delegate).find(SearchType.ALERTS, id, COMPANY_ID);
+    }
+
+    // L'index se remplit par les événements : aucune adresse HTTP n'écrit ni ne supprime un document.
+    @Test
+    void reindexIsTheOnlyWriteEndpoint() {
+        List<String> writes = java.util.Arrays.stream(SearchController.class.getDeclaredMethods())
+                .map(m -> AnnotatedElementUtils.findMergedAnnotation(m, RequestMapping.class))
+                .filter(r -> r != null && !List.of(r.method()).equals(List.of(RequestMethod.GET)))
+                .flatMap(r -> java.util.Arrays.stream(r.path())).toList();
+
+        assertEquals(List.of("/reindex"), writes);
     }
 
     @Test

@@ -40,6 +40,9 @@ public class SearchEventListener {
             return;
         }
         search.save(SearchType.PROJECTS, new ProjectDoc(e.projectId(), e.companyId(), e.name(), e.status()));
+        // Budgets et alertes gardent une copie du nom ; les tâches sont réannoncées par planning.
+        search.renameProject(SearchType.BUDGETS, e.projectId(), e.name());
+        search.renameProject(SearchType.ALERTS, e.projectId(), e.name());
     }
 
     @RabbitListener(queues = EventsConfig.PROJECT_DELETED_QUEUE)
@@ -51,6 +54,7 @@ public class SearchEventListener {
         search.deleteByField(SearchType.PROJECTS, "id", e.projectId());
         search.deleteByField(SearchType.TASKS, "projectId", e.projectId());
         search.deleteByField(SearchType.BUDGETS, "projectId", e.projectId());
+        search.deleteByField(SearchType.ALERTS, "projectId", e.projectId());
     }
 
     @RabbitListener(queues = EventsConfig.TASK_UPSERTED_QUEUE)
@@ -185,7 +189,11 @@ public class SearchEventListener {
             ignored(e);
             return;
         }
-        search.save(SearchType.ALERTS, new AlertDoc(alertId(messageId, e), projectName(e.projectId()),
+        ProjectDoc project = findProject(e.projectId(), e);
+        if (project == null) {
+            return;
+        }
+        search.save(SearchType.ALERTS, new AlertDoc(alertId(messageId, e), project.companyId(), project.id(), project.name(),
                 AlertKind.TASK_DELAY, "Tâche " + e.taskId() + " en retard de " + e.daysLate() + " jour(s)"));
     }
 
@@ -196,7 +204,11 @@ public class SearchEventListener {
             ignored(e);
             return;
         }
-        search.save(SearchType.ALERTS, new AlertDoc(alertId(messageId, e), projectName(e.projectId()),
+        ProjectDoc project = findProject(e.projectId(), e);
+        if (project == null) {
+            return;
+        }
+        search.save(SearchType.ALERTS, new AlertDoc(alertId(messageId, e), project.companyId(), project.id(), project.name(),
                 AlertKind.BUDGET_OVERRUN, "Dépassement de budget prévu : projection " + e.projection()
                         + " pour un budget de " + e.budget() + " (écart " + e.gap() + ")"));
     }
@@ -204,15 +216,6 @@ public class SearchEventListener {
     static UUID alertId(String messageId, Object event) {
         String source = messageId != null ? messageId : event.toString();
         return UUID.nameUUIDFromBytes(source.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private String projectName(UUID projectId) {
-        try {
-            String name = ((ProjectDoc) search.find(SearchType.PROJECTS, projectId)).name();
-            return name != null ? name : projectId.toString();
-        } catch (NotFoundException notIndexed) {
-            return projectId.toString();
-        }
     }
 
     private ProjectDoc findProject(UUID projectId, Object event) {

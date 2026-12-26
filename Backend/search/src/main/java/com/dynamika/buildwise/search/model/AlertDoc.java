@@ -10,6 +10,8 @@ import java.util.UUID;
 @Schema(description = "Document de l'index alerts")
 public record AlertDoc(
         @Schema(example = "f0000000-0000-0000-0000-000000000001") @NotNull UUID id,
+        @NotBlank String companyId,
+        @NotNull UUID projectId,
         @Schema(example = "Résidence Les Jasmins") @NotBlank String project,
         @Schema(example = "MATERIAL_SHORTAGE") @NotNull AlertKind kind,
         @Schema(example = "stock de ciment sous le seuil") @NotBlank String detail) {}

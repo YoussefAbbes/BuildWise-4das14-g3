@@ -18,4 +18,6 @@ public interface ISearchService {
     void delete(SearchType type, UUID id);
 
     void deleteByField(SearchType type, String field, UUID id);
+
+    void renameProject(SearchType type, UUID projectId, String name);
 }

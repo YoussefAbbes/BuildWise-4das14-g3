@@ -70,6 +70,8 @@ public class ElasticsearchIndexConfig {
                     "name":{"type":"text","analyzer":"buildwise_french","fields":{"fuzzy":{"type":"text","analyzer":"standard"}}}
                     """;
             case ALERTS -> """
+                    "companyId":{"type":"keyword"},
+                    "projectId":{"type":"keyword"},
                     "project":{"type":"text","analyzer":"buildwise_french","fields":{"fuzzy":{"type":"text","analyzer":"standard"}}},
                     "kind":{"type":"keyword"},
                     "detail":{"type":"text","analyzer":"buildwise_french","fields":{"fuzzy":{"type":"text","analyzer":"standard"}}}

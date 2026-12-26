@@ -17,6 +17,7 @@ import org.springframework.data.elasticsearch.core.query.DeleteQuery;
 import org.springframework.data.elasticsearch.core.query.Query;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.core.query.StringQuery;
+import org.springframework.data.elasticsearch.core.query.UpdateQuery;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -96,6 +97,17 @@ public class ElasticsearchSearchEngine implements SearchEngine {
                 {"term":{"%s":%s}}
                 """.formatted(field, json.writeValueAsString(id.toString())));
         operations.delete(DeleteQuery.builder(query).build(), Map.class, coordinates(type));
+        operations.indexOps(coordinates(type)).refresh();
+    }
+
+    @Override
+    public void renameProject(SearchType type, UUID projectId, String name) {
+        Query query = new StringQuery("""
+                {"term":{"projectId":%s}}
+                """.formatted(json.writeValueAsString(projectId.toString())));
+        operations.updateByQuery(UpdateQuery.builder(query).withLang("painless")
+                .withScript("ctx._source.project = params.name").withParams(Map.of("name", name)).build(),
+                coordinates(type));
         operations.indexOps(coordinates(type)).refresh();
     }
 

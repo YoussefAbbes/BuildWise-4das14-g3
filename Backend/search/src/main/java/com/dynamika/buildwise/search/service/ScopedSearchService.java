@@ -2,6 +2,7 @@ package com.dynamika.buildwise.search.service;
 
 import com.dynamika.buildwise.search.config.CompanyFilterConfig;
 import com.dynamika.buildwise.search.enums.SearchType;
+import com.dynamika.buildwise.search.model.AlertDoc;
 import com.dynamika.buildwise.search.model.ProjectDoc;
 import com.dynamika.buildwise.search.model.BudgetDoc;
 import com.dynamika.buildwise.search.model.TaskDoc;
@@ -43,6 +44,8 @@ public class ScopedSearchService implements ISearchService {
             CompanyFilterConfig.requireOwnership(type, task.companyId());
         } else if (doc instanceof BudgetDoc budget) {
             CompanyFilterConfig.requireOwnership(type, budget.companyId());
+        } else if (doc instanceof AlertDoc alert) {
+            CompanyFilterConfig.requireOwnership(type, alert.companyId());
         }
         return delegate.save(type, doc);
     }
@@ -81,5 +84,10 @@ public class ScopedSearchService implements ISearchService {
     @Override
     public void deleteByField(SearchType type, String field, UUID id) {
         delegate.deleteByField(type, field, id);
+    }
+
+    @Override
+    public void renameProject(SearchType type, UUID projectId, String name) {
+        delegate.renameProject(type, projectId, name);
     }
 }

@@ -87,7 +87,7 @@ function ProjectManagerV3() {
               <strong>{p.name}</strong>
               <span>{p.city} · {projectStatusLabel[p.status]}</span>
               <Blocks value={p.progress} label={`Avancement ${p.progress} %`} />
-              <span className="strip-flags">{mine.length ? [...new Set(mine.map((a) => a.kind))].map((k) => { const n = mine.filter((a) => a.kind === k).length; return <span key={k}><PixelSeverity kind={k} />{alertWord[k]}{n > 1 && ` × ${n}`}</span> }) : <span>{p.status === 'PLANNED' ? `Démarre le ${shortDate(p.start)}` : 'Rien à signaler'}</span>}</span>
+              <span className="strip-flags">{mine.length ? [...new Set(mine.map((a) => a.kind))].map((k) => { const n = mine.filter((a) => a.kind === k).length; return <span key={k}><PixelSeverity kind={k} />{alertWord[k]}{n > 1 && ` × ${n}`}</span> }) : <span>{p.status === 'PLANNED' ? `${p.start < TODAY ? 'Devait démarrer' : 'Démarre'} le ${shortDate(p.start)}` : 'Rien à signaler'}</span>}</span>
               <Icon name="arrowRight" size={16} />
             </>
           )

@@ -1,0 +1,129 @@
+# Un service dans Docker sur votre PC, relié à la plateforme du Dell (Gateway, Keycloak, planning, notification, RabbitMQ).
+# WireGuard allumé, puis :   docker compose -f docker-compose.dell.yml up -d --build materials
+# Dans .env : MON_IP (votre adresse 10.66.0.x) et RABBIT_PASSWORD (celui de integration.env, dans le zip de l'équipe).
+# Un service ne tourne que sur UN PC à la fois : chacun a sa propre base, et ils se partageraient les messages.
+name: buildwise-dell
+
+x-dell: &dell
+  JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC
+  # l'adresse que la Gateway appelle : celle du PC dans le tunnel, pas celle du conteneur
+  EUREKA_INSTANCE_IPADDRESS: ${MON_IP:?ajoutez MON_IP=10.66.0.x dans .env}
+  SPRING_CLOUD_INETUTILS_PREFERREDNETWORKS: ""
+  BUILDWISE_SECURITY_ENABLED: "true"
+  BUILDWISE_SYNC_ENABLED: "true"
+  BUILDWISE_EVENTS_ENABLED: "true"
+  SPRING_RABBITMQ_HOST: 10.66.0.10
+  SPRING_RABBITMQ_PORT: 5672
+  SPRING_RABBITMQ_USERNAME: buildwise
+  SPRING_RABBITMQ_PASSWORD: ${RABBIT_PASSWORD:?ajoutez RABBIT_PASSWORD dans .env (zip de l'équipe, integration.env)}
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+
+services:
+  workforce:
+    build: ./Backend/workforce
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-workforce:1.0
+    environment:
+      <<: *dell
+      SPRING_MONGODB_URI: mongodb://mongo:27017/workforce_db?replicaSet=rs0&directConnection=true
+      BUILDWISE_VISION_ENABLED: ${BUILDWISE_VISION_ENABLED:-false}
+      BUILDWISE_VISION_URL: ${BUILDWISE_VISION_URL:-}
+      BUILDWISE_ASSISTANT_URL: http://10.66.0.10:18080
+    ports: ["${MON_IP}:8084:8084"]
+    depends_on: { mongo: { condition: service_healthy } }
+    restart: on-failure
+
+  materials:
+    build: ./Backend/materials
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-materials:1.0
+    environment:
+      <<: *dell
+      SPRING_MONGODB_URI: mongodb://mongo:27017/materials_db?replicaSet=rs0&directConnection=true
+      SPRING_DATA_REDIS_HOST: redis
+    ports: ["${MON_IP}:8085:8085"]
+    depends_on: { mongo: { condition: service_healthy }, redis: { condition: service_started } }
+    restart: on-failure
+
+  budget:
+    build: ./Backend/budget
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-budget:1.0
+    environment:
+      <<: *dell
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/budget_db
+      SPRING_DATASOURCE_USERNAME: buildwise
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-buildwise-db}
+      SPRING_DATA_REDIS_HOST: redis
+    ports: ["${MON_IP}:8086:8086"]
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_started } }
+    restart: on-failure
+
+  evaluation:
+    build: ./Backend/evaluation
+    image: ${EVALUATION_IMAGE:-youssefx2/buildwise-evaluation:1.0}
+    environment:
+      <<: *dell
+      SPRING_MONGODB_URI: mongodb://mongo:27017/evaluation_db?directConnection=true
+      SPRING_DATA_REDIS_HOST: redis
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports: ["${MON_IP}:8088:8088"]
+    depends_on: { mongo: { condition: service_healthy }, redis: { condition: service_started } }
+    restart: on-failure
+
+  search:
+    build: ./Backend/search
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-search:1.0
+    environment:
+      <<: *dell
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      # « Mettre à jour la recherche » relit les données par la Gateway, où que soit chaque service
+      PLANNING_URL: http://10.66.0.10:18080
+      WORKFORCE_URL: http://10.66.0.10:18080
+      MATERIALS_URL: http://10.66.0.10:18080
+      BUDGET_URL: http://10.66.0.10:18080
+      EVALUATION_URL: http://10.66.0.10:18080
+    ports: ["${MON_IP}:8082:8082"]
+    depends_on: { elasticsearch: { condition: service_healthy } }
+    restart: on-failure
+
+  # l'application, sur la Gateway du Dell : http://localhost:3001
+  front:
+    build: { context: ./Frontend, args: { VITE_SPEECH_URL: "${SPEECH_URL:-}" } }
+    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-front:1.0
+    ports: ["127.0.0.1:3001:80"]
+    configs: [{ source: front-dell, target: /etc/nginx/conf.d/default.conf }]
+    restart: on-failure
+
+  # ---------- les bases, reprises de docker-compose.yml ; leurs données sont à part ----------
+  mongo: { extends: { file: docker-compose.yml, service: mongo } }
+  postgres: { extends: { file: docker-compose.yml, service: postgres } }
+  redis: { extends: { file: docker-compose.yml, service: redis } }
+  elasticsearch: { extends: { file: docker-compose.yml, service: elasticsearch } }
+
+configs:
+  budget-db:
+    content: CREATE DATABASE budget_db;
+  # comme Frontend/nginx.conf, avec l'adresse du Dell
+  front-dell:
+    content: |
+      server {
+          listen 80;
+          root /usr/share/nginx/html;
+          client_max_body_size 56m;
+          location /api/ {
+              proxy_pass http://10.66.0.10:18080/;
+              proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
+              proxy_buffering off;
+              proxy_read_timeout 120s;
+          }
+          location /assets/ { expires 1y; }
+          location / {
+              try_files $$uri /index.html;
+              add_header Cache-Control no-cache;
+          }
+      }
+
+volumes:
+  mongo-data:
+  postgres-data:
+  es-data:

@@ -6,8 +6,8 @@ import java.util.Map;
 import java.util.UUID;
 
 public interface ISearchService {
-    // type null : les quatre index. Résultat : nom de l'index -> documents trouvés.
-    Map<String, List<Map<String, Object>>> search(String q, SearchType type);
+    // type null : tous les index autorisés. Résultat : nom de l'index -> documents trouvés.
+    Map<String, List<Map<String, Object>>> search(String q, SearchType type, int page, int size);
 
     <T> T save(SearchType type, T doc);
 
@@ -16,4 +16,6 @@ public interface ISearchService {
     Object find(SearchType type, UUID id);
 
     void delete(SearchType type, UUID id);
+
+    void deleteByField(SearchType type, String field, UUID id);
 }

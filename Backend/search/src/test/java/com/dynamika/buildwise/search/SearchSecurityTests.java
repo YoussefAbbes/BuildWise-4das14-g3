@@ -10,7 +10,7 @@ import com.dynamika.buildwise.search.model.MaterialDoc;
 import com.dynamika.buildwise.search.model.ProjectDoc;
 import com.dynamika.buildwise.search.security.RoleRules;
 import com.dynamika.buildwise.search.service.ScopedSearchService;
-import com.dynamika.buildwise.search.service.SearchService;
+import com.dynamika.buildwise.search.service.SearchEngine;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -47,8 +47,8 @@ class SearchSecurityTests {
     }
 
     @Test
-    void projectLookupUsesCompanyScopedMeilisearchQuery() {
-        SearchService delegate = mock(SearchService.class);
+    void projectLookupUsesCompanyScopedElasticsearchQuery() {
+        SearchEngine delegate = mock(SearchEngine.class);
         UUID id = UUID.randomUUID();
         authenticate(List.of("PROJECT_MANAGER"), COMPANY_ID);
 
@@ -85,7 +85,7 @@ class SearchSecurityTests {
 
     @Test
     void anyAuthenticatedRoleCanWriteToSharedIndexes() {
-        SearchService delegate = mock(SearchService.class);
+        SearchEngine delegate = mock(SearchEngine.class);
         ScopedSearchService scoped = new ScopedSearchService(delegate);
         authenticate(List.of("PURCHASING_MANAGER"), COMPANY_ID);
         MaterialDoc material = new MaterialDoc(UUID.randomUUID(), "Ciment");
@@ -104,7 +104,7 @@ class SearchSecurityTests {
 
     @Test
     void cannotWriteAProjectForAnotherCompany() {
-        SearchService delegate = mock(SearchService.class);
+        SearchEngine delegate = mock(SearchEngine.class);
         ScopedSearchService scoped = new ScopedSearchService(delegate);
         authenticate(List.of("PROJECT_MANAGER"), COMPANY_ID);
         ProjectDoc otherCompanyProject = new ProjectDoc(UUID.randomUUID(),

@@ -27,7 +27,9 @@ public final class RoleRules {
             SearchType.PROJECTS, new Rule("les chantiers", Set.of(PM, SITE, ACHATS, DIR)),
             SearchType.WORKERS, new Rule("les ouvriers", Set.of(PM, SITE, DIR)),
             SearchType.MATERIALS, new Rule("les matériaux", Set.of(PM, SITE, ACHATS, DIR)),
-            SearchType.ALERTS, new Rule("les alertes", Set.of(PM, ACHATS, DIR)));
+            SearchType.ALERTS, new Rule("les alertes", Set.of(PM, ACHATS, DIR)),
+            SearchType.TASKS, new Rule("les tâches", Set.of(PM, SITE, DIR)),
+            SearchType.BUDGETS, new Rule("les budgets et dépenses", Set.of(PM, DIR)));
 
     private RoleRules() {}
 

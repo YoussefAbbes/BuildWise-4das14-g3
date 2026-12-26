@@ -15,7 +15,7 @@
     <artifactId>search</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>search</name>
-    <description>BuildWise search : recherche plein texte (Meilisearch)</description>
+    <description>BuildWise search : recherche plein texte avec Elasticsearch</description>
 
     <properties>
         <java.version>17</java.version>
@@ -64,11 +64,10 @@
             <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- Client Meilisearch, sans <type>pom</type> (erreur du README). Il tourne sur OkHttp 4.12.0 imposé par Spring Cloud : ne pas monter OkHttp en 5.x -->
+        <!-- Version de Spring Data Elasticsearch gérée par le BOM Spring Boot 4.1.1. -->
         <dependency>
-            <groupId>com.meilisearch.sdk</groupId>
-            <artifactId>meilisearch-java</artifactId>
-            <version>0.22.1</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-elasticsearch</artifactId>
         </dependency>
 
         <!-- Validate Keycloak access tokens when buildwise.security.enabled=true. -->

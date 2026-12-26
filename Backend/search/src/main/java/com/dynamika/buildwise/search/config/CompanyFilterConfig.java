@@ -9,7 +9,8 @@ import org.springframework.security.access.AccessDeniedException;
 @Configuration
 public class CompanyFilterConfig {
     public static boolean isScoped(SearchType type) {
-        return type == SearchType.PROJECTS || type == SearchType.WORKERS;
+        return type == SearchType.PROJECTS || type == SearchType.WORKERS
+                || type == SearchType.TASKS || type == SearchType.BUDGETS;
     }
 
     public static Optional<String> currentCompanyId() {

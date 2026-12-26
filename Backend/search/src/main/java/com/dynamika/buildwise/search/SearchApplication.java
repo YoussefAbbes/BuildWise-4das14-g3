@@ -10,7 +10,7 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 @SpringBootApplication
 @EnableDiscoveryClient
 @OpenAPIDefinition(info = @Info(title = "BuildWise - search", version = "1.0",
-        description = "Recherche plein texte (Meilisearch) : projets, ouvriers, matériaux, alertes"),
+        description = "Recherche plein texte (Elasticsearch) : projets, ouvriers, matériaux, alertes"),
         // "/" : "Try it out" appelle l'adresse d'où vient la page Swagger (la Gateway, ou le service en direct)
         servers = @Server(url = "/", description = "Gateway ou service"))
 public class SearchApplication {

@@ -24,14 +24,32 @@ public class EventsConfig {
     public static final String MATERIAL_UPSERTED_QUEUE = "search.material-upserted";
     public static final String TASK_DELAYED_QUEUE = "search.task-delayed";
     public static final String BUDGET_OVERRUN_RISK_QUEUE = "search.budget-overrun-risk";
+    public static final String TASK_UPSERTED_QUEUE = "search.task-upserted";
+    public static final String TASK_DELETED_QUEUE = "search.task-deleted";
+    public static final String PROJECT_DELETED_QUEUE = "search.project-deleted";
+    public static final String WORKER_DELETED_QUEUE = "search.worker-deleted";
+    public static final String MATERIAL_DELETED_QUEUE = "search.material-deleted";
+    public static final String BUDGET_LINE_UPSERTED_QUEUE = "search.budget-line-upserted";
+    public static final String BUDGET_LINE_DELETED_QUEUE = "search.budget-line-deleted";
+    public static final String BUDGET_COST_UPSERTED_QUEUE = "search.budget-cost-upserted";
+    public static final String BUDGET_COST_DELETED_QUEUE = "search.budget-cost-deleted";
 
-    static final Map<String, String> QUEUES = Map.of(
-            "project.upserted", PROJECT_UPSERTED_QUEUE,
-            "worker.upserted", WORKER_UPSERTED_QUEUE,
-            "worker.rated", WORKER_RATED_QUEUE,
-            "material.upserted", MATERIAL_UPSERTED_QUEUE,
-            "task.delayed", TASK_DELAYED_QUEUE,
-            "budget.overrun-risk", BUDGET_OVERRUN_RISK_QUEUE);
+    static final Map<String, String> QUEUES = Map.ofEntries(
+            Map.entry("project.upserted", PROJECT_UPSERTED_QUEUE),
+            Map.entry("worker.upserted", WORKER_UPSERTED_QUEUE),
+            Map.entry("worker.rated", WORKER_RATED_QUEUE),
+            Map.entry("material.upserted", MATERIAL_UPSERTED_QUEUE),
+            Map.entry("task.delayed", TASK_DELAYED_QUEUE),
+            Map.entry("budget.overrun-risk", BUDGET_OVERRUN_RISK_QUEUE),
+            Map.entry("task.upserted", TASK_UPSERTED_QUEUE),
+            Map.entry("task.deleted", TASK_DELETED_QUEUE),
+            Map.entry("project.deleted", PROJECT_DELETED_QUEUE),
+            Map.entry("worker.deleted", WORKER_DELETED_QUEUE),
+            Map.entry("material.deleted", MATERIAL_DELETED_QUEUE),
+            Map.entry("budget.line-upserted", BUDGET_LINE_UPSERTED_QUEUE),
+            Map.entry("budget.line-deleted", BUDGET_LINE_DELETED_QUEUE),
+            Map.entry("budget.cost-upserted", BUDGET_COST_UPSERTED_QUEUE),
+            Map.entry("budget.cost-deleted", BUDGET_COST_DELETED_QUEUE));
 
     @Bean
     TopicExchange buildwiseEvents() {

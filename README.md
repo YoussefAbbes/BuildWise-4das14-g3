@@ -38,6 +38,8 @@ Les e-mails restent dans la boîte de test ; pour qu'ils partent vraiment, rempl
 
 L'assistant IA a son propre dépôt et sa clé d'API : son conteneur rejoint cette pile sous le nom `assistant`. Sans lui, le reste fonctionne.
 
+Les fichiers joints (certifications, bons de livraison, factures) vont dans le Floci du Dell : allumer le VPN de l'équipe. Sans lui, le reste fonctionne.
+
 Une partie seulement (peu de mémoire) : `docker compose up -d front planning`. Compose ajoute ce dont ces services dépendent.
 
 La Gateway répartit la charge : chaque requête va à la copie du service la moins occupée. `workforce` tourne en deux copies ; pour un autre nombre : `docker compose up -d --scale workforce=3`.
@@ -54,7 +56,7 @@ docker compose push
 ```
 
 Sur l'autre machine, il faut seulement `docker-compose.yml`, le dossier `docker/` et le même `.env` : `docker compose up -d` télécharge les images au lieu de les construire.
-Une machine KillerCoda a 2 Go de mémoire : y lancer une partie, `docker compose up -d front planning`, puis ouvrir les ports 3000 et 8761 (menu Traffic / Ports).
+Une machine KillerCoda a 2 Go de mémoire : y lancer une partie, `docker compose up -d front planning`, puis ouvrir le port 3000 (menu Traffic / Ports).
 
 ## Architecture
 

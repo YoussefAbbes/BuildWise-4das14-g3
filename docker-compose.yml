@@ -19,9 +19,8 @@ x-events-env: &events-env
   SPRING_RABBITMQ_USERNAME: buildwise
   SPRING_RABBITMQ_PASSWORD: ${DB_PASSWORD:-buildwise-db}
 
-# stockage des fichiers (certifications, bons de livraison, factures) : émulateur S3, il accepte n'importe quelle clé
+# fichiers (certifications, bons de livraison, factures) : le Floci du Dell, donc VPN allumé (adresse dans application.properties)
 x-s3-env: &s3-env
-  BUILDWISE_S3_ENDPOINT: http://s3:4566
   AWS_ACCESS_KEY_ID: test
   AWS_SECRET_ACCESS_KEY: test
 
@@ -43,7 +42,7 @@ services:
       EUREKA_CLIENT_REGISTERWITHEUREKA: "false"
       EUREKA_CLIENT_FETCHREGISTRY: "false"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
-    ports: ["8761:8761"]
+    ports: ["127.0.0.1:8761:8761"]   # cette machine seulement : par le VPN, les services du Dell s'inscriraient ici
     restart: on-failure
 
   gateway:
@@ -53,6 +52,8 @@ services:
       <<: *java-env
       # l'assistant IA a son propre dépôt (il lui faut une clé d'API) ; son conteneur rejoint ce réseau sous le nom « assistant »
       BUILDWISE_ASSISTANT_URL: ${ASSISTANT_URL:-http://assistant:8089}
+      # un fichier de 10 Mo met environ 10 s à rejoindre le Floci du Dell par le VPN
+      SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_HTTPCLIENT_RESPONSETIMEOUT: 30s
     ports: ["8080:8080"]
     depends_on: [eureka, keycloak, identity]
     restart: on-failure
@@ -136,7 +137,6 @@ services:
       <<: *needs-postgres
       planning: { condition: service_started }
       redis: { condition: service_started }
-      s3-buckets: { condition: service_completed_successfully }
     restart: on-failure
 
   workforce:
@@ -152,7 +152,6 @@ services:
       mongo: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       eureka: { condition: service_started }
-      s3-buckets: { condition: service_completed_successfully }
     restart: on-failure
 
   materials:
@@ -285,15 +284,6 @@ services:
       MP_SMTP_RELAY_ALL: ${SMTP_HOST:+true}
     volumes: ["mail-data:/data"]
     ports: ["127.0.0.1:8025:8025"]   # cette machine seulement : on y lit les liens d'accès
-
-  s3:
-    image: floci/floci:latest-compat
-
-  # l'émulateur ne garde rien après un arrêt : les quatre espaces sont recréés à chaque démarrage
-  s3-buckets:
-    image: curlimages/curl:8.16.0
-    command: ["-sf", "--retry", "20", "--retry-delay", "2", "--retry-all-errors", "-X", "PUT", "http://s3:4566/bw-workforce", "-X", "PUT", "http://s3:4566/bw-materials", "-X", "PUT", "http://s3:4566/bw-budget", "-X", "PUT", "http://s3:4566/bw-assistant"]
-    depends_on: [s3]
 
   # ---------- données d'exemple, à la demande ----------
   demo:

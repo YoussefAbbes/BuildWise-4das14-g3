@@ -147,6 +147,8 @@ services:
       <<: [*java-env, *events-env, *s3-env]
       BUILDWISE_SYNC_ENABLED: "true"
       SPRING_MONGODB_URI: mongodb://mongo:27017/workforce_db?replicaSet=rs0&directConnection=true
+      BUILDWISE_VISION_ENABLED: ${BUILDWISE_VISION_ENABLED:-false}
+      BUILDWISE_VISION_URL: http://vision:8080
     depends_on: &needs-mongo
       planning: { condition: service_started }
       mongo: { condition: service_healthy }
@@ -169,10 +171,13 @@ services:
 
   evaluation:
     build: ./Backend/evaluation
-    image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-evaluation:1.0
+    image: ${EVALUATION_IMAGE:-youssefx2/buildwise-evaluation:1.0}   # publiée par Youssef
     environment:
       <<: [*java-env, *events-env]
       SPRING_MONGODB_URI: mongodb://mongo:27017/evaluation_db?directConnection=true
+      # « Proposer un avis » : une seule des deux clés suffit, Groq d'abord ; sans clé, le reste fonctionne
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       SPRING_DATA_REDIS_HOST: redis
     depends_on:
       <<: *mongo-redis
@@ -285,6 +290,15 @@ services:
     volumes: ["mail-data:/data"]
     ports: ["127.0.0.1:8025:8025"]   # cette machine seulement : on y lit les liens d'accès
 
+  # ---------- inspection visuelle, à la demande : carte NVIDIA nécessaire ----------
+  vision:
+    profiles: [vision]
+    build: ./Backend/vision
+    image: buildwise-vision:1.0
+    volumes: ["vision-models:/models"]   # environ 3 Go, téléchargés au premier lancement
+    gpus: all
+    restart: on-failure
+
   # ---------- données d'exemple, à la demande ----------
   demo:
     profiles: [demo]
@@ -306,3 +320,4 @@ volumes:
   mongo-data:
   meili-data:
   mail-data:
+  vision-models:

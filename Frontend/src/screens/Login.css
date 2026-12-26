@@ -17,8 +17,8 @@
     linear-gradient(
       180deg,
       var(--bg) 0%,
-      var(--bg) 47%,
-      color-mix(in srgb, var(--bg) 88%, transparent) 72%,
+      var(--bg) max(47%, 100% - 73vw), /* écran étroit : pas avant le haut de la photo */
+      color-mix(in srgb, var(--bg) 88%, transparent) max(72%, 100% - 45vw),
       color-mix(in srgb, var(--bg) 55%, transparent) 100%
     ),
     url('../assets/login-construction.webp');
@@ -256,4 +256,5 @@
 .login .form-foot .b { width: 100%; height: var(--control-h); justify-content: center; }
 .login-done { margin-top: 14px; display: grid; gap: 12px; color: var(--muted); line-height: 1.5; }
 .login-done strong { color: var(--ink); overflow-wrap: anywhere; }
+.login-done .login-signup { margin-top: 0; text-align: left; }
 .login h1:focus { outline: none; }

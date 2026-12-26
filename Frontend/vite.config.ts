@@ -25,7 +25,14 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const base = (env.VITE_API_BASE || '/api').replace(/\/$/, '')
   // préfixe relatif : relayé, et retiré avant d'arriver à la Gateway ; adresse complète : appel direct, rien à relayer
-  const proxy = base.startsWith('/') ? { [base]: { target: env.BW_GATEWAY || 'http://localhost:8080', changeOrigin: true, rewrite: (p: string) => p.slice(base.length) } } : undefined
+  const proxy = base.startsWith('/')
+    ? env.BW_SEARCH
+      ? {
+          [`${base}/search`]: { target: env.BW_SEARCH, changeOrigin: true, rewrite: (p: string) => p.slice(base.length) },
+          [base]: { target: env.BW_GATEWAY || 'http://localhost:8080', changeOrigin: true, rewrite: (p: string) => p.slice(base.length) },
+        }
+      : { [base]: { target: env.BW_GATEWAY || 'http://localhost:8080', changeOrigin: true, rewrite: (p: string) => p.slice(base.length) } }
+    : undefined
   return {
     plugins: [stripUnusedPhosphorWeights(), react(), tailwindcss()],
     // alias shadcn « @/ » (composants copiés depuis 21st.dev / shadcn)

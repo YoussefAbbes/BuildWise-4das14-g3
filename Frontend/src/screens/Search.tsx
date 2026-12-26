@@ -1,21 +1,34 @@
 // Recherche (un appel, résultats groupés par type) et Alertes (service search).
 import { useEffect, useState } from 'react'
 import { useMock } from '../mock/store'
-import { alertKindLabel, alerts, LIVE, skillLabel, tasks, type AlertKind, type ProjectStatus, type Skill } from '../mock/data'
+import {
+  alertKindLabel, alerts, categoryLabel, costSourceLabel, frDate, LIVE, skillLabel, tasks, taskStatusLabel, tnd,
+  type AlertKind, type Category, type CostSource, type ProjectStatus, type Skill, type TaskStatus,
+} from '../mock/data'
 import { endpoints } from '../config'
 import { api } from '../api/http'
-import { Block, DataTable, EmptyState, Page, Select, Stars, type Col } from '../ui/kit'
+import { Block, Btn, DataTable, EmptyState, Page, Select, Stars, type Col } from '../ui/kit'
 import { AlertsByWeek, AlertsTable, ProjectPill } from './common'
 
 type SearchProject = { id: string; name: string; status: ProjectStatus }
 type SearchWorker = { id: string; fullName: string; skills: Skill[]; score?: number | null }
 type SearchMaterial = { id: string; name: string }
 type SearchAlert = { id: string; project: string; kind: AlertKind; detail: string }
+type SearchTask = {
+  id: string; projectId: string; project: string; name: string; status: TaskStatus
+  requiredSkill: Skill; plannedEnd: string; progress: number
+}
+type SearchBudget = {
+  id: string; projectId: string; project: string; recordType: 'BUDGET_LINE' | 'COST'
+  category: Category; amount: number; source?: CostSource; description?: string; occurredAt?: string
+}
 type SearchResponse = {
   projects?: SearchProject[]
   workers?: SearchWorker[]
   materials?: SearchMaterial[]
   alerts?: SearchAlert[]
+  tasks?: SearchTask[]
+  budgets?: SearchBudget[]
 }
 type SearchState = {
   q: string
@@ -24,13 +37,25 @@ type SearchState = {
   error?: string
 }
 
+type ReindexResult = {
+  projects: number
+  workers: number
+  materials: number
+  workerScores: number
+  tasks: number
+  budgetLines: number
+  budgetCosts: number
+  notImported: string[]
+}
+
 /** Le service ne connaît que l'identifiant de la tâche : on montre son nom. */
 const named = (detail: string) => detail.replace(/Tâche ([0-9a-f-]{36})/, (all, id: string) => { const t = tasks.find((x) => x.id === id); return t ? `« ${t.name} »` : all })
 
 export function SearchPage() {
-  const { query, go } = useMock()
+  const { query, go, user, ask, toast } = useMock()
   const q = query.get('q')?.trim() ?? ''
   const [search, setSearch] = useState<SearchState | null>(null)
+  const [importing, setImporting] = useState(false)
   useEffect(() => {
     if (!q) {
       setSearch(null)
@@ -53,6 +78,17 @@ export function SearchPage() {
   const w = current?.status === 'success' ? current.results?.workers ?? [] : []
   const m = current?.status === 'success' ? current.results?.materials ?? [] : []
   const a = current?.status === 'success' ? current.results?.alerts ?? [] : []
+  const t = current?.status === 'success' ? current.results?.tasks ?? [] : []
+  const b = current?.status === 'success' ? current.results?.budgets ?? [] : []
+  /** Les données d'avant le service de recherche : il relit tout chez les autres. */
+  async function runReindex() {
+    if (!(await ask('Relire toutes les données de votre entreprise pour la recherche ?', 'Relire'))) return
+    setImporting(true)
+    try {
+      const r = await api<ReindexResult>('POST', '/search/reindex')
+      toast(`Recherche à jour : ${r.tasks} tâches, ${r.budgetLines} lignes de budget, ${r.budgetCosts} dépenses`)
+    } catch (e) { toast(e instanceof Error ? e.message : 'La mise à jour a échoué.', true) } finally { setImporting(false) }
+  }
   const pCols: Col<SearchProject>[] = [{ label: 'Chantier', head: true, cell: (x) => x.name }, { label: 'Statut', cell: (x) => <ProjectPill s={x.status} /> }]
   const wCols: Col<SearchWorker>[] = [
     { label: 'Ouvrier', head: true, cell: (x) => x.fullName },
@@ -65,21 +101,38 @@ export function SearchPage() {
     { label: 'Chantier', cell: (x) => x.project },
     { label: 'Détail', cell: (x) => named(x.detail) },
   ]
+  const tCols: Col<SearchTask>[] = [
+    { label: 'Tâche', head: true, cell: (x) => x.name },
+    { label: 'Chantier', cell: (x) => x.project },
+    { label: 'Statut', cell: (x) => taskStatusLabel[x.status] ?? x.status },
+    { label: 'Compétence', cell: (x) => skillLabel[x.requiredSkill] ?? x.requiredSkill },
+    { label: 'Fin prévue', cell: (x) => frDate(x.plannedEnd) },
+  ]
+  const bCols: Col<SearchBudget>[] = [
+    { label: 'Chantier', head: true, cell: (x) => x.project },
+    { label: 'Budget / dépense', cell: (x) => x.recordType === 'COST' ? 'Dépense' : 'Budget prévu' },
+    { label: 'Catégorie', cell: (x) => categoryLabel[x.category] ?? x.category },
+    { label: 'Détail', cell: (x) => x.recordType === 'COST' ? `${x.description ?? ''} ${x.source ? costSourceLabel[x.source] ?? x.source : ''}`.trim() : x.description ?? 'Ligne budgétaire' },
+    { label: 'Montant', cell: (x) => tnd(Number(x.amount)) },
+  ]
   return (
-    <Page title={q ? `Recherche : « ${q} »` : 'Recherche'}>
+    <Page title={q ? `Recherche : « ${q} »` : 'Recherche'}
+      actions={LIVE && user?.role === 'PROJECT_MANAGER' && <Btn icon="search" onClick={runReindex} disabled={importing}>{importing ? 'Mise à jour…' : 'Mettre à jour la recherche'}</Btn>}>
       <form className="search-big" role="search" onSubmit={(e) => { e.preventDefault(); go(`/recherche?q=${encodeURIComponent(String(new FormData(e.currentTarget).get('q')))}`) }}>
-        <input name="q" type="search" defaultValue={q} key={q} placeholder="Chantier, ouvrier, matériau, alerte…" aria-label="Rechercher" />
+        <input name="q" type="search" defaultValue={q} key={q} placeholder="Chantier, tâche, ouvrier, matériau, budget…" aria-label="Rechercher" />
       </form>
       {!q ? <EmptyState text="Saisissez un mot : les résultats sont regroupés par type." /> : (
         !LIVE ? <EmptyState text="Connectez-vous pour rechercher dans le service Search." /> :
         !current || current.status === 'loading' ? <EmptyState text="Recherche en cours…" /> :
         current.status === 'error' ? <EmptyState text={current.error ?? 'La recherche est indisponible.'} /> :
-        p.length + w.length + m.length + a.length === 0 ? <EmptyState text={`Aucun résultat pour « ${q} ».`} /> : (
+        p.length + w.length + m.length + a.length + t.length + b.length === 0 ? <EmptyState text={`Aucun résultat pour « ${q} ».`} /> : (
           <div className="grid-2">
             {p.length > 0 && <Block title={`Chantiers (${p.length})`} flush><DataTable label="Chantiers" cols={pCols} rows={p} rowTo={(x) => `/chantiers/${x.id}`} /></Block>}
             {w.length > 0 && <Block title={`Ouvriers (${w.length})`} flush><DataTable label="Ouvriers" cols={wCols} rows={w} rowTo={(x) => `/equipe/ouvriers/${x.id}`} /></Block>}
             {m.length > 0 && <Block title={`Matériaux (${m.length})`} flush><DataTable label="Matériaux" cols={mCols} rows={m} rowTo={() => '/materiaux/catalogue'} /></Block>}
             {a.length > 0 && <Block title={`Alertes (${a.length})`} flush><DataTable label="Alertes" cols={aCols} rows={a} /></Block>}
+            {t.length > 0 && <Block title={`Tâches (${t.length})`} flush><DataTable label="Tâches" cols={tCols} rows={t} rowTo={(x) => `/taches/${x.id}`} /></Block>}
+            {b.length > 0 && <Block title={`Budgets et dépenses (${b.length})`} flush><DataTable label="Budgets et dépenses" cols={bCols} rows={b} rowTo={() => '/budget'} /></Block>}
           </div>
         )
       )}

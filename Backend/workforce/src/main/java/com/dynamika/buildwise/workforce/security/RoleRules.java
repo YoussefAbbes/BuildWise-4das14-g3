@@ -42,7 +42,6 @@ public class RoleRules implements HandlerInterceptor {
 
     // La première ligne qui convient décide : les chemins précis avant les généraux.
     private static final List<Rule> RULES = List.of(
-            new Rule(WRITE, "/workers/safety-inspections/analyze", "une analyse de sécurité", Set.of(PM, SITE)),
             new Rule(READ, "/workers/*/certifications/**", "une certification", Set.of(PM, SITE, DIR)),
             new Rule(READ, "/workers/**", "un ouvrier", Set.of(PM, SITE, DIR)),
             new Rule(READ, "/assignments/**", "une affectation", Set.of(PM, SITE, DIR)),

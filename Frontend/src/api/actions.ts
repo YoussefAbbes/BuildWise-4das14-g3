@@ -62,7 +62,7 @@ const defs = {
   task: {
     list: d.tasks, service: 'planning', url: () => E.tasks, item: E.task, blank: blank.task,
     form: (r) => ({ phaseId: r.phaseId, name: r.name, plannedEnd: r.due, requiredSkill: r.skill, progress: s(r.progress), status: r.status }),
-    body: (v, _u, editing) => ({ name: v.name.trim(), plannedEnd: v.plannedEnd, requiredSkill: v.requiredSkill, ...(editing ? { progress: num(v.progress), status: v.status } : { phaseId: v.phaseId }) }),
+    body: (v, _u, editing) => ({ name: v.name.trim(), plannedEnd: v.plannedEnd, requiredSkill: v.requiredSkill || null, ...(editing ? { progress: num(v.progress), status: v.status } : { phaseId: v.phaseId }) }),
     row: (b, v) => {
       const t = map.task({ progress: 0, status: 'TODO', ...b, phaseId: v.phaseId, projectId: d.phases.find((p) => p.id === v.phaseId)?.projectId })
       return d.tasks.some((x) => x.id === t.id) ? t : { ...t, start: t.due < d.TODAY ? t.due : d.TODAY } // nouvelle tâche : elle commence aujourd'hui

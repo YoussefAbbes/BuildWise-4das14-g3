@@ -1,6 +1,7 @@
 package com.dynamika.buildwise.workforce;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = {
@@ -59,6 +61,26 @@ class KeycloakEnabledTests {
         mockMvc.perform(post("/workers").with(jwt().jwt(token -> token.claim("realm_access",
                         java.util.Map.of("roles", java.util.List.of("SITE_MANAGER")))
                 .claim("companyId", "c0000000-0000-0000-0000-000000000001"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void siteManagerCanSubmitSafetyInspection() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "site.gif", "image/gif", new byte[] {1});
+        mockMvc.perform(multipart("/workers/safety-inspections/analyze").file(file)
+                        .with(jwt().jwt(token -> token.claim("realm_access",
+                                        java.util.Map.of("roles", java.util.List.of("SITE_MANAGER")))
+                                .claim("companyId", "c0000000-0000-0000-0000-000000000001"))))
+                .andExpect(status().isUnsupportedMediaType());
+    }
+
+    @Test
+    void purchasingManagerCannotSubmitSafetyInspection() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "site.gif", "image/gif", new byte[] {1});
+        mockMvc.perform(multipart("/workers/safety-inspections/analyze").file(file)
+                        .with(jwt().jwt(token -> token.claim("realm_access",
+                                        java.util.Map.of("roles", java.util.List.of("PURCHASING_MANAGER")))
+                                .claim("companyId", "c0000000-0000-0000-0000-000000000001"))))
                 .andExpect(status().isForbidden());
     }
 }

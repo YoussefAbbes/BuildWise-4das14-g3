@@ -27,6 +27,7 @@ export const endpoints = {
   tasks: '/tasks', task: id('/tasks'),
   // workforce
   workers: '/workers', worker: id('/workers'), assignments: '/assignments', assignment: id('/assignments'),
+  safetyInspection: '/workers/safety-inspections/analyze',
   timesheets: '/timesheets', timesheet: id('/timesheets'), certifications: files((w) => `/workers/${w}/certifications`),
   // evaluation
   reviews: '/reviews', review: id('/reviews'), scores: '/scores',

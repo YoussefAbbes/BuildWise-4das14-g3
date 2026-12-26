@@ -7,6 +7,7 @@ const loadProjects = () => import('./Projects')
 const loadTasks = () => import('./Tasks')
 const loadPlanning = () => import('./Planning')
 const loadTeam = () => import('./Team')
+const loadSafetyInspection = () => import('./SafetyInspection')
 const loadMaterials = () => import('./Materials')
 const loadBudget = () => import('./Budget')
 const loadSearch = () => import('./Search')
@@ -22,6 +23,7 @@ const PlanningPage = lazy(() => loadPlanning().then((m) => ({ default: m.Plannin
 const WorkersPage = lazy(() => loadTeam().then((m) => ({ default: m.WorkersPage })))
 const WorkerPage = lazy(() => loadTeam().then((m) => ({ default: m.WorkerPage })))
 const AssignmentsPage = lazy(() => loadTeam().then((m) => ({ default: m.AssignmentsPage })))
+const SafetyInspectionPage = lazy(() => loadSafetyInspection().then((m) => ({ default: m.SafetyInspectionPage })))
 const TimesheetsPage = lazy(() => loadTeam().then((m) => ({ default: m.TimesheetsPage })))
 const ReviewsPage = lazy(() => loadTeam().then((m) => ({ default: m.ReviewsPage })))
 const CatalogPage = lazy(() => loadMaterials().then((m) => ({ default: m.CatalogPage })))
@@ -46,6 +48,7 @@ const preloaders: Record<ScreenId, () => Promise<unknown>> = {
   workers: loadTeam,
   worker: loadTeam,
   assignments: loadTeam,
+  safety: loadSafetyInspection,
   timesheets: loadTeam,
   reviews: loadTeam,
   catalog: loadMaterials,
@@ -77,6 +80,7 @@ export const routes: Record<ScreenId, (p: P) => ReactNode> = {
   workers: () => <WorkersPage />,
   worker: (p) => <WorkerPage key={p.id} id={p.id} />,
   assignments: () => <AssignmentsPage />,
+  safety: () => <SafetyInspectionPage />,
   timesheets: () => <TimesheetsPage />,
   reviews: () => <ReviewsPage />,
   catalog: () => <CatalogPage />,

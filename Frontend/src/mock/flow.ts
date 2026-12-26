@@ -5,7 +5,7 @@ import type { Role } from './data'
 
 export type ScreenId =
   | 'dashboard' | 'projects' | 'projectNew' | 'project' | 'tasks' | 'task'
-  | 'workers' | 'worker' | 'assignments' | 'timesheets' | 'reviews'
+  | 'workers' | 'worker' | 'assignments' | 'timesheets' | 'reviews' | 'safety'
   | 'catalog' | 'stock' | 'shortages' | 'orders' | 'budget'
   | 'search' | 'alerts' | 'profile' | 'users' | 'companies' | 'planning' | 'help'
 
@@ -24,6 +24,7 @@ export const screens: Screen[] = [
   { id: 'workers', pattern: '/equipe/ouvriers', title: 'Ouvriers', section: 'Équipe', icon: 'team', access: { PROJECT_MANAGER: 'w', SITE_MANAGER: 'r', EXECUTIVE: 'r' } },
   { id: 'worker', pattern: '/equipe/ouvriers/:id', title: 'Fiche ouvrier', section: 'Équipe', icon: 'team', access: { PROJECT_MANAGER: 'w', SITE_MANAGER: 'r', EXECUTIVE: 'r' } },
   { id: 'assignments', pattern: '/equipe/affectations', title: 'Affectations', section: 'Équipe', icon: 'assign', access: { PROJECT_MANAGER: 'w', SITE_MANAGER: 'r' } },
+  { id: 'safety', pattern: '/equipe/securite', title: 'Inspection visuelle', section: 'Équipe', icon: 'camera', access: { PROJECT_MANAGER: 'w', SITE_MANAGER: 'w' } },
   { id: 'timesheets', pattern: '/equipe/pointage', title: 'Pointage', section: 'Équipe', icon: 'clock', access: { PROJECT_MANAGER: 'r', SITE_MANAGER: 'w' } },
   { id: 'reviews', pattern: '/equipe/evaluations', title: 'Évaluations', section: 'Équipe', icon: 'reviews', access: { PROJECT_MANAGER: 'r', SITE_MANAGER: 'w', EXECUTIVE: 'r' } },
   { id: 'catalog', pattern: '/materiaux/catalogue', title: 'Catalogue', section: 'Matériaux', icon: 'materials', access: { PROJECT_MANAGER: 'r', SITE_MANAGER: 'r', PURCHASING_MANAGER: 'w', EXECUTIVE: 'r' } },
@@ -47,7 +48,7 @@ export const screenById = Object.fromEntries(screens.map((s) => [s.id, s])) as R
 export const nav: [string, ScreenId[]][] = [
   ['', ['dashboard']],
   ['Chantiers', ['projects', 'tasks', 'planning']],
-  ['Équipe', ['workers', 'assignments', 'timesheets', 'reviews']],
+  ['Équipe', ['workers', 'assignments', 'safety', 'timesheets', 'reviews']],
   ['Matériaux', ['catalog', 'stock', 'shortages', 'orders']],
   ['Finances', ['budget']],
   ['Suivi', ['alerts']],

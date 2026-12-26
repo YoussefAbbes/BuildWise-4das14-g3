@@ -1,9 +1,13 @@
 package com.dynamika.buildwise.materials.client;
 
+import com.dynamika.buildwise.materials.dto.PlanningProject;
 import com.dynamika.buildwise.materials.exception.NotFoundException;
 import com.dynamika.buildwise.materials.exception.UpstreamException;
 import feign.FeignException;
 import feign.codec.DecodeException;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,7 +27,7 @@ public class PlanningFallbackFactory implements FallbackFactory<PlanningClient> 
 
     @Override
     public PlanningClient create(Throwable cause) {
-        return id -> {
+        Function<UUID, PlanningProject> failure = id -> {
             if (cause instanceof FeignException.NotFound) {
                 throw new NotFoundException("chantier introuvable : " + id);
             }
@@ -40,6 +44,20 @@ public class PlanningFallbackFactory implements FallbackFactory<PlanningClient> 
             // la vraie raison du 503 (délai dépassé, disjoncteur ouvert, planning injoignable, 5xx...) reste dans le log
             log.warn("planning indisponible pour le chantier {} : {}", id, cause.toString());
             throw new UpstreamException(HttpStatus.SERVICE_UNAVAILABLE, "planning indisponible");
+        };
+
+        return new PlanningClient() {
+            @Override
+            public PlanningProject project(UUID id) {
+                return failure.apply(id);
+            }
+
+            // Mêmes exceptions pour la liste ; l'id cité est alors celui de l'entreprise.
+            @Override
+            public List<PlanningProject> projects(UUID companyId) {
+                failure.apply(companyId);
+                return List.of();   // jamais atteint : failure lève toujours
+            }
         };
     }
 }

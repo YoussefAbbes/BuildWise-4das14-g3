@@ -54,8 +54,7 @@ public class MaterialOrderService implements IMaterialOrderService {
     }
 
     // Le chantier n'est revérifié que s'il change : livrer une commande ne dépend pas de planning.
-    // Plus tard : passer à DELIVERED ajoutera la quantité au stock du chantier (pas fait ici).
-    @Override
+    // Passer à DELIVERED ajoute la quantité au stock du chantier : voir events/StockOnDelivery.    @Override
     public MaterialOrderResponse update(UUID id, MaterialOrderUpdateRequest request) {
         MaterialOrderResponse old = findById(id);
         checkMaterial(request.materialId());

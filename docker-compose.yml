@@ -6,6 +6,8 @@ name: buildwise
 x-java-env: &java-env
   JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC
   EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
+  # un nom par conteneur : sans cela, deux copies d'un service se remplacent dans Eureka
+  EUREKA_INSTANCE_INSTANCEID: $${spring.application.name}:$${HOSTNAME}
   SPRING_CLOUD_INETUTILS_PREFERREDNETWORKS: ""
   BUILDWISE_KEYCLOAK_URL: http://keycloak:8180
   BUILDWISE_SECURITY_ENABLED: "true"
@@ -139,6 +141,7 @@ services:
 
   workforce:
     build: ./Backend/workforce
+    deploy: { replicas: 2 }   # la Gateway envoie chaque requête à la copie la moins occupée
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-workforce:1.0
     environment:
       <<: [*java-env, *events-env, *s3-env]

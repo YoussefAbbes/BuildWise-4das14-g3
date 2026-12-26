@@ -2,7 +2,9 @@ package com.dynamika.buildwise.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.URI;
@@ -10,10 +12,17 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,6 +39,33 @@ class GatewayApplicationTests {
     static final Map<String, Integer> PORTS = new LinkedHashMap<>();
     static final AtomicInteger BOOMS = new AtomicInteger();
     static final int DEAD_PORT;
+    static final int SECOND_MATERIALS;
+    static final CountDownLatch SLOW_STARTED = new CountDownLatch(1), SLOW_END = new CountDownLatch(1);
+    static final AtomicReference<String> SLOW_ON = new AtomicReference<>();
+
+    /** Les adresses /materials/who (répond son port) et /materials/slow (attend SLOW_END). */
+    static void addLoadPaths(HttpServer server) {
+        server.setExecutor(Executors.newCachedThreadPool());
+        String me = String.valueOf(server.getAddress().getPort());
+        server.createContext("/materials/who", exchange -> answer(exchange, me));
+        server.createContext("/materials/slow", exchange -> {
+            SLOW_ON.set(me);
+            SLOW_STARTED.countDown();
+            try {
+                SLOW_END.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            answer(exchange, me);
+        });
+    }
+
+    static void answer(HttpExchange exchange, String text) throws IOException {
+        byte[] body = text.getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(200, body.length);
+        exchange.getResponseBody().write(body);
+        exchange.close();
+    }
 
     static {
         try {
@@ -51,9 +87,16 @@ class GatewayApplicationTests {
                     exchange.getResponseBody().write(body);
                     exchange.close();
                 });
+                if (name.equals("materials")) addLoadPaths(server);
                 server.start();
                 PORTS.put(name, server.getAddress().getPort());
             }
+            HttpServer second = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            addLoadPaths(second);
+            second.createContext("/", exchange -> answer(exchange, "materials " + exchange.getRequestMethod() + " "
+                    + exchange.getRequestURI().getPath()));
+            second.start();
+            SECOND_MATERIALS = second.getAddress().getPort();
             // un port où personne n'écoute : une instance arrêtée brutalement, encore listée dans Eureka
             try (ServerSocket socket = new ServerSocket(0)) {
                 DEAD_PORT = socket.getLocalPort();
@@ -71,6 +114,7 @@ class GatewayApplicationTests {
         PORTS.forEach((name, port) -> registry.add(prefix + name + "[0].uri", () -> "http://127.0.0.1:" + port));
         // evaluation a deux instances : la vraie, et une morte
         registry.add(prefix + "evaluation[1].uri", () -> "http://127.0.0.1:" + DEAD_PORT);
+        registry.add(prefix + "materials[1].uri", () -> "http://127.0.0.1:" + SECOND_MATERIALS);
     }
 
     @Value("${local.server.port}") int port;
@@ -142,23 +186,38 @@ class GatewayApplicationTests {
         assertThat(call("GET", "/notifications").statusCode()).isEqualTo(503);
     }
 
-    // Une instance sur deux est morte. Les GET sont rejoués sur l'autre : aucun échec.
-    // Les POST ne sont jamais rejoués : celui qui tombe sur l'instance morte échoue.
+    // Une instance sur deux est morte : la connexion échoue, la requête est rejouée sur l'autre, POST compris.
     @Test
-    void getIsRetriedOnTheOtherInstanceButPostIsNot() throws Exception {
+    void aStoppedInstanceIsNeverSeenByTheCaller() throws Exception {
         for (int i = 0; i < 6; i++) {
+            assertThat(call("POST", "/reviews").body()).isEqualTo("evaluation POST /reviews");
             assertRoutedTo("evaluation", "/reviews");
         }
-        int ok = 0;
-        int failed = 0;
-        for (int i = 0; i < 4; i++) {
-            int status = call("POST", "/reviews").statusCode();
-            if (status == 200) ok++; else failed++;
-            if (status != 200) assertThat(status).isGreaterThanOrEqualTo(500);
+    }
+
+    // materials a deux instances. L'une est bloquée sur une requête lente : les suivantes vont toutes à l'autre.
+    @Test
+    void theLeastBusyInstanceIsChosen() throws Exception {
+        var slow = CompletableFuture.supplyAsync(() -> {
+            try {
+                return call("GET", "/materials/slow").body();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        assertThat(SLOW_STARTED.await(5, TimeUnit.SECONDS)).isTrue();
+        String busy = SLOW_ON.get();
+        for (int i = 0; i < 6; i++) {
+            assertThat(call("GET", "/materials/who").body()).isNotEqualTo(busy);
         }
-        // une instance à tour de rôle : la moitié des POST tombe sur la morte
-        assertThat(ok).isEqualTo(2);
-        assertThat(failed).isEqualTo(2);
+        SLOW_END.countDown();
+        slow.get(5, TimeUnit.SECONDS);
+        // plus rien en cours : les deux servent à nouveau, chacune son tour
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < 4; i++) {
+            seen.add(call("GET", "/materials/who").body());
+        }
+        assertThat(seen).hasSize(2);
     }
 
     // Un service qui répond 500 ou 503 a reçu la requête : on ne la rejoue pas (elle a peut-être déjà fait son effet).

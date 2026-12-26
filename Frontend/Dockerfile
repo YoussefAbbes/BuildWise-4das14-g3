@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# service de transcription (bouton « Dicter ») ; vide : pas de bouton
+ARG VITE_SPEECH_URL=
 RUN npm run build
 
 # Étape 2 : nginx sert les fichiers et relaie /api vers la Gateway

@@ -148,6 +148,7 @@ services:
       BUILDWISE_SYNC_ENABLED: "true"
       SPRING_MONGODB_URI: mongodb://mongo:27017/workforce_db?replicaSet=rs0&directConnection=true
       BUILDWISE_VISION_ENABLED: ${BUILDWISE_VISION_ENABLED:-false}
+      BUILDWISE_ASSISTANT_URL: ${ASSISTANT_URL:-http://assistant:8089}   # prend le relais si le modèle ne répond pas
       BUILDWISE_VISION_URL: ${BUILDWISE_VISION_URL:-http://vision:8080}   # ou le PC d'un membre, par le VPN
     depends_on: &needs-mongo
       planning: { condition: service_started }

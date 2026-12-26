@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,7 +36,8 @@ public class SafetyInspectionController {
 
     @PostMapping(value = "/analyze", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Analyser une photo de chantier", description = "Aucune photo ni analyse n'est conservée.")
-    public SafetyInspectionResponse analyze(@RequestParam("file") MultipartFile file) throws IOException {
+    public SafetyInspectionResponse analyze(@RequestParam("file") MultipartFile file,
+                                            @RequestHeader(name = "Authorization", required = false) String authorization) throws IOException {
         String mediaType = file.getContentType();
         if (file.isEmpty() || file.getSize() > MAX_BYTES) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisissez une image de 5 Mo maximum.");
@@ -46,7 +48,7 @@ public class SafetyInspectionController {
 
         byte[] image = file.getBytes();
         validateImage(image, mediaType);
-        return service.analyze(image, mediaType);
+        return service.analyze(image, mediaType, authorization);
     }
 
     private static void validateImage(byte[] image, String mediaType) throws IOException {

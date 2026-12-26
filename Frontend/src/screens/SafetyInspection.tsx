@@ -32,6 +32,17 @@ const activeProjects = () => projects.filter((project) => project.status !== 'DO
 const localDate = () => new Date().toLocaleDateString('sv')
 const frenchDate = (date: string) => date ? date.split('-').reverse().join('/') : ''
 
+/** Photo de téléphone : remise à l'endroit et ramenée à 1600 px. Illisible par le navigateur : envoyée telle quelle. */
+async function light(photo: File): Promise<File> {
+  try {
+    const image = await createImageBitmap(photo, { imageOrientation: 'from-image' }), scale = Math.min(1, 1600 / Math.max(image.width, image.height))
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) })
+    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.9))
+    return blob ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : photo
+  } catch { return photo }
+}
+
 export function SafetyInspectionPage() {
   const { save, toast } = useMock()
   const id = useId()
@@ -84,7 +95,7 @@ export function SafetyInspectionPage() {
     invalidateResult()
   }
 
-  function chooseImage(event: ChangeEvent<HTMLInputElement>) {
+  async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.currentTarget.files?.[0] ?? null
     event.currentTarget.value = ''
     invalidateResult()
@@ -98,12 +109,13 @@ export function SafetyInspectionPage() {
       setError('Choisissez une photo au format JPEG ou PNG.')
       return
     }
-    if (selected.size > MAX_IMAGE_BYTES) {
+    const photo = await light(selected)
+    if (photo.size > MAX_IMAGE_BYTES) {
       setFile(null)
       setError('La photo dépasse la limite de 5 Mo.')
       return
     }
-    setFile(selected)
+    setFile(photo)
   }
 
   async function analyze(event: FormEvent<HTMLFormElement>) {

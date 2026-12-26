@@ -55,7 +55,7 @@ export const endpoints = {
   // assistant
   assistantSettings: '/assistant/settings', assistantMine: '/assistant/settings/mine', assistantSpending: (days: number) => `/assistant/spending?days=${days}`,
   // search
-  search: (q: string) => `/search?q=${encodeURIComponent(q)}`,
+  search: (q: string, type?: string, size?: number) => `/search?q=${encodeURIComponent(q)}${type ? `&type=${type}` : ''}${size ? `&size=${size}` : ''}`,
   // notification
   notifications: (user: string) => `/notifications?userId=${user}`, notificationRead: (n: string) => `/notifications/${n}/read`,
   notificationsReadAll: (user: string) => `/notifications/read-all?userId=${user}`,

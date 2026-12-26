@@ -535,7 +535,12 @@ export function ReadOnlyNote({ text = 'Lecture seule pour votre rôle : aucune a
 
 // ---------- Panneau des notifications, ouvert depuis la cloche (service notification) ----------
 export function NotificationPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { go, act, user } = useMock()
+  const { go, act, user, live, set } = useMock()
+  // relues à chaque ouverture : celles arrivées depuis le chargement de la page
+  useEffect(() => {
+    if (open && live && user) void import('../api/live').then((m) => m.load(user, ['notification'])).then(() => set({}))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
   const read = (id?: string) => user && act(async () => (await import('../api/actions')).markRead(user, id), id ? 'Notification lue' : 'Tout est marqué comme lu')
   return (
     <Drawer

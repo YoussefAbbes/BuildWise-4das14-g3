@@ -1,5 +1,7 @@
 package com.dynamika.buildwise.search.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -19,14 +21,20 @@ class ElasticsearchSearchEngineTests {
             new ElasticsearchSearchEngine(operations, JsonMapper.builder().build());
 
     @Test
-    void fuzzyFrenchQueryTargetsNameAndIncludesPagination() {
-        String query = engine.query("ordinatuer portable", SearchType.PROJECTS, null);
+    void everyWordIsFoundByItsBeginningOrWithATypo() {
+        String query = engine.query("ordinatuer - port", SearchType.PROJECTS, null);
 
-        assertTrue(query.contains("\"query\": \"ordinatuer portable\""));
-        assertTrue(query.contains("\"fuzziness\": \"AUTO\""));
-        assertTrue(query.contains("\"fields\": [\"name^5\", \"name.fuzzy^5\"]"));
-        assertTrue(query.contains("\"prefix_length\": 0"));
-        assertTrue(query.contains("\"bool\""));
+        for (String word : new String[] {"\"ordinatuer\"", "\"port\""}) {
+            assertTrue(query.contains("{\"query\":" + word + ",\"fields\":[\"name^5\", \"name.fuzzy^5\"],\"type\":\"bool_prefix\""));
+            assertTrue(query.contains("{\"query\":" + word + ",\"fields\":[\"name^5\", \"name.fuzzy^5\"],\"operator\":\"and\",\"fuzziness\":\"AUTO:4,8\",\"prefix_length\":1"));
+        }
+        assertFalse(query.contains("\"-\""));
+    }
+
+    // Sans mot, un "must" vide rendrait tout l'index.
+    @Test
+    void aQueryWithoutAnyWordFindsNothing() {
+        assertEquals("{\"match_none\":{}}", engine.query("-- !", SearchType.PROJECTS, "company-123"));
     }
 
     @Test

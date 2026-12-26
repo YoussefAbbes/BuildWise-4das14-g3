@@ -16,6 +16,7 @@ const ErrorPage = lazy(() => import('../ui/ErrorPage').then((m) => ({ default: m
 const SideA = lazy(() => import('./LegacySides').then((m) => ({ default: m.SideA })))
 const SideB = lazy(() => import('./LegacySides').then((m) => ({ default: m.SideB })))
 
+const SearchDialog = lazy(() => import('../screens/SearchDialog').then((m) => ({ default: m.SearchDialog })))
 const Assistant = lazy(() => import('../assistant/Assistant').then((m) => ({ default: m.Assistant })))
 
 // Sous cette largeur, l'assistant ouvert à côté de la page et la barre dépliée laisseraient moins d'environ 880 px à la page.
@@ -33,6 +34,7 @@ export default function Shell() {
   const rail = choice ?? (pinned || (aside && tight))
   const onAssistant = useCallback((view: View) => { setAside(view !== 'closed'); if (view === 'closed') setChoice(null) }, [])
   const [row, setRow] = useState<Element | null>(null), [icon, setIcon] = useState<Element | null>(null) // les deux places de son bouton
+  const [finding, setFinding] = useState(false)
   const navId = useId()
   // Sur petit écran, le menu se referme après un choix
   useEffect(() => { if (!matchMedia('(min-width: 861px)').matches) setNavOpen(false) }, [path])
@@ -42,6 +44,14 @@ export default function Shell() {
     wide.addEventListener('change', follow)
     return () => wide.removeEventListener('change', follow)
   }, [])
+  // Ctrl+K (ou Cmd+K) : la recherche, depuis n'importe quel écran ou panneau ; l'administrateur n'a rien à y lire
+  const finds = settings.version === 'C' && Boolean(user) && user?.role !== 'ADMIN'
+  useEffect(() => {
+    if (!finds) return
+    const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('dialog.confirm[open]')) setFinding(true) } }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [finds])
   if (!user) return null
 
   let body: ReactNode
@@ -73,7 +83,7 @@ export default function Shell() {
         </div>
         <div className="side-body" id={navId} hidden={!navOpen}>
           {settings.version === 'C'
-            ? <SideC activeId={activeId} assistant={live ? <li ref={setRow} /> : null} />
+            ? <SideC activeId={activeId} assistant={live ? <li ref={setRow} /> : null} onSearch={finds ? () => setFinding(true) : undefined} />
             : (
               <Suspense fallback={null}>
                 {settings.version === 'A'
@@ -98,6 +108,7 @@ export default function Shell() {
         <Suspense fallback={null}>{body}</Suspense>
       </main>
     </div>
+    {finding && <Suspense fallback={null}><SearchDialog onClose={() => setFinding(false)} /></Suspense>}
     {/* hors de la page, rendue inerte en plein écran ; il lui faut une vraie session, pas un compte de démonstration */}
     {/* l'administrateur ne lit aucun chantier : l'assistant n'aurait rien à lui dire */}
     {live && user.role !== 'ADMIN' && <Suspense fallback={null}><Assistant name={user.fullName.split(' ')[0]} slots={{ row, icon }} onView={onAssistant} /></Suspense>}
@@ -143,7 +154,7 @@ const mainAction: Partial<Record<Role, [string, string, IconName, ScreenId]>> = 
   PURCHASING_MANAGER: ['Passer commande', '/materiaux/commandes', 'truck', 'orders'],
   ADMIN: ['Ajouter un utilisateur', '/admin/utilisateurs', 'assign', 'users'],
 }
-function SideC({ activeId, assistant }: { activeId?: ScreenId; assistant: ReactNode }) {
+function SideC({ activeId, assistant, onSearch }: { activeId?: ScreenId; assistant: ReactNode; onSearch?: () => void }) {
   const { user, signOut } = useMock()
   const notif = useNotificationPanel()
   const unread = notifications.filter((n) => !n.read).length
@@ -163,7 +174,9 @@ function SideC({ activeId, assistant }: { activeId?: ScreenId; assistant: ReactN
       {main && <a className="side-cta" href={`#${main[1]}`} title={main[0]} onClick={() => window.scrollTo(0, 0)} onPointerEnter={() => preloadRoute(main[3])} onFocus={() => preloadRoute(main[3])}>{cta}<Flip to="orange">{cta}</Flip></a>}
       <ul className="side-util">
         {assistant}
-        {util('search', '#/recherche', 'search', 'Recherche')}
+        {onSearch
+          ? <li><button type="button" onClick={onSearch} title="Recherche (Ctrl+K)" aria-keyshortcuts="Control+K"><Icon name="search" size={21} weight="duotone" /><span className="nav-text">Recherche</span></button></li>
+          : util('search', '#/recherche', 'search', 'Recherche')}
         <li><button type="button" onClick={notif.show} title="Notifications"><Icon name="bell" size={21} weight="duotone" /><span className="nav-text">Notifications</span>{unread > 0 && <span className="badge">{unread}</span>}</button></li>
         {util('help', '#/aide', 'help', 'Aide')}
         {util('settings', '#/parametres', 'settings', 'Paramètres')}

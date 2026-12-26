@@ -1,5 +1,5 @@
 // Recherche (un appel, résultats groupés par type) et Alertes (service search).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMock } from '../mock/store'
 import {
   alertKindLabel, alerts, categoryLabel, costSourceLabel, frDate, LIVE, skillLabel, tasks, taskStatusLabel, tnd,
@@ -22,7 +22,7 @@ type SearchBudget = {
   id: string; projectId: string; project: string; recordType: 'BUDGET_LINE' | 'COST'
   category: Category; amount: number; source?: CostSource; description?: string; occurredAt?: string
 }
-type SearchResponse = {
+export type SearchResponse = {
   projects?: SearchProject[]
   workers?: SearchWorker[]
   materials?: SearchMaterial[]
@@ -49,13 +49,23 @@ type ReindexResult = {
 }
 
 /** Le service ne connaît que l'identifiant de la tâche : on montre son nom. */
-const named = (detail: string) => detail.replace(/Tâche ([0-9a-f-]{36})/, (all, id: string) => { const t = tasks.find((x) => x.id === id); return t ? `« ${t.name} »` : all })
+export const named = (detail: string) => detail.replace(/Tâche ([0-9a-f-]{36})/, (all, id: string) => { const t = tasks.find((x) => x.id === id); return t ? `« ${t.name} »` : all })
 
 export function SearchPage() {
-  const { query, go, user, ask, toast } = useMock()
+  const { query, user, ask, toast } = useMock()
   const q = query.get('q')?.trim() ?? ''
   const [search, setSearch] = useState<SearchState | null>(null)
   const [importing, setImporting] = useState(false)
+  // la page suit la frappe : l'adresse change à chaque pause, sans remplir l'historique ; une recherche venue d'ailleurs remplit le champ
+  const [text, setText] = useState(q), typed = useRef(q)
+  const show = (next: string) => { typed.current = next; location.replace(`#/recherche${next ? `?q=${encodeURIComponent(next)}` : ''}`) }
+  useEffect(() => { if (q !== typed.current) { typed.current = q; setText(q) } }, [q])
+  useEffect(() => {
+    const next = text.trim()
+    if (next === typed.current) return
+    const later = setTimeout(() => show(next), 220)
+    return () => clearTimeout(later)
+  }, [text])
   useEffect(() => {
     if (!q) {
       setSearch(null)
@@ -66,14 +76,14 @@ export function SearchPage() {
       return
     }
     let on = true
-    setSearch({ q, status: 'loading' })
-    api<SearchResponse>('GET', endpoints.search(q)).then(
+    setSearch((s) => (s?.status === 'success' ? s : { q, status: 'loading' })) // les résultats précédents restent en attendant
+    api<SearchResponse>('GET', endpoints.search(q, undefined, 100)).then(
       (results) => { if (on) setSearch({ q, status: 'success', results }) },
       (error: unknown) => { if (on) setSearch({ q, status: 'error', error: error instanceof Error ? error.message : 'La recherche est indisponible.' }) },
     )
     return () => { on = false }
   }, [q, LIVE])
-  const current = search?.q === q ? search : null
+  const current = q ? search : null
   const p = current?.status === 'success' ? current.results?.projects ?? [] : []
   const w = current?.status === 'success' ? current.results?.workers ?? [] : []
   const m = current?.status === 'success' ? current.results?.materials ?? [] : []
@@ -118,14 +128,14 @@ export function SearchPage() {
   return (
     <Page title={q ? `Recherche : « ${q} »` : 'Recherche'}
       actions={LIVE && user?.role === 'PROJECT_MANAGER' && <Btn icon="search" onClick={runReindex} disabled={importing}>{importing ? 'Mise à jour…' : 'Mettre à jour la recherche'}</Btn>}>
-      <form className="search-big" role="search" onSubmit={(e) => { e.preventDefault(); go(`/recherche?q=${encodeURIComponent(String(new FormData(e.currentTarget).get('q')))}`) }}>
-        <input name="q" type="search" defaultValue={q} key={q} placeholder="Chantier, tâche, ouvrier, matériau, budget…" aria-label="Rechercher" />
+      <form className="search-big" role="search" onSubmit={(e) => { e.preventDefault(); show(text.trim()) }}>
+        <input name="q" type="search" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" maxLength={100} placeholder="Chantier, tâche, ouvrier, matériau, budget…" aria-label="Rechercher" />
       </form>
       {!q ? <EmptyState text="Saisissez un mot : les résultats sont regroupés par type." /> : (
         !LIVE ? <EmptyState text="Connectez-vous pour rechercher dans le service Search." /> :
         !current || current.status === 'loading' ? <EmptyState text="Recherche en cours…" /> :
         current.status === 'error' ? <EmptyState text={current.error ?? 'La recherche est indisponible.'} /> :
-        p.length + w.length + m.length + a.length + t.length + b.length === 0 ? <EmptyState text={`Aucun résultat pour « ${q} ».`} /> : (
+        p.length + w.length + m.length + a.length + t.length + b.length === 0 ? <EmptyState text={`Aucun résultat pour « ${current.q} ».`} /> : (
           <div className="grid-2">
             {p.length > 0 && <Block title={`Chantiers (${p.length})`} flush><DataTable label="Chantiers" cols={pCols} rows={p} rowTo={(x) => `/chantiers/${x.id}`} /></Block>}
             {w.length > 0 && <Block title={`Ouvriers (${w.length})`} flush><DataTable label="Ouvriers" cols={wCols} rows={w} rowTo={(x) => `/equipe/ouvriers/${x.id}`} /></Block>}

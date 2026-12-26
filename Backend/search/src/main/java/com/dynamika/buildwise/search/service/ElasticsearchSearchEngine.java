@@ -4,6 +4,7 @@ import com.dynamika.buildwise.search.config.CompanyFilterConfig;
 import com.dynamika.buildwise.search.enums.SearchType;
 import com.dynamika.buildwise.search.exception.NotFoundException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class ElasticsearchSearchEngine implements SearchEngine {
+    private static final int MAX_WORDS = 8;
+
     private final ElasticsearchOperations operations;
     private final JsonMapper json;
 
@@ -144,7 +147,6 @@ public class ElasticsearchSearchEngine implements SearchEngine {
     }
 
     String query(String q, SearchType type, String companyId) {
-        String encodedQuery = json.writeValueAsString(q);
         String fields = switch (type) {
             case PROJECTS -> "[\"name^5\", \"name.fuzzy^5\"]";
             case WORKERS -> "[\"fullName^5\", \"fullName.fuzzy^5\", \"skills^2\", \"skills.fuzzy^2\"]";
@@ -158,22 +160,24 @@ public class ElasticsearchSearchEngine implements SearchEngine {
         String companyFilter = companyId == null ? "" : """
                 ,"filter":[{"term":{"companyId":%s}}]
                 """.formatted(json.writeValueAsString(companyId));
+        List<String> words = Arrays.stream(q.split("[^\\p{L}\\p{N}'’]+")).filter(w -> !w.isEmpty()).limit(MAX_WORDS)
+                .map(w -> word(json.writeValueAsString(w), fields)).toList();
+        if (words.isEmpty()) {
+            return "{\"match_none\":{}}";
+        }
         return """
-                {
-                  "bool": {
-                    "must": [{
-                      "multi_match": {
-                        "query": %s,
-                        "fields": %s,
-                        "type": "best_fields",
-                        "operator": "and",
-                        "fuzziness": "AUTO",
-                        "prefix_length": 0
-                      }
-                    }]%s
-                  }
-                }
-                """.formatted(encodedQuery, fields, companyFilter);
+                {"bool":{"must":[%s]%s}}
+                """.formatted(String.join(",", words), companyFilter);
+    }
+
+    // Chaque mot doit être trouvé, dans n'importe quel champ : par son début, ou avec une faute
+    // (une dès 4 lettres, deux dès 8 ; jamais la première lettre, sinon « lac » trouve « la »).
+    private static String word(String word, String fields) {
+        return """
+                {"bool":{"should":[
+                  {"multi_match":{"query":%1$s,"fields":%2$s,"type":"bool_prefix","boost":2}},
+                  {"multi_match":{"query":%1$s,"fields":%2$s,"operator":"and","fuzziness":"AUTO:4,8","prefix_length":1}}
+                ]}}""".formatted(word, fields);
     }
 
     private static IndexCoordinates coordinates(SearchType type) {

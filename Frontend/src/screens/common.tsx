@@ -19,7 +19,7 @@ const taskTone: Record<TaskStatus, 'accent' | 'ok' | 'danger' | 'muted'> = { TOD
 export const ProjectPill = ({ s }: { s: ProjectStatus }) => <Pill tone={projectTone[s]}>{projectStatusLabel[s]}</Pill>
 export const TaskPill = ({ s }: { s: TaskStatus }) => <Pill tone={taskTone[s]}>{taskStatusLabel[s]}</Pill>
 export const OrderPill = ({ o }: { o: Order }) => <Pill tone={o.status === 'DELIVERED' ? 'ok' : o.status === 'ORDERED' ? 'accent' : 'muted'}>{orderStatusLabel[o.status]}</Pill>
-export const AlertPill = ({ a }: { a: Alert }) => <Pill tone={a.kind === 'BUDGET_OVERRUN' ? 'danger' : a.kind === 'TASK_DELAY' ? 'warn' : 'accent'}>{alertKindLabel[a.kind]}</Pill>
+export const AlertPill = ({ a }: { a: Alert }) => <Pill tone={a.kind === 'BUDGET_OVERRUN' || a.kind === 'WORKER_SAFETY' ? 'danger' : a.kind === 'TASK_DELAY' ? 'warn' : 'accent'}>{alertKindLabel[a.kind]}</Pill>
 // Avancement : une barre continue dont seul le front se défait en pixels (v5 : plus de pavés).
 export function Blocks({ value, label, hot }: { value: number; label: string; hot?: boolean }) {
   return (
@@ -30,8 +30,8 @@ export function Blocks({ value, label, hot }: { value: number; label: string; ho
   )
 }
 // Gravité d'une alerte : un petit amas de pixels par type, dans la couleur du statut.
-export const alertWord: Record<Alert['kind'], string> = { BUDGET_OVERRUN: 'Dépassement', MATERIAL_SHORTAGE: 'Pénurie', TASK_DELAY: 'Tâche en retard' }
-const alertCells: Record<Alert['kind'], string> = { BUDGET_OVERRUN: '110111011', MATERIAL_SHORTAGE: '101010101', TASK_DELAY: '010111010' }
+export const alertWord: Record<Alert['kind'], string> = { BUDGET_OVERRUN: 'Dépassement', MATERIAL_SHORTAGE: 'Pénurie', TASK_DELAY: 'Tâche en retard', WORKER_SAFETY: 'Sécurité' }
+const alertCells: Record<Alert['kind'], string> = { BUDGET_OVERRUN: '110111011', MATERIAL_SHORTAGE: '101010101', TASK_DELAY: '010111010', WORKER_SAFETY: '111111010' }
 export function PixelSeverity({ kind, title }: { kind: Alert['kind']; title?: string }) {
   return (
     <svg className={`pxsev k-${kind}`} viewBox="0 0 14 14" width="14" height="14" role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
@@ -57,6 +57,7 @@ export function TimeVsDone({ list = projects }: { list?: Project[] }) {
 }
 export function AlertsByWeek() {
   const series = [
+    { label: 'Sécurité', tone: 'var(--ink)', level: 14, values: alertWeeks.WORKER_SAFETY },
     { label: 'Dépassement', tone: 'var(--danger)', level: 12, values: alertWeeks.BUDGET_OVERRUN },
     { label: 'Pénurie', tone: 'var(--spark)', level: 9, values: alertWeeks.MATERIAL_SHORTAGE },
     { label: 'Retard', tone: 'var(--series)', level: 6, values: alertWeeks.TASK_DELAY },
@@ -149,7 +150,7 @@ export function AlertsTable({ rows = alerts }: { rows?: Alert[] }) {
     { label: 'Chantier', head: true, cell: (a) => projectById(a.projectId).name },
     { label: 'Détail', cell: (a) => <span className="wrap">{a.detail}</span> },
   ]
-  return <DataTable label="Alertes" cols={cols} rows={rows} rowTo={(a) => `/chantiers/${a.projectId}`} />
+  return <DataTable label="Alertes" cols={cols} rows={rows} rowTo={(a) => (a.kind === 'WORKER_SAFETY' && a.to) || `/chantiers/${a.projectId}`} />
 }
 
 export function ShortagesTable({ rows = shortages, onRow, actions }: { rows?: typeof shortages; onRow?: () => void; actions?: (s: (typeof shortages)[number]) => ReactNode }) {

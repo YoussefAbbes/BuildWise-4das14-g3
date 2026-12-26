@@ -6,6 +6,7 @@ import com.dynamika.buildwise.materials.events.MaterialShortage;
 import com.dynamika.buildwise.materials.exception.NotFoundException;
 import com.dynamika.buildwise.materials.mapper.MaterialsMapper;
 import com.dynamika.buildwise.materials.model.ShortageReport;
+import com.dynamika.buildwise.materials.repository.MaterialRepository;
 import com.dynamika.buildwise.materials.repository.ShortageReportRepository;
 import com.dynamika.buildwise.materials.repository.SiteStockRepository;
 import java.util.List;
@@ -17,13 +18,15 @@ import org.springframework.stereotype.Service;
 public class ShortageReportService implements IShortageReportService {
     private final ShortageReportRepository shortages;
     private final SiteStockRepository stocks;
+    private final MaterialRepository materials;
     private final MaterialsMapper mapper;
     private final ApplicationEventPublisher events;
 
-    public ShortageReportService(ShortageReportRepository shortages, SiteStockRepository stocks,
+    public ShortageReportService(ShortageReportRepository shortages, SiteStockRepository stocks, MaterialRepository materials,
                                  MaterialsMapper mapper, ApplicationEventPublisher events) {
         this.shortages = shortages;
         this.stocks = stocks;
+        this.materials = materials;
         this.mapper = mapper;
         this.events = events;
     }
@@ -45,8 +48,9 @@ public class ShortageReportService implements IShortageReportService {
     public ShortageReportResponse create(ShortageReportRequest request) {
         checkSiteStock(request.siteStockId());
         ShortageReportResponse saved = mapper.toResponse(shortages.save(mapper.toModel(request)));
-        stocks.findById(request.siteStockId()).ifPresent(stock -> events.publishEvent(
-                new MaterialShortage(stock.projectId(), stock.materialId(), request.missingQty())));
+        stocks.findById(request.siteStockId()).ifPresent(stock -> materials.findById(stock.materialId()).ifPresent(
+                material -> events.publishEvent(new MaterialShortage(stock.projectId(), material.id(), material.name(),
+                        material.unit(), request.missingQty()))));
         return saved;
     }
 

@@ -16,10 +16,12 @@ import org.springframework.stereotype.Component;
 public class StockOnDelivery {
     private final SiteStockRepository stocks;
     private final MaterialsMapper mapper;
+    private final StockWatch watch;
 
-    public StockOnDelivery(SiteStockRepository stocks, MaterialsMapper mapper) {
+    public StockOnDelivery(SiteStockRepository stocks, MaterialsMapper mapper, StockWatch watch) {
         this.stocks = stocks;
         this.mapper = mapper;
+        this.watch = watch;
     }
 
     // Pas encore de ligne pour ce couple (chantier, matériau) : elle est créée, seuil 0 (à régler ensuite par PUT).
@@ -31,5 +33,6 @@ public class StockOnDelivery {
                 .orElseGet(() -> mapper.toModel(delivery.materialId(),
                         new SiteStockRequest(delivery.projectId(), delivery.quantity(), BigDecimal.ZERO)));
         stocks.save(stock);
+        watch.check(stock);
     }
 }

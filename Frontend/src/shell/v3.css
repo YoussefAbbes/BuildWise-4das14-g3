@@ -147,7 +147,7 @@
 .alert-none { padding: 14px 18px; }
 /* gravité : dépassement = danger, pénurie = étincelle, retard = avertissement */
 .pxsev { flex: none; fill: var(--warn-ink); shape-rendering: crispEdges; }
-.pxsev.k-BUDGET_OVERRUN { fill: var(--danger-ink); }
+.pxsev:is(.k-BUDGET_OVERRUN, .k-WORKER_SAFETY) { fill: var(--danger-ink); }
 .pxsev.k-MATERIAL_SHORTAGE { fill: color-mix(in srgb, var(--spark) 80%, var(--ink)); }
 
 /* ---------- Budget par chantier : barres plates ---------- */

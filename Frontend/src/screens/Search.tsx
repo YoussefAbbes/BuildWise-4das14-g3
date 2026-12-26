@@ -157,8 +157,8 @@ export function AlertsPage() {
   return (
     <Page title="Alertes" filters={filters}>
       <AlertsByWeek />
-      <Block title="Alertes" info="Une ligne ouvre le chantier concerné." flush><AlertsTable rows={rows} /></Block>
-      <p className="gap-note">Les alertes sont calculées à partir des tâches en retard, des stocks sous leur seuil et des dépenses : une alerte disparaît quand sa cause est corrigée.</p>
+      <Block title="Alertes" info="Une ligne ouvre le chantier ou l’ouvrier concerné." flush><AlertsTable rows={rows} /></Block>
+      <p className="gap-note">Les alertes sont calculées à partir des tâches en retard, des stocks sous leur seuil, des dépenses et du dernier avis de chaque ouvrier : une alerte disparaît quand sa cause est corrigée.</p>
     </Page>
   )
 }

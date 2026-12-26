@@ -21,6 +21,7 @@ public abstract class NotificationMapper {
 
     @Mapping(target = "id", expression = "java(newId())")
     @Mapping(target = "read", constant = "false")
+    @Mapping(target = "subjectId", ignore = true)
     @Mapping(target = "createdAt", expression = "java(java.time.Instant.now())")
     public abstract Notification toModel(NotificationRequest request);
 

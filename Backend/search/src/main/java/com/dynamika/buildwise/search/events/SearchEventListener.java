@@ -11,15 +11,14 @@ import com.dynamika.buildwise.search.model.TaskDoc;
 import com.dynamika.buildwise.search.model.WorkerDoc;
 import com.dynamika.buildwise.search.service.ISearchService;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -65,6 +64,9 @@ public class SearchEventListener {
         }
         search.save(SearchType.TASKS, new TaskDoc(e.taskId(), e.companyId(), e.projectId(),
                 e.projectName(), e.name(), e.status(), e.requiredSkill(), e.plannedEnd(), e.progress()));
+        if ("DONE".equals(e.status()) || e.plannedEnd() != null && !e.plannedEnd().isBefore(LocalDate.now())) {
+            clear("task:" + e.taskId());
+        }
     }
 
     @RabbitListener(queues = EventsConfig.TASK_DELETED_QUEUE)
@@ -74,6 +76,7 @@ public class SearchEventListener {
             return;
         }
         search.deleteByField(SearchType.TASKS, "id", e.taskId());
+        clear("task:" + e.taskId());
     }
 
     @RabbitListener(queues = EventsConfig.WORKER_UPSERTED_QUEUE)
@@ -109,6 +112,7 @@ public class SearchEventListener {
             return;
         }
         search.deleteByField(SearchType.WORKERS, "id", e.workerId());
+        clear("safety:" + e.workerId());
     }
 
     @RabbitListener(queues = EventsConfig.MATERIAL_UPSERTED_QUEUE)
@@ -183,39 +187,77 @@ public class SearchEventListener {
         search.deleteByField(SearchType.BUDGETS, "id", e.costId());
     }
 
+    // Une alerte par problème : son id vient du sujet, donc la redire la remplace, et la fin du problème la retire.
     @RabbitListener(queues = EventsConfig.TASK_DELAYED_QUEUE)
-    public void onTaskDelayed(TaskDelayed e, @Header(name = AmqpHeaders.MESSAGE_ID, required = false) String messageId) {
+    public void onTaskDelayed(TaskDelayed e) {
         if (e.projectId() == null || e.taskId() == null) {
             ignored(e);
             return;
         }
-        ProjectDoc project = findProject(e.projectId(), e);
-        if (project == null) {
-            return;
-        }
-        search.save(SearchType.ALERTS, new AlertDoc(alertId(messageId, e), project.companyId(), project.id(), project.name(),
-                AlertKind.TASK_DELAY, "Tâche " + e.taskId() + " en retard de " + e.daysLate() + " jour(s)"));
+        alert("task:" + e.taskId(), e.projectId(), AlertKind.TASK_DELAY,
+                (e.taskName() == null ? "Tâche " + e.taskId() : "« " + e.taskName() + " »") + " en retard de " + e.daysLate()
+                        + " jour(s)", e);
     }
 
     @RabbitListener(queues = EventsConfig.BUDGET_OVERRUN_RISK_QUEUE)
-    public void onBudgetOverrunRisk(BudgetOverrunRisk e,
-            @Header(name = AmqpHeaders.MESSAGE_ID, required = false) String messageId) {
+    public void onBudgetOverrunRisk(BudgetOverrunRisk e) {
         if (e.projectId() == null) {
             ignored(e);
             return;
         }
-        ProjectDoc project = findProject(e.projectId(), e);
-        if (project == null) {
-            return;
-        }
-        search.save(SearchType.ALERTS, new AlertDoc(alertId(messageId, e), project.companyId(), project.id(), project.name(),
-                AlertKind.BUDGET_OVERRUN, "Dépassement de budget prévu : projection " + e.projection()
-                        + " pour un budget de " + e.budget() + " (écart " + e.gap() + ")"));
+        alert("budget:" + e.projectId(), e.projectId(), AlertKind.BUDGET_OVERRUN, "Dépassement de budget prévu : projection "
+                + e.projection() + " pour un budget de " + e.budget() + " (écart " + e.gap() + ")", e);
     }
 
-    static UUID alertId(String messageId, Object event) {
-        String source = messageId != null ? messageId : event.toString();
-        return UUID.nameUUIDFromBytes(source.getBytes(StandardCharsets.UTF_8));
+    @RabbitListener(queues = EventsConfig.BUDGET_OVERRUN_CLEARED_QUEUE)
+    public void onBudgetOverrunCleared(BudgetOverrunCleared e) {
+        clear("budget:" + e.projectId());
+    }
+
+    @RabbitListener(queues = EventsConfig.MATERIAL_LOW_STOCK_QUEUE)
+    public void onLowStock(MaterialStock e) {
+        if (e.projectId() == null || e.materialId() == null) {
+            ignored(e);
+            return;
+        }
+        alert("stock:" + e.projectId() + ":" + e.materialId(), e.projectId(), AlertKind.MATERIAL_SHORTAGE, e.name()
+                + " sous le seuil : " + e.quantity() + " " + e.unit() + " pour " + e.threshold(), e);
+    }
+
+    @RabbitListener(queues = EventsConfig.MATERIAL_STOCK_RESTORED_QUEUE)
+    public void onStockRestored(MaterialStock e) {
+        clear("stock:" + e.projectId() + ":" + e.materialId());
+    }
+
+    @RabbitListener(queues = EventsConfig.WORKER_SAFETY_QUEUE)
+    public void onWorkerSafety(WorkerSafety e) {
+        if (e.projectId() == null || e.workerId() == null) {
+            ignored(e);
+            return;
+        }
+        alert("safety:" + e.workerId(), e.projectId(), AlertKind.WORKER_SAFETY,
+                (e.fullName() == null ? "Un ouvrier" : e.fullName()) + " : " + e.mark() + " sur 5 en sécurité", e);
+    }
+
+    @RabbitListener(queues = EventsConfig.WORKER_SAFETY_CLEARED_QUEUE)
+    public void onWorkerSafetyCleared(WorkerSafety e) {
+        clear("safety:" + e.workerId());
+    }
+
+    private void alert(String subject, UUID projectId, AlertKind kind, String detail, Object event) {
+        ProjectDoc project = findProject(projectId, event);
+        if (project != null) {
+            search.save(SearchType.ALERTS,
+                    new AlertDoc(alertId(subject), project.companyId(), project.id(), project.name(), kind, detail));
+        }
+    }
+
+    private void clear(String subject) {
+        search.deleteByField(SearchType.ALERTS, "id", alertId(subject));
+    }
+
+    static UUID alertId(String subject) {
+        return UUID.nameUUIDFromBytes(subject.getBytes(StandardCharsets.UTF_8));
     }
 
     private ProjectDoc findProject(UUID projectId, Object event) {

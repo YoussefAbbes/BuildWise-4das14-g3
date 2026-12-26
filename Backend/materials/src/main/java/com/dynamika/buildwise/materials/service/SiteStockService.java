@@ -3,6 +3,7 @@ package com.dynamika.buildwise.materials.service;
 import com.dynamika.buildwise.materials.client.ProjectCheck;
 import com.dynamika.buildwise.materials.dto.SiteStockRequest;
 import com.dynamika.buildwise.materials.dto.SiteStockResponse;
+import com.dynamika.buildwise.materials.events.StockWatch;
 import com.dynamika.buildwise.materials.exception.ConflictException;
 import com.dynamika.buildwise.materials.exception.NotFoundException;
 import com.dynamika.buildwise.materials.mapper.MaterialsMapper;
@@ -21,14 +22,17 @@ public class SiteStockService implements ISiteStockService {
     private final ShortageReportRepository shortages;
     private final MaterialsMapper mapper;
     private final ProjectCheck projects;
+    private final StockWatch watch;
 
     public SiteStockService(SiteStockRepository stocks, MaterialRepository materials,
-                            ShortageReportRepository shortages, MaterialsMapper mapper, ProjectCheck projects) {
+                            ShortageReportRepository shortages, MaterialsMapper mapper, ProjectCheck projects,
+                            StockWatch watch) {
         this.stocks = stocks;
         this.materials = materials;
         this.shortages = shortages;
         this.mapper = mapper;
         this.projects = projects;
+        this.watch = watch;
     }
 
     @Override
@@ -53,7 +57,7 @@ public class SiteStockService implements ISiteStockService {
         projects.exists(request.projectId());
         SiteStock stock = mapper.toModel(materialId, request);
         checkUnique(stock.id(), request.projectId(), materialId);
-        return mapper.toResponse(stocks.save(stock));
+        return mapper.toResponse(watch.check(stocks.save(stock)));
     }
 
     @Override
@@ -63,17 +67,21 @@ public class SiteStockService implements ISiteStockService {
             projects.exists(request.projectId());
         }
         checkUnique(id, request.projectId(), materialId);
-        return mapper.toResponse(stocks.save(mapper.toModel(id, materialId, request)));
+        if (!request.projectId().equals(old.projectId())) {
+            watch.restored(old.projectId(), materialId);
+        }
+        return mapper.toResponse(watch.check(stocks.save(mapper.toModel(id, materialId, request))));
     }
 
     // MongoDB n'a pas de clé étrangère : c'est le service qui protège la relation.
     @Override
     public void delete(UUID materialId, UUID id) {
-        findById(materialId, id);
+        SiteStockResponse old = findById(materialId, id);
         if (shortages.existsBySiteStockId(id)) {
             throw new ConflictException("ce stock a encore des signalements de pénurie");
         }
         stocks.deleteById(id);
+        watch.restored(old.projectId(), materialId);
     }
 
     @Override

@@ -88,8 +88,16 @@ public class NotificationService implements INotificationService {
         return unread.size();
     }
 
+    /** Écrit un message dont l'id est fixé par son sujet : le même message redemandé ne revient pas, et reste lu s'il l'a été. */
+    public void createOnce(Notification notification) {
+        if (!notifications.existsById(notification.id())) {
+            notifications.save(notification);
+            evict(notification.userId());
+        }
+    }
+
     private static Notification read(Notification n) {
-        return new Notification(n.id(), n.userId(), n.type(), n.title(), n.message(), true, n.createdAt());
+        return new Notification(n.id(), n.userId(), n.type(), n.title(), n.message(), true, n.subjectId(), n.createdAt());
     }
 
     private void evict(UUID userId) {

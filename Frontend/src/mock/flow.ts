@@ -33,7 +33,7 @@ export const screens: Screen[] = [
   { id: 'orders', pattern: '/materiaux/commandes', title: 'Commandes', section: 'Matériaux', icon: 'truck', access: { PROJECT_MANAGER: 'r', PURCHASING_MANAGER: 'w' } },
   { id: 'budget', pattern: '/budget', title: 'Budget et coûts', section: 'Finances', icon: 'budget', access: { PROJECT_MANAGER: 'w', EXECUTIVE: 'r' } },
   { id: 'search', pattern: '/recherche', title: 'Recherche', section: 'Barre supérieure', icon: 'search', access: all },
-  { id: 'alerts', pattern: '/alertes', title: 'Alertes', section: 'Suivi', icon: 'alert', access: { PROJECT_MANAGER: 'r', PURCHASING_MANAGER: 'r', EXECUTIVE: 'r' } },
+  { id: 'alerts', pattern: '/alertes', title: 'Alertes', section: 'Suivi', icon: 'alert', access: { PROJECT_MANAGER: 'r', SITE_MANAGER: 'r', PURCHASING_MANAGER: 'r', EXECUTIVE: 'r' } },
   { id: 'profile', pattern: '/profil', title: 'Mon profil', section: 'Compte', icon: 'user', access: all },
   { id: 'settings', pattern: '/parametres', title: 'Paramètres', section: 'Compte', icon: 'settings', access: all },
   // v4 : le planning (retour de l'équipe) remplace l'entrée « Calendrier », qui n'ouvrait que la page « Bientôt disponible ».

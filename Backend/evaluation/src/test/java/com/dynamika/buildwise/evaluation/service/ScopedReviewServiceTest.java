@@ -17,6 +17,7 @@ import com.dynamika.buildwise.evaluation.exception.UpstreamException;
 import com.dynamika.buildwise.evaluation.model.KnownWorker;
 import com.dynamika.buildwise.evaluation.repository.KnownWorkerRepository;
 import com.dynamika.buildwise.evaluation.repository.ReviewCriteriaRepository;
+import com.dynamika.buildwise.evaluation.repository.ReviewRepository;
 import com.dynamika.buildwise.evaluation.security.CompanyScope;
 import java.time.Instant;
 import java.util.List;
@@ -43,9 +44,10 @@ class ScopedReviewServiceTest {
     private final KnownWorkerRepository copies = mock(KnownWorkerRepository.class);
     private final ReviewCriteriaRepository criteria = mock(ReviewCriteriaRepository.class);
     private final KnownWorkerService known = new KnownWorkerService(copies);
+    private final SafetyWatch safety = new SafetyWatch(mock(ReviewRepository.class), criteria, known, event -> { });
     private final ScopedReviewService service =
-            new ScopedReviewService(delegate, new CompanyScope(workforce, known), criteria);
-    private final ReviewCriteriaService marks = new ReviewCriteriaService(criteria, service, known, event -> { });
+            new ScopedReviewService(delegate, new CompanyScope(workforce, known), criteria, safety);
+    private final ReviewCriteriaService marks = new ReviewCriteriaService(criteria, service, known, safety, event -> { });
 
     @BeforeEach
     void aReviewWhoseWorkerIsInTheCopy() {

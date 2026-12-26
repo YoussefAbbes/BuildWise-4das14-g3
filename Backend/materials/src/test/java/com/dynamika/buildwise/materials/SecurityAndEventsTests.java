@@ -112,10 +112,11 @@ class SecurityAndEventsTests {
         when(shortages.save(any())).then(returnsFirstArg());
         when(stocks.existsById(S1)).thenReturn(true);
         when(stocks.findById(S1)).thenReturn(Optional.of(STOCK));
+        when(materials.findById(M1)).thenReturn(Optional.of(CIMENT));
         mvc.perform(post("/material-shortages").with(as("SITE_MANAGER")).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"siteStockId\":\"" + S1 + "\",\"missingQty\":30}"))
                 .andExpect(status().isCreated());
-        assertThat(sent("material.shortage")).isEqualTo(new MaterialShortage(P1, M1, new BigDecimal("30")));
+        assertThat(sent("material.shortage")).isEqualTo(new MaterialShortage(P1, M1, CIMENT.name(), CIMENT.unit(), new BigDecimal("30")));
     }
 
     // ORDERED -> DELIVERED : un seul événement, coût = 50 × 12,90. Une commande déjà livrée ne repart pas.

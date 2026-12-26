@@ -11,7 +11,7 @@ export type ProjectStatus = 'PLANNED' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED'
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE'
 export type Skill = 'MASON' | 'ELECTRICIAN' | 'PLUMBER' | 'CRANE_OPERATOR' | 'CARPENTER' | 'PAINTER' | 'WELDER' | 'LABORER'
 export type OrderStatus = 'ORDERED' | 'DELIVERED' | 'CANCELLED'
-export type AlertKind = 'TASK_DELAY' | 'BUDGET_OVERRUN' | 'MATERIAL_SHORTAGE'
+export type AlertKind = 'TASK_DELAY' | 'BUDGET_OVERRUN' | 'MATERIAL_SHORTAGE' | 'WORKER_SAFETY'
 export type Category = 'LABOR' | 'MATERIALS' | 'EQUIPMENT' | 'SUBCONTRACTING' | 'OTHER'
 export type CostSource = 'LABOR' | 'MATERIAL' | 'MANUAL'
 
@@ -29,7 +29,7 @@ export const skillLabel: Record<Skill, string> = {
   CARPENTER: 'Charpentier', PAINTER: 'Peintre', WELDER: 'Soudeur', LABORER: 'Manœuvre',
 }
 export const orderStatusLabel: Record<OrderStatus, string> = { ORDERED: 'Commandée', DELIVERED: 'Livrée', CANCELLED: 'Annulée' }
-export const alertKindLabel: Record<AlertKind, string> = { TASK_DELAY: 'Retard', BUDGET_OVERRUN: 'Dépassement', MATERIAL_SHORTAGE: 'Pénurie' }
+export const alertKindLabel: Record<AlertKind, string> = { TASK_DELAY: 'Retard', BUDGET_OVERRUN: 'Dépassement', MATERIAL_SHORTAGE: 'Pénurie', WORKER_SAFETY: 'Sécurité' }
 export const categoryLabel: Record<Category, string> = {
   LABOR: 'Main-d’œuvre', MATERIALS: 'Matériaux', EQUIPMENT: 'Équipement', SUBCONTRACTING: 'Sous-traitance', OTHER: 'Divers',
 }
@@ -81,7 +81,8 @@ export const projects: Project[] = [
 export const plannedCost = (p: Project) => p.budget * (p.progress / 100)
 /** Marge avant de parler de dépassement : la même pour l'alerte, le tableau de bord et la tuile « Écart » du budget. */
 export const OVERRUN_MARGIN = 0.05
-export const overrun = (p: Project) => { const r = plannedCost(p) ? p.cost / plannedCost(p) - 1 : 0; return r > OVERRUN_MARGIN ? r : 0 }
+// à 0 % d'avancement, la dépense prévue est nulle : on compare au budget entier, comme le service budget
+export const overrun = (p: Project) => { const base = plannedCost(p) || p.budget, r = base ? p.cost / base - 1 : 0; return r > OVERRUN_MARGIN ? r : 0 }
 /** Part du temps prévu déjà écoulée, en %. Un chantier est en retard quand elle dépasse son avancement. */
 export const elapsed = (p: Project) => { const t = (d: string) => Date.parse(d); return Math.round(Math.min(1, Math.max(0, (t(TODAY) - t(p.start)) / (t(p.end) - t(p.start)))) * 100) }
 // Un identifiant sans élément (supprimé dans un autre service) donne une fiche vide, jamais une erreur.
@@ -209,9 +210,17 @@ export const reviewNote = (r: Review) => (r.criteria ? round1(r.criteria.reduce(
 export const count = (n: number, words: string) => `${n.toLocaleString('fr-FR')} ${n > 1 ? words.split(' ').map((w) => (/[sxz]$/.test(w) || w.length < 3 ? w : `${w}s`)).join(' ') : words}`
 /** Quantité et unité : « 3 barres », « 300 sacs », mais « 12 m³ » et « 2,5 kg » (un symbole ne s'accorde pas). */
 export const qty = (n: number, unit: string) => `${n.toLocaleString('fr-FR')} ${n >= 2 && /^[a-zà-ÿ]{3,}$/i.test(unit) && !/[sxz]$/.test(unit) ? `${unit}s` : unit}`
+/** Note de sécurité à partir de laquelle un ouvrier est signalé : la même que le service d'évaluation. */
+export const LOW_SAFETY = 2
+/** Le dernier avis noté de chaque ouvrier, jusqu'à ce jour, quand sa sécurité est basse. */
+export function lowSafety(until = '9999'): Review[] {
+  const last = new Map<string, Review>()
+  for (const r of reviews) if (r.criteria && r.date <= until && (r.at ?? r.date) > (last.get(r.workerId)?.at ?? last.get(r.workerId)?.date ?? '')) last.set(r.workerId, r)
+  return [...last.values()].filter((r) => r.criteria![2] <= LOW_SAFETY)
+}
 export const teamCriteria = () => { const rated = workers.map((w) => workerCriteria(w.id)).filter((c): c is number[] => c !== null); return criteria.map((_, i) => round1(rated.reduce((a, c) => a + c[i], 0) / (rated.length || 1))) }
 
-export interface Review { id: string; workerId: string; taskId: string; score: number; comment: string; date: string; criteria?: number[] }
+export interface Review { id: string; workerId: string; taskId: string; score: number; comment: string; date: string; criteria?: number[]; projectId?: string; at?: string /* date et heure, pour savoir lequel est le dernier */ }
 export const reviews: Review[] = [
   { id: 'r1', workerId: 'w1', taskId: 't5', score: 5, comment: 'Travail propre, en avance sur le planning.', date: '2026-11-06' },
   { id: 'r2', workerId: 'w1', taskId: 't1', score: 4, comment: 'Bonne coordination avec l’équipe de coffrage.', date: '2026-12-02' },
@@ -298,7 +307,7 @@ export const spending: Record<string, number[]> = {
 // Alertes ouvertes à la fin de chaque semaine ; la dernière est la liste d'aujourd'hui.
 export const alertWeeks: { labels: string[] } & Record<AlertKind, number[]> = {
   labels: ['19 oct.', '26 oct.', '2 nov.', '9 nov.', '16 nov.', '23 nov.', '30 nov.', '7 déc.'],
-  TASK_DELAY: [1, 2, 2, 1, 3, 2, 2, 1], MATERIAL_SHORTAGE: [0, 1, 1, 0, 1, 1, 2, 2], BUDGET_OVERRUN: [0, 0, 0, 0, 0, 1, 1, 1],
+  TASK_DELAY: [1, 2, 2, 1, 3, 2, 2, 1], MATERIAL_SHORTAGE: [0, 1, 1, 0, 1, 1, 2, 2], BUDGET_OVERRUN: [0, 0, 0, 0, 0, 1, 1, 1], WORKER_SAFETY: [0, 0, 0, 0, 0, 0, 0, 0],
 }
 
 // to : l'écran où la corriger (alertes calculées)

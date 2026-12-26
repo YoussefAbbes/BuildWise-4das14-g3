@@ -44,7 +44,7 @@ export const map = {
   worker: (w: Dto) => ({ id: w.id as string, fullName: w.fullName as string, skills: (w.skills ?? []) as d.Skill[], rate: Number(w.hourlyRate) }),
   assignment: (a: Dto): d.Assignment => ({ id: a.id, workerId: a.workerId, taskId: a.taskId, from: a.from, to: a.to }),
   timesheet: (t: Dto): d.Timesheet => ({ id: t.id, workerId: t.workerId, taskId: t.taskId, date: t.date, hours: Number(t.hours) }),
-  review: (r: Dto): d.Review => ({ id: r.id, workerId: r.workerId, taskId: r.taskId, score: r.score, date: day(r.createdAt), ...d.splitCriteria(r.comment ?? '') }),
+  review: (r: Dto): d.Review => ({ id: r.id, workerId: r.workerId, taskId: r.taskId, score: r.score, date: day(r.createdAt), at: r.createdAt, projectId: r.projectId, ...d.splitCriteria(r.comment ?? '') }),
   material: (m: Dto): d.Material => ({ id: m.id, name: m.name, unit: m.unit, price: Number(m.unitPrice), category: m.category, specs: m.specs }),
   stock: (s: Dto): d.Stock => ({ id: s.id, materialId: s.materialId, projectId: s.projectId, qty: Number(s.quantity), threshold: Number(s.threshold) }),
   order: (o: Dto) => ({ id: o.id as string, materialId: o.materialId as string, projectId: o.projectId as string, qty: Number(o.quantity), status: o.status as d.OrderStatus }),
@@ -169,7 +169,7 @@ export async function load(user: d.User, only?: Service[]): Promise<Service[]> {
       if (!me?.keycloakId) return
       const rows = await get(endpoints.notifications(me.keycloakId))
       if (!d.LIVE) return
-      d.fill(d.notifications, rows.map((n) => ({ id: n.id, title: n.title, message: n.message, received: ago(n.createdAt), read: n.read, to: notifTarget(n.type) })))
+      d.fill(d.notifications, rows.map((n) => ({ id: n.id, title: n.title, message: n.message, received: ago(n.createdAt), read: n.read, to: notifTarget(n.type, n.subjectId) })))
     },
   }
 
@@ -197,7 +197,8 @@ const ago = (instant: string) => {
   const n = diffDays(day(instant), d.TODAY)
   return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j`
 }
-const notifTarget = (type: string) => (/BUDGET/.test(type) ? '/budget' : /SHORTAGE|MATERIAL|ORDER|DELIVER/.test(type) ? '/materiaux/penuries' : /TASK|DELAY/.test(type) ? '/taches' : /ACCESS_REQUEST/.test(type) ? '/admin/utilisateurs' : /USER|ACCOUNT/.test(type) ? '/profil' : '/alertes')
+// subjectId : la tâche, le chantier ou l'ouvrier dont parle le message
+const notifTarget = (type: string, id?: string) => (type === 'WORKER_SAFETY' && id ? `/equipe/ouvriers/${id}` : type === 'TASK_DELAYED' && id ? `/taches/${id}` : type === 'BUDGET_OVERRUN_RISK' && id ? `/budget?chantier=${id}` : type === 'LOW_STOCK' ? '/materiaux/stock' : /BUDGET/.test(type) ? '/budget' : /SHORTAGE|MATERIAL|ORDER|DELIVER/.test(type) ? '/materiaux/penuries' : /TASK|DELAY/.test(type) ? '/taches' : /ACCESS_REQUEST/.test(type) ? '/admin/utilisateurs' : /USER|ACCOUNT/.test(type) ? '/profil' : '/alertes')
 
 function derive() {
   // tâche : début = première affectation (le service ne garde que la fin prévue) ; à défaut, la fin elle-même
@@ -272,11 +273,15 @@ function alerts() {
   }
   for (const s of d.stock) if (s.qty < s.threshold) {
     const m = d.materialById(s.materialId), report = shortageByKey.get(`${s.materialId}\0${s.projectId}`)
-    out.push({ id: `low-${s.id}`, kind: 'MATERIAL_SHORTAGE', projectId: s.projectId, by: '', age: report ? ago(report.date) : '', to: '/materiaux/commandes', detail: `${m.name} sous le seuil : ${fr(s.qty)} ${m.unit} pour ${fr(s.threshold)}.` })
+    out.push({ id: `low-${s.id}`, kind: 'MATERIAL_SHORTAGE', projectId: s.projectId, by: '', age: report ? ago(report.date) : '', to: '/materiaux/commandes', detail: `${m.name} sous le seuil : ${d.qty(s.qty, m.unit)} pour ${fr(s.threshold)}.` })
   }
   for (const t of d.tasks) if (t.status !== 'DONE' && t.due < d.TODAY) {
     const n = diffDays(t.due, d.TODAY)
     out.push({ id: `late-${t.id}`, kind: 'TASK_DELAY', projectId: t.projectId, by: '', age: `depuis ${n} j`, to: `/taches/${t.id}`, detail: `${t.name} : ${n} jour${n > 1 ? 's' : ''} de retard.` })
+  }
+  for (const r of d.lowSafety()) {
+    const w = d.workers.find((x) => x.id === r.workerId)
+    if (w) out.push({ id: `safe-${r.workerId}`, kind: 'WORKER_SAFETY', projectId: r.projectId ?? '', by: '', age: ago(r.at ?? r.date), to: `/equipe/ouvriers/${r.workerId}`, detail: `${w.fullName} : ${r.criteria![2]} sur 5 en sécurité à son dernier avis.` })
   }
   d.fill(d.alerts, out)
 }
@@ -365,6 +370,7 @@ function series() {
     TASK_DELAY: taskDelays,
     MATERIAL_SHORTAGE: matShortages,
     BUDGET_OVERRUN: budgetOverruns,
+    WORKER_SAFETY: weeks.map((w) => d.lowSafety(w).length),
   })
 }
 /** Haut d'axe lisible : 1, 2, 4, 8, 20, 40… juste au-dessus de la plus grande valeur. */

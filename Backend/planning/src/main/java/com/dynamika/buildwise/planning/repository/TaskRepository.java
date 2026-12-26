@@ -2,6 +2,7 @@ package com.dynamika.buildwise.planning.repository;
 
 import com.dynamika.buildwise.planning.enums.TaskStatus;
 import com.dynamika.buildwise.planning.model.Task;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +13,8 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     // Les tâches d'un chantier, dans l'ordre de ses phases.
     List<Task> findByPhaseProjectIdOrderByPhasePositionAscPlannedEndAsc(UUID projectId);
+
+    List<Task> findByPlannedEndBeforeAndStatusNot(LocalDate day, TaskStatus status);
 
     long countByPhaseProjectId(UUID projectId);
 

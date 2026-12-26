@@ -5,7 +5,9 @@ import com.dynamika.buildwise.identity.dto.MeUpdateRequest;
 import com.dynamika.buildwise.identity.dto.RegistrationRequest;
 import com.dynamika.buildwise.identity.dto.UserResponse;
 import com.dynamika.buildwise.identity.dto.UserUpdateRequest;
+import com.dynamika.buildwise.identity.events.UserDeleted;
 import com.dynamika.buildwise.identity.events.UserRegistered;
+import com.dynamika.buildwise.identity.events.UserUpserted;
 import com.dynamika.buildwise.identity.exception.ConflictException;
 import com.dynamika.buildwise.identity.exception.NotFoundException;
 import com.dynamika.buildwise.identity.mapper.IdentityMapper;
@@ -81,6 +83,7 @@ public class UserService implements IUserService {
         // Annonce interne, hors du try : elle ne doit jamais déclencher la suppression du compte.
         // events/EventRelay l'envoie à RabbitMQ s'il est activé (sinon rien).
         events.publishEvent(new UserRegistered(keycloakId, saved.getEmail(), company.getId()));
+        events.publishEvent(new UserUpserted(keycloakId, company.getId(), saved.getRole()));
         return mapper.toResponse(saved);
     }
 
@@ -91,7 +94,9 @@ public class UserService implements IUserService {
         Company company = findCompany(request.companyId());
         keycloak.update(user.getKeycloakId(), user.getEmail(), request.fullName(), user.getRole(), request.role(),
                 company.getId());
-        return mapper.toResponse(mapper.update(user, request, company));
+        UserProfile saved = mapper.update(user, request, company);
+        events.publishEvent(new UserUpserted(saved.getKeycloakId(), company.getId(), saved.getRole()));
+        return mapper.toResponse(saved);
     }
 
     // le rôle est donné deux fois, identique : Keycloak ne touche pas aux rôles
@@ -110,6 +115,14 @@ public class UserService implements IUserService {
         UserProfile user = find(id);
         keycloak.delete(user.getKeycloakId());
         users.delete(user);
+        events.publishEvent(new UserDeleted(user.getKeycloakId()));
+    }
+
+    /** Tous les comptes, pour un service qui ne les a pas vus arriver : voir events/Announcer. */
+    @Transactional(readOnly = true)
+    public void announceAll() {
+        users.findAll().forEach(user -> events.publishEvent(
+                new UserUpserted(user.getKeycloakId(), user.getCompany().getId(), user.getRole())));
     }
 
     private UserProfile find(UUID id) {

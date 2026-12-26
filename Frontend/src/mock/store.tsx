@@ -2,7 +2,7 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { defaultPalette, type Palette } from './default-palette'
 import type { Theme } from './themes'
-import { demoAccounts, setLive, users, workers, type Role, type User } from './data'
+import { demoAccounts, notifications, setLive, users, workers, type Role, type User } from './data'
 import { ApiError, getSession, onSessionExpired, setSessionUser, signIn as apiSignIn, signOut as apiSignOut } from '../api/http'
 import type { Kind, Values } from '../api/actions'
 
@@ -417,6 +417,19 @@ export function MockProvider({ children }: { children: ReactNode }) {
     bump()
   }, [bump])
   useEffect(() => { if (account) reload().finally(() => setLoading(false)) }, [account, reload])
+  // Notifications : relues toutes les 30 s quand l'onglet est visible. Une nouvelle arrive : ses données ont changé aussi, on relit tout.
+  useEffect(() => {
+    if (!account) return
+    const look = async () => {
+      if (document.hidden) return
+      const { load: loadData } = await import('../api/live'), before = new Set(notifications.map((n) => n.id))
+      await loadData(account, ['notification'])
+      if (notifications.some((n) => !before.has(n.id))) await reload()
+    }
+    const timer = setInterval(() => { void look() }, 30_000), back = () => { void look() }
+    document.addEventListener('visibilitychange', back)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', back) }
+  }, [account, reload])
   // Avis en direct : le service signale un changement, l'écran relit ses données par les routes habituelles.
   const [liveReviews, setLiveReviews] = useState<{ on: boolean; workerId?: string }>({ on: false })
   const follows = account && account.role !== 'ADMIN' && account.role !== 'PURCHASING_MANAGER' ? account : null

@@ -25,6 +25,9 @@ public class EventsConfig {
     /** Queue de ce service pour MaterialDelivered (publié par materials, clé "material.delivered"). */
     public static final String MATERIAL_DELIVERED_QUEUE = "budget.material-delivered";
 
+    /** Queue de ce service pour ProjectProgressed (publié par planning, clé "project.progress"). */
+    public static final String PROJECT_PROGRESS_QUEUE = "budget.project-progress";
+
     // durable : l'exchange survit au redémarrage de RabbitMQ ; déclaré à la première connexion
     @Bean
     TopicExchange buildwiseEvents() {
@@ -49,6 +52,16 @@ public class EventsConfig {
     @Bean
     Binding materialDeliveredBinding(Queue materialDeliveredQueue, TopicExchange buildwiseEvents) {
         return BindingBuilder.bind(materialDeliveredQueue).to(buildwiseEvents).with("material.delivered");
+    }
+
+    @Bean
+    Queue projectProgressQueue() {
+        return new Queue(PROJECT_PROGRESS_QUEUE, true);
+    }
+
+    @Bean
+    Binding projectProgressBinding(Queue projectProgressQueue, TopicExchange buildwiseEvents) {
+        return BindingBuilder.bind(projectProgressQueue).to(buildwiseEvents).with("project.progress");
     }
 
     // JSON dans les deux sens : à l'envoi, et à la réception vers le type du paramètre du listener

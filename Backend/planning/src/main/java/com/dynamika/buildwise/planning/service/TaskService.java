@@ -5,6 +5,8 @@ import com.dynamika.buildwise.planning.dto.TaskRequest;
 import com.dynamika.buildwise.planning.dto.TaskResponse;
 import com.dynamika.buildwise.planning.dto.TaskUpdateRequest;
 import com.dynamika.buildwise.planning.enums.TaskStatus;
+import com.dynamika.buildwise.planning.events.ProjectProgressed;
+import com.dynamika.buildwise.planning.events.ProjectUpserted;
 import com.dynamika.buildwise.planning.events.TaskDelayed;
 import com.dynamika.buildwise.planning.events.TaskDeleted;
 import com.dynamika.buildwise.planning.events.TaskUpserted;
@@ -97,18 +99,39 @@ public class TaskService implements ITaskService {
     @Override
     public void delete(UUID id) {
         Task task = find(id);
+        UUID projectId = task.getPhase().getProject().getId();
         task.getPhase().removeTask(task);
         events.publishEvent(new TaskDeleted(id));
+        announceProgress(projectId);
     }
 
     // Annonce interne, envoyée à RabbitMQ par events/EventRelay.
     private Task announce(Task task) {
         events.publishEvent(upserted(task));
+        announceDelay(task);
+        announceProgress(task.getPhase().getProject().getId());
+        return task;
+    }
+
+    private void announceDelay(Task task) {
         long daysLate = ChronoUnit.DAYS.between(task.getPlannedEnd(), LocalDate.now());
         if (daysLate > 0 && task.getStatus() != TaskStatus.DONE) {
-            events.publishEvent(new TaskDelayed(task.getPhase().getProject().getId(), task.getId(), daysLate));
+            events.publishEvent(new TaskDelayed(task.getPhase().getProject().getId(), task.getId(), task.getName(), daysLate));
         }
-        return task;
+    }
+
+    private void announceProgress(UUID projectId) {
+        events.publishEvent(new ProjectProgressed(projectId, (int) Math.round(tasks.averageProgress(projectId))));
+    }
+
+    /** Tout ce que les autres services doivent savoir sans attendre qu'on enregistre une tâche : voir events/Announcer. */
+    @Transactional(readOnly = true)
+    public void announceAll() {
+        projects.findAll().forEach(project -> {
+            events.publishEvent(new ProjectUpserted(project.getId(), project.getName(), project.getStatus(), project.getCompanyId()));
+            announceProgress(project.getId());
+        });
+        tasks.findByPlannedEndBeforeAndStatusNot(LocalDate.now(), TaskStatus.DONE).forEach(this::announceDelay);
     }
 
     static TaskUpserted upserted(Task task) {

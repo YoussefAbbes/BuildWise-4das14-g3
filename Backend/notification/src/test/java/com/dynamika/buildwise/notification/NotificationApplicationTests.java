@@ -68,7 +68,7 @@ class NotificationApplicationTests {
     }
 
     static Notification n(UUID id, boolean read) {
-        return new Notification(id, U1, "TASK_BLOCKED", "Tâche bloquée", "béton en retard", read, AT);
+        return new Notification(id, U1, "TASK_BLOCKED", "Tâche bloquée", "béton en retard", read, null, AT);
     }
 
     @Test

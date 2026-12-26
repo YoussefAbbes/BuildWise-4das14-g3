@@ -32,13 +32,15 @@ public class CostEntryService implements ICostEntryService {
     private final BudgetLineRepository lines;
     private final BudgetMapper mapper;
     private final ApplicationEventPublisher events;
+    private final BudgetLineService budget;
 
     public CostEntryService(CostEntryRepository costs, BudgetLineRepository lines, BudgetMapper mapper,
-                            ApplicationEventPublisher events) {
+                            ApplicationEventPublisher events, BudgetLineService budget) {
         this.costs = costs;
         this.lines = lines;
         this.mapper = mapper;
         this.events = events;
+        this.budget = budget;
     }
 
     @Override
@@ -62,7 +64,9 @@ public class CostEntryService implements ICostEntryService {
         }
         CostEntry entry = mapper.toModel(request);
         line.addCostEntry(entry);
-        return mapper.toResponse(announce(costs.save(entry)));
+        announce(costs.save(entry));
+        budget.recheck(line.getProjectId());
+        return mapper.toResponse(entry);
     }
 
     @Override
@@ -71,15 +75,19 @@ public class CostEntryService implements ICostEntryService {
         if (request.eventId() != null && costs.existsByEventIdAndIdNot(request.eventId(), id)) {
             throw new ConflictException("eventId déjà utilisé : " + request.eventId());
         }
-        return mapper.toResponse(announce(mapper.update(entry, request)));
+        announce(mapper.update(entry, request));
+        budget.recheck(entry.getBudgetLine().getProjectId());
+        return mapper.toResponse(entry);
     }
 
     // orphanRemoval : retiré de la liste de sa ligne, le coût est supprimé.
     @Override
     public void delete(UUID lineId, UUID id) {
         CostEntry entry = find(lineId, id);
-        entry.getBudgetLine().removeCostEntry(entry);
+        BudgetLine line = entry.getBudgetLine();
+        line.removeCostEntry(entry);
         events.publishEvent(new BudgetCostDeleted(id));
+        budget.recheck(line.getProjectId());
     }
 
     // Annonce interne, envoyée à RabbitMQ par events/EventRelay.

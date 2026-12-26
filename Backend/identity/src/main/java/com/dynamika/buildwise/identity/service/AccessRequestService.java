@@ -11,6 +11,7 @@ import com.dynamika.buildwise.identity.enums.AccessRequestStatus;
 import com.dynamika.buildwise.identity.enums.Role;
 import com.dynamika.buildwise.identity.events.AccessRequested;
 import com.dynamika.buildwise.identity.events.UserRegistered;
+import com.dynamika.buildwise.identity.events.UserUpserted;
 import com.dynamika.buildwise.identity.exception.ConflictException;
 import com.dynamika.buildwise.identity.exception.NotFoundException;
 import com.dynamika.buildwise.identity.exception.TooManyRequestsException;
@@ -117,8 +118,10 @@ public class AccessRequestService implements IAccessRequestService {
             throw e;
         }
         UserProfile user = opened.user();
-        background.run("annonce d'une inscription", () -> events.publishEvent(
-                new UserRegistered(user.getKeycloakId(), user.getEmail(), user.getCompany().getId())));
+        background.run("annonce d'une inscription", () -> {
+            events.publishEvent(new UserRegistered(user.getKeycloakId(), user.getEmail(), user.getCompany().getId()));
+            events.publishEvent(new UserUpserted(user.getKeycloakId(), user.getCompany().getId(), user.getRole()));
+        });
         return new AcceptedResponse(mapper.toResponse(user), passwords.sendLink(user, opened.token()));
     }
 

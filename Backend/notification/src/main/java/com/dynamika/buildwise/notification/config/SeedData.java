@@ -39,6 +39,6 @@ public class SeedData {
     }
 
     private static Notification n(int i, UUID user, String type, String title, String message, boolean read, Instant at) {
-        return new Notification(UUID.fromString("b0000000-0000-0000-0000-00000000000" + i), user, type, title, message, read, at);
+        return new Notification(UUID.fromString("b0000000-0000-0000-0000-00000000000" + i), user, type, title, message, read, null, at);
     }
 }

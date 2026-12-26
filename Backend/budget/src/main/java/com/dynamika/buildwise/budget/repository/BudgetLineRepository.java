@@ -18,4 +18,7 @@ public interface BudgetLineRepository extends JpaRepository<BudgetLine, UUID> {
     // La somme est faite par la base ; 0 si le chantier n'a aucune ligne.
     @Query("select coalesce(sum(b.amount), 0) from BudgetLine b where b.projectId = ?1")
     BigDecimal total(UUID projectId);
+
+    @Query("select distinct b.projectId from BudgetLine b")
+    List<UUID> projectIds();
 }

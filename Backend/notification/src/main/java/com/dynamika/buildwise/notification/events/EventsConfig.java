@@ -1,7 +1,12 @@
 package com.dynamika.buildwise.notification.events;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Declarable;
+import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
@@ -22,6 +27,48 @@ public class EventsConfig {
     public static final String USER_REGISTERED_QUEUE = "notification.user-registered";
     /** Queue de ce service pour l'événement AccessRequested (publié par identity, clé "access.requested"). */
     public static final String ACCESS_REQUESTED_QUEUE = "notification.access-requested";
+
+    // Les alertes et ce qu'il faut pour savoir qui prévenir (voir AlertEventListener).
+    public static final String USER_UPSERTED_QUEUE = "notification.user-upserted";
+    public static final String USER_DELETED_QUEUE = "notification.user-deleted";
+    public static final String PROJECT_UPSERTED_QUEUE = "notification.project-upserted";
+    public static final String PROJECT_DELETED_QUEUE = "notification.project-deleted";
+    public static final String TASK_DELAYED_QUEUE = "notification.task-delayed";
+    public static final String TASK_UPSERTED_QUEUE = "notification.task-upserted";
+    public static final String TASK_DELETED_QUEUE = "notification.task-deleted";
+    public static final String BUDGET_OVERRUN_QUEUE = "notification.budget-overrun";
+    public static final String BUDGET_OVERRUN_CLEARED_QUEUE = "notification.budget-overrun-cleared";
+    public static final String LOW_STOCK_QUEUE = "notification.low-stock";
+    public static final String STOCK_RESTORED_QUEUE = "notification.stock-restored";
+    public static final String SHORTAGE_QUEUE = "notification.material-shortage";
+    public static final String SAFETY_QUEUE = "notification.worker-safety";
+
+    private static final Map<String, String> ALERT_QUEUES = Map.ofEntries(
+            Map.entry("user.upserted", USER_UPSERTED_QUEUE),
+            Map.entry("user.deleted", USER_DELETED_QUEUE),
+            Map.entry("project.upserted", PROJECT_UPSERTED_QUEUE),
+            Map.entry("project.deleted", PROJECT_DELETED_QUEUE),
+            Map.entry("task.delayed", TASK_DELAYED_QUEUE),
+            Map.entry("task.upserted", TASK_UPSERTED_QUEUE),
+            Map.entry("task.deleted", TASK_DELETED_QUEUE),
+            Map.entry("budget.overrun-risk", BUDGET_OVERRUN_QUEUE),
+            Map.entry("budget.overrun-cleared", BUDGET_OVERRUN_CLEARED_QUEUE),
+            Map.entry("material.low-stock", LOW_STOCK_QUEUE),
+            Map.entry("material.stock-restored", STOCK_RESTORED_QUEUE),
+            Map.entry("material.shortage", SHORTAGE_QUEUE),
+            Map.entry("worker.safety-alert", SAFETY_QUEUE),
+            Map.entry("worker.safety-low", SAFETY_QUEUE));
+
+    @Bean
+    Declarables alertQueues(TopicExchange buildwiseEvents) {
+        List<Declarable> all = new ArrayList<>();
+        ALERT_QUEUES.forEach((key, name) -> {
+            Queue queue = new Queue(name, true);
+            all.add(queue);
+            all.add(BindingBuilder.bind(queue).to(buildwiseEvents).with(key));
+        });
+        return new Declarables(all);
+    }
 
     @Bean
     TopicExchange buildwiseEvents() {

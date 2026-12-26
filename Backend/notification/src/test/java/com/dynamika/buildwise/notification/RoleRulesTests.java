@@ -74,7 +74,7 @@ class RoleRulesTests {
     }
 
     static Notification message(UUID id, UUID userId) {
-        return new Notification(id, userId, "LOW_STOCK", "Stock faible", "12 sacs", false, Instant.now());
+        return new Notification(id, userId, "LOW_STOCK", "Stock faible", "12 sacs", false, null, Instant.now());
     }
 
     static RequestPostProcessor caller(String subject, String... roles) {

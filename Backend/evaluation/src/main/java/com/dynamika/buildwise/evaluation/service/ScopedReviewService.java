@@ -21,11 +21,14 @@ public class ScopedReviewService implements IReviewService {
     private final ReviewService delegate;
     private final CompanyScope scope;
     private final ReviewCriteriaRepository criteria;
+    private final SafetyWatch safety;
 
-    public ScopedReviewService(ReviewService delegate, CompanyScope scope, ReviewCriteriaRepository criteria) {
+    public ScopedReviewService(ReviewService delegate, CompanyScope scope, ReviewCriteriaRepository criteria,
+                               SafetyWatch safety) {
         this.delegate = delegate;
         this.scope = scope;
         this.criteria = criteria;
+        this.safety = safety;
     }
 
     @Override
@@ -68,8 +71,9 @@ public class ScopedReviewService implements IReviewService {
     // L'avis d'abord : si la suite échoue, il reste des critères sans avis, que GET /reviews/criteria ne montre pas.
     @Override
     public void delete(UUID id) {
-        findForWrite(id);
+        ReviewResponse review = findForWrite(id);
         delegate.delete(id);
         criteria.deleteById(id);
+        safety.recheck(review.workerId());
     }
 }

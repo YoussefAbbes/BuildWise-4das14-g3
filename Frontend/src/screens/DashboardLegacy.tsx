@@ -55,7 +55,7 @@ export function ProjectManagerLegacy({ A }: { A: boolean }) {
 }
 
 // ---------- Colonne d'alertes (référence BMS) : même hauteur que la colonne de gauche, défile à l'intérieur ----------
-const alertTitle: Record<Alert['kind'], string> = { BUDGET_OVERRUN: 'Dépassement de budget', MATERIAL_SHORTAGE: 'Pénurie de matériau', TASK_DELAY: 'Retard de tâche' }
+const alertTitle: Record<Alert['kind'], string> = { BUDGET_OVERRUN: 'Dépassement de budget', MATERIAL_SHORTAGE: 'Pénurie de matériau', TASK_DELAY: 'Retard de tâche', WORKER_SAFETY: 'Sécurité d’un ouvrier' }
 export function AlertColumn({ readOnly }: { readOnly?: boolean }) {
   const { toast } = useMock()
   const [solved, setSolved] = useState<string[]>([])

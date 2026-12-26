@@ -34,6 +34,12 @@ public class EventsConfig {
     public static final String BUDGET_COST_UPSERTED_QUEUE = "search.budget-cost-upserted";
     public static final String BUDGET_COST_DELETED_QUEUE = "search.budget-cost-deleted";
 
+    public static final String BUDGET_OVERRUN_CLEARED_QUEUE = "search.budget-overrun-cleared";
+    public static final String MATERIAL_LOW_STOCK_QUEUE = "search.material-low-stock";
+    public static final String MATERIAL_STOCK_RESTORED_QUEUE = "search.material-stock-restored";
+    public static final String WORKER_SAFETY_QUEUE = "search.worker-safety";
+    public static final String WORKER_SAFETY_CLEARED_QUEUE = "search.worker-safety-cleared";
+
     static final Map<String, String> QUEUES = Map.ofEntries(
             Map.entry("project.upserted", PROJECT_UPSERTED_QUEUE),
             Map.entry("worker.upserted", WORKER_UPSERTED_QUEUE),
@@ -49,7 +55,13 @@ public class EventsConfig {
             Map.entry("budget.line-upserted", BUDGET_LINE_UPSERTED_QUEUE),
             Map.entry("budget.line-deleted", BUDGET_LINE_DELETED_QUEUE),
             Map.entry("budget.cost-upserted", BUDGET_COST_UPSERTED_QUEUE),
-            Map.entry("budget.cost-deleted", BUDGET_COST_DELETED_QUEUE));
+            Map.entry("budget.cost-deleted", BUDGET_COST_DELETED_QUEUE),
+            Map.entry("budget.overrun-cleared", BUDGET_OVERRUN_CLEARED_QUEUE),
+            Map.entry("material.low-stock", MATERIAL_LOW_STOCK_QUEUE),
+            Map.entry("material.stock-restored", MATERIAL_STOCK_RESTORED_QUEUE),
+            Map.entry("worker.safety-alert", WORKER_SAFETY_QUEUE),
+            Map.entry("worker.safety-low", WORKER_SAFETY_QUEUE),
+            Map.entry("worker.safety-cleared", WORKER_SAFETY_CLEARED_QUEUE));
 
     @Bean
     TopicExchange buildwiseEvents() {

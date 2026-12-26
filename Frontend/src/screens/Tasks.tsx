@@ -6,7 +6,7 @@ import { api } from '../api/http'
 import { endpoints } from '../config'
 import { assignments, frDate, phases, projectById, reviewNote, reviews, taskStatusLabel, tasks as allTasks, LIVE, TODAY, workerById, type Task, type TaskStatus } from '../mock/data'
 import { addDays } from '../mock/dates'
-import { Avatar, Block, Btn, Data, DataTable, Drawer, EditDrawer, FormPanel, Page, Select, Stars, type Col, type Field } from '../ui/kit'
+import { Avatar, Block, Btn, Data, DataTable, Drawer, EmptyState, EditDrawer, FormPanel, Page, Select, Stars, type Col, type Field } from '../ui/kit'
 import { options, TaskCard, TaskPill, TasksTable } from './common'
 import { Kanban } from './Kanban'
 import { Icon, type IconName } from './Icons'
@@ -74,7 +74,8 @@ export function TasksPage({ openId }: { openId?: string }) {
       {view === 'board' ? null : view === 'table'
         ? <Block flush><TasksTable rows={rows} /></Block>
         : <Data rows={6}><div className="tcards">{rows.map((t) => <TaskCard key={t.id} t={t} />)}</div></Data>}
-      <Drawer open={Boolean(opened)} title={opened?.name ?? ''} onClose={() => go('/taches')}>
+      <Drawer open={Boolean(openId)} title={opened?.name ?? 'Tâche introuvable'} onClose={() => go('/taches')}>
+        {openId && !opened && <EmptyState text="Cette tâche n’existe plus." />}
         {opened && <TaskDetail key={opened.id + opened.status + opened.progress} t={opened} />}
       </Drawer>
       <EditDrawer open={form} title="Nouvelle tâche" onClose={() => setForm(false)} submit="Créer la tâche" done="Tâche créée" fields={taskFields(undefined, project || undefined)} onSubmit={(v) => save('task', v)}>

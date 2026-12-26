@@ -45,7 +45,7 @@ export function BudgetPage() {
     { label: 'Consommé', cell: (b) => { const v = b.amount ? Math.round((b.actual / b.amount) * 100) : 0; return <Progress value={v} tone={v > p.progress + 10 ? 'danger' : undefined} /> } },
     // compter les factures demande un appel par poste : dans le panneau
     ...(LIVE ? [] : [{ label: 'Factures', num: true, cell: (b: BudgetLine) => b.invoices.length }]),
-    ...(pm ? [{ label: 'Actions', cell: (b: BudgetLine) => <RowActions name={`le poste ${categoryLabel[b.category]}`} onEdit={() => setEditLine(b)} onDelete={() => { const own = costs.filter((c) => c.lineId === b.id); return remove('budgetLine', b.id, `le poste ${categoryLabel[b.category]} de ${p.name}`, own.length ? `Ses ${count(own.length, 'coût enregistré')} (${tnd(own.reduce((a, c) => a + c.amount, 0))}) seront supprimés avec lui et sortiront du coût réel du chantier. ` : '') }} /> }] : []),
+    ...(pm ? [{ label: 'Actions', cell: (b: BudgetLine) => <RowActions name={`le poste ${categoryLabel[b.category]}`} onEdit={() => setEditLine(b)} onDelete={() => { const own = costs.filter((c) => c.lineId === b.id); return remove('budgetLine', b.id, `le poste ${categoryLabel[b.category]} de ${p.name}`, own.length ? `${own.length > 1 ? `Ses ${count(own.length, 'coût enregistré')}` : 'Son coût enregistré'} (${tnd(own.reduce((a, c) => a + c.amount, 0))}) ${own.length > 1 ? 'seront supprimés avec lui et sortiront' : 'sera supprimé avec lui et sortira'} du coût réel du chantier. ` : '') }} /> }] : []),
   ]
   const cCols: Col<Cost>[] = [
     { label: 'Date', cell: (c) => frDate(c.date) },
@@ -61,6 +61,7 @@ export function BudgetPage() {
       return <RowActions name={what} onEdit={c.source === 'MANUAL' ? () => setEditCost(c) : undefined} onDelete={drop} />
     } }] : []),
   ]
+  if (picked && pid !== picked && projects.length) return <Page title="Budget et coûts"><EmptyState text="Ce chantier n’existe plus." action={<Btn to="/budget" icon="budget">Tous les budgets</Btn>} /></Page>
   if (!pid) return <Page title="Budget et coûts"><EmptyState text="Aucun chantier pour le moment : le budget se fixe chantier par chantier." /></Page>
   const filters = <Select label="Chantier" icon="sites" value={pid} onChange={setPid} options={options.projects()} />
   const actions = pm && (

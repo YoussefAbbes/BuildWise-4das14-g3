@@ -175,7 +175,7 @@ export function OrdersPage() {
         {open && (
           <div className="detail">
             <p className="detail-meta"><OrderPill o={open} /><span className="muted">{projectById(open.projectId).name} · {qty(open.qty, materialById(open.materialId).unit)}</span></p>
-            {buyer && (
+            {buyer && open.status !== 'DELIVERED' && (
               <FormPanel key={open.status + open.qty} cols={1} keep submit="Enregistrer" done="Commande mise à jour" onSubmit={(v) => save('order', v, open.id)} fields={[
                 { label: `Quantité (${materialById(open.materialId).unit})`, name: 'quantity', type: 'number', min: 0.01, max: 9999999.99, step: 0.01, value: String(open.qty), required: true },
                 { label: 'Statut', name: 'status', type: 'select', value: open.status, options: options.orderStatus },

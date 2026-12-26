@@ -3,7 +3,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { useMock } from '../mock/store'
 import {
-  alerts, assignments, budgetLines, LIVE, mdt, projectById, projects, projectStatusLabel, shortDate, taskById, tasks, timesheets, TODAY, workers,
+  alerts, assignments, budgetLines, count, LIVE, mdt, projectById, projects, projectStatusLabel, shortDate, taskById, tasks, timesheets, TODAY, workers,
 } from '../mock/data'
 import { Block, Btn, Data, Page, StatTiles } from '../ui/kit'
 import { Ring } from '../ui/dither'
@@ -106,9 +106,9 @@ function ProjectManagerV3() {
         <StatTiles items={[
           { label: 'Chantiers en cours', value: String(active().length), icon: 'sites', ...hist(per.deltas[0], per.label, 'En ce moment'), visual: <Units of={projects.length} on={active().length} text={`${active().length} en cours sur ${projects.length}`} /> },
           // seul indicateur plein : il ne se remplit que s'il y a un retard à traiter
-          { label: 'Tâches en retard', value: String(lateTasks().length), icon: 'clock', tone: lateTasks().length ? 'spark' : undefined, ...hist(per.deltas[1], per.label, 'À traiter'), visual: <Units of={openTasks().length} on={lateTasks().length} text={`sur ${openTasks().length} ouvertes`} /> },
+          { label: 'Tâches en retard', value: String(lateTasks().length), icon: 'clock', tone: lateTasks().length ? 'spark' : undefined, ...hist(per.deltas[1], per.label, 'À traiter'), visual: <Units of={openTasks().length} on={lateTasks().length} text={`sur ${count(openTasks().length, 'ouverte')}`} /> },
           { label: 'Budget consommé', value: `${Math.round(share() * 100)} %`, icon: 'budget', delta: LIVE ? undefined : per.deltas[2], note: `${mdt(spent())} / ${mdt(budget())}`, ring: share(), visual: <span className="units"><small>pour {Math.round((active().reduce((a, p) => a + p.progress * p.budget, 0) / (budget() || 1)))} % d’avancement</small></span> },
-          { label: 'Alertes ouvertes', value: String(alerts.length), icon: 'alert', ...hist(per.deltas[3], per.label, 'Calculées à l’instant', true), visual: <span className="units">{alerts.map((a) => <PixelSeverity key={a.id} kind={a.kind} title={alertWord[a.kind]} />)}<small>{[...new Set(alerts.map((a) => a.projectId))].length} chantiers touchés</small></span> },
+          { label: 'Alertes ouvertes', value: String(alerts.length), icon: 'alert', ...hist(per.deltas[3], per.label, 'Calculées à l’instant', true), visual: <span className="units">{alerts.map((a) => <PixelSeverity key={a.id} kind={a.kind} title={alertWord[a.kind]} />)}<small>{count(new Set(alerts.map((a) => a.projectId)).size, 'chantier touché')}</small></span> },
         ]} />
       <Figures />
       <div className="pair">

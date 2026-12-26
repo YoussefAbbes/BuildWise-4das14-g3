@@ -42,6 +42,7 @@ public class EventsConfig {
     public static final String STOCK_RESTORED_QUEUE = "notification.stock-restored";
     public static final String SHORTAGE_QUEUE = "notification.material-shortage";
     public static final String SAFETY_QUEUE = "notification.worker-safety";
+    public static final String SAFETY_CLEARED_QUEUE = "notification.worker-safety-cleared";
 
     private static final Map<String, String> ALERT_QUEUES = Map.ofEntries(
             Map.entry("user.upserted", USER_UPSERTED_QUEUE),
@@ -57,7 +58,8 @@ public class EventsConfig {
             Map.entry("material.stock-restored", STOCK_RESTORED_QUEUE),
             Map.entry("material.shortage", SHORTAGE_QUEUE),
             Map.entry("worker.safety-alert", SAFETY_QUEUE),
-            Map.entry("worker.safety-low", SAFETY_QUEUE));
+            Map.entry("worker.safety-low", SAFETY_QUEUE),
+            Map.entry("worker.safety-cleared", SAFETY_CLEARED_QUEUE));
 
     @Bean
     Declarables alertQueues(TopicExchange buildwiseEvents) {

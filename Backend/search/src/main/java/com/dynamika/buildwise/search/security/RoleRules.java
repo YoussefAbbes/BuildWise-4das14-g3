@@ -1,11 +1,13 @@
 package com.dynamika.buildwise.search.security;
 
+import com.dynamika.buildwise.search.enums.AlertKind;
 import com.dynamika.buildwise.search.enums.SearchType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -27,11 +29,23 @@ public final class RoleRules {
             SearchType.PROJECTS, new Rule("les chantiers", Set.of(PM, SITE, ACHATS, DIR)),
             SearchType.WORKERS, new Rule("les ouvriers", Set.of(PM, SITE, DIR)),
             SearchType.MATERIALS, new Rule("les matériaux", Set.of(PM, SITE, ACHATS, DIR)),
-            SearchType.ALERTS, new Rule("les alertes", Set.of(PM, ACHATS, DIR)),
+            SearchType.ALERTS, new Rule("les alertes", Set.of(PM, SITE, ACHATS, DIR)),
             SearchType.TASKS, new Rule("les tâches", Set.of(PM, SITE, DIR)),
             SearchType.BUDGETS, new Rule("les budgets et dépenses", Set.of(PM, DIR)));
 
+    // Une alerte montre un chiffre de sa source : la voit celui qui lit cette source, comme dans la page Alertes.
+    private static final Map<AlertKind, Set<String>> ALERT_READERS = Map.of(
+            AlertKind.TASK_DELAY, Set.of(PM, SITE, DIR),
+            AlertKind.BUDGET_OVERRUN, Set.of(PM, DIR),
+            AlertKind.MATERIAL_SHORTAGE, Set.of(PM, SITE, ACHATS),
+            AlertKind.WORKER_SAFETY, Set.of(PM, SITE, DIR));
+
     private RoleRules() {}
+
+    public static List<AlertKind> readableAlerts() {
+        List<String> roles = token().map(RoleRules::roles).orElse(List.copyOf(LABELS.keySet()));
+        return Stream.of(AlertKind.values()).filter(k -> roles.stream().anyMatch(ALERT_READERS.get(k)::contains)).toList();
+    }
 
     public static boolean mayRead(SearchType type) {
         return token().map(jwt -> roles(jwt).stream().anyMatch(RULES.get(type).readers()::contains)).orElse(true);

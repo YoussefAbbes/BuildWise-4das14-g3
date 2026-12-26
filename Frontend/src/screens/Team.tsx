@@ -99,7 +99,7 @@ export function WorkerPage({ id }: { id: string }) {
         { label: 'Note moyenne', value: w.reviews ? w.score.toLocaleString('fr-FR', { minimumFractionDigits: 1 }) : '—', icon: 'reviews', ring: w.score / 5, note: w.reviews ? 'Sur 5' : 'Pas encore noté' },
         { label: 'Avis', value: String(w.reviews), icon: 'doc', note: 'Toutes tâches' },
         { label: 'Taux horaire', value: w.nameOnly ? '—' : `${fr(w.rate)} DT`, icon: 'budget', note: w.nameOnly ? 'Équipe indisponible' : 'Par heure pointée' },
-        { label: 'Charge · 7 jours', value: `${nextWeekLoad(w.id).busy}/7`, icon: 'clock', note: `${nextWeekLoad(w.id).overlaps} jour${nextWeekLoad(w.id).overlaps === 1 ? '' : 's'} avec plusieurs affectations` },
+        { label: 'Charge · 7 jours', value: `${nextWeekLoad(w.id).busy}/7`, icon: 'clock', note: `${nextWeekLoad(w.id).overlaps} jour${nextWeekLoad(w.id).overlaps > 1 ? 's' : ''} avec plusieurs affectations` },
       ]} />
       <div className="grid-2">
         <Data rows={6}><WorkerCard worker={w} /></Data>

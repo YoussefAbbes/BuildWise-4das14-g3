@@ -10,6 +10,10 @@ import com.dynamika.buildwise.search.model.ProjectDoc;
 import com.dynamika.buildwise.search.model.TaskDoc;
 import com.dynamika.buildwise.search.model.WorkerDoc;
 import com.dynamika.buildwise.search.service.ISearchService;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
+import java.util.Locale;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -196,7 +200,7 @@ public class SearchEventListener {
         }
         alert("task:" + e.taskId(), e.projectId(), AlertKind.TASK_DELAY,
                 (e.taskName() == null ? "Tâche " + e.taskId() : "« " + e.taskName() + " »") + " en retard de " + e.daysLate()
-                        + " jour(s)", e);
+                        + (e.daysLate() > 1 ? " jours" : " jour"), e);
     }
 
     @RabbitListener(queues = EventsConfig.BUDGET_OVERRUN_RISK_QUEUE)
@@ -205,8 +209,8 @@ public class SearchEventListener {
             ignored(e);
             return;
         }
-        alert("budget:" + e.projectId(), e.projectId(), AlertKind.BUDGET_OVERRUN, "Dépassement de budget prévu : projection "
-                + e.projection() + " pour un budget de " + e.budget() + " (écart " + e.gap() + ")", e);
+        alert("budget:" + e.projectId(), e.projectId(), AlertKind.BUDGET_OVERRUN,
+                "coût final estimé à " + number(e.projection()) + " DT pour un budget de " + number(e.budget()) + " DT", e);
     }
 
     @RabbitListener(queues = EventsConfig.BUDGET_OVERRUN_CLEARED_QUEUE)
@@ -221,7 +225,7 @@ public class SearchEventListener {
             return;
         }
         alert("stock:" + e.projectId() + ":" + e.materialId(), e.projectId(), AlertKind.MATERIAL_SHORTAGE, e.name()
-                + " sous le seuil : " + e.quantity() + " " + e.unit() + " pour " + e.threshold(), e);
+                + " sous le seuil : " + quantity(e.quantity(), e.unit()) + " pour " + number(e.threshold()), e);
     }
 
     @RabbitListener(queues = EventsConfig.MATERIAL_STOCK_RESTORED_QUEUE)
@@ -242,6 +246,19 @@ public class SearchEventListener {
     @RabbitListener(queues = EventsConfig.WORKER_SAFETY_CLEARED_QUEUE)
     public void onWorkerSafetyCleared(WorkerSafety e) {
         clear("safety:" + e.workerId());
+    }
+
+    // Comme dans les notifications : « 140 sacs », « 3 sacs 50 kg », mais « 0,8 barre » et « 12 m³ ».
+    static String quantity(BigDecimal n, String unit) {
+        String word = unit == null ? "" : unit;
+        if (n != null && n.compareTo(BigDecimal.valueOf(2)) >= 0) {
+            word = word.replaceFirst("^(\\p{L}{2,}[\\p{L}&&[^sxz]])(?= |$)", "$1s");
+        }
+        return (number(n) + " " + word).strip();
+    }
+
+    private static String number(BigDecimal n) {
+        return n == null ? "?" : NumberFormat.getNumberInstance(Locale.FRANCE).format(n.setScale(2, RoundingMode.HALF_UP));
     }
 
     private void alert(String subject, UUID projectId, AlertKind kind, String detail, Object event) {

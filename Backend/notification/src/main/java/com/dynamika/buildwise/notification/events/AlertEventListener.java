@@ -131,14 +131,20 @@ public class AlertEventListener {
                         e.materialId()));
     }
 
-    // ---- Sécurité : SafetyAlert à l'enregistrement de l'avis, SafetyReminder tant que cela dure ; un seul message par avis
+    // ---- Sécurité : SafetyAlert à l'enregistrement de l'avis, SafetyReminder tant que cela dure ; un message par avis,
+    // et un nouveau si la note est corrigée puis rebaissée
     @RabbitListener(queues = EventsConfig.SAFETY_QUEUE)
     public void onSafety(SafetyAlert e) {
         UUID company = e.companyId() != null ? e.companyId() : site(e.projectId()).companyId();
         String where = sites.findById(e.projectId()).map(s -> " sur " + s.name()).orElse("");
-        alerts.tell("safety:" + e.reviewId(), company, Set.of(PM, SITE),
+        alerts.raise("safety:" + e.workerId() + ":" + e.reviewId(), e.projectId(), company, Set.of(PM, SITE),
                 new Message("WORKER_SAFETY", "Alerte sécurité", "%s a reçu %d sur 5 en sécurité%s.".formatted(
                         e.fullName() == null ? "Un ouvrier" : e.fullName(), e.mark(), where), e.workerId()));
+    }
+
+    @RabbitListener(queues = EventsConfig.SAFETY_CLEARED_QUEUE)
+    public void onSafetyCleared(SafetyAlert e) {
+        alerts.clearAll("safety:" + e.workerId() + ":");
     }
 
     private static String stock(MaterialAlert e) {
@@ -151,11 +157,13 @@ public class AlertEventListener {
                 .orElseThrow(() -> new IllegalStateException("chantier pas encore connu : " + projectId));
     }
 
-    // « 140 sacs », mais « 0,8 barre » et « 12 m³ » : un symbole ne s'accorde pas.
+    // « 140 sacs », « 3 sacs 50 kg », mais « 0,8 barre » et « 12 m³ » : un symbole ne s'accorde pas.
     private static String quantity(BigDecimal n, String unit) {
         String word = unit == null ? "" : unit;
-        boolean plural = n != null && n.compareTo(BigDecimal.valueOf(2)) >= 0 && word.matches("\\p{L}{3,}") && !word.matches(".*[sxz]");
-        return (number(n) + " " + word + (plural ? "s" : "")).strip();
+        if (n != null && n.compareTo(BigDecimal.valueOf(2)) >= 0) {
+            word = word.replaceFirst("^(\\p{L}{2,}[\\p{L}&&[^sxz]])(?= |$)", "$1s");
+        }
+        return (number(n) + " " + word).strip();
     }
 
     private static String number(BigDecimal n) {

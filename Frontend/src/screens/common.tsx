@@ -1,12 +1,12 @@
 // Tableaux et cartes réutilisés d'un écran à l'autre (mêmes noms de composants que le parcours).
 import type { ReactNode } from 'react'
-import { reach } from '../mock/flow'
+import { canRead, reach, type Res } from '../mock/flow'
 import { useMock } from '../mock/store'
 import {
   qty,
   alertKindLabel, alerts, alertWeeks, budgetLines, categoryLabel, companies, elapsed, materials, phases, tasks, workers, frDate, roleLabel, spending, type Role,  materialById, orderStatusLabel, phaseName, projectById, projectStatusLabel, projects,
   shortages, siteContacts, skillLabel, stock, taskStatusLabel, TODAY, LIVE, users, workerById,
-  type Alert, type Order, type Project, type ProjectStatus, type Task, type TaskStatus,
+  type Alert, type AlertKind, type Order, type Project, type ProjectStatus, type Task, type TaskStatus,
 } from '../mock/data'
 import { AvatarStack, Btn, DataTable, Pill, Progress, type Col } from '../ui/kit'
 import { Block, Data } from '../ui/kit'
@@ -55,13 +55,18 @@ export function TimeVsDone({ list = projects }: { list?: Project[] }) {
     </Block>
   )
 }
+/** Ce que le rôle doit lire pour voir chaque type d'alerte. */
+const alertSource: Record<AlertKind, Res> = { TASK_DELAY: 'tasks', MATERIAL_SHORTAGE: 'stock', BUDGET_OVERRUN: 'budget', WORKER_SAFETY: 'reviews' }
+export const seesAlert = (role: Role | undefined, kind: AlertKind) => Boolean(role && canRead(role, alertSource[kind]))
+
 export function AlertsByWeek() {
+  const { user } = useMock()
   const series = [
-    { label: 'Sécurité', tone: 'var(--ink)', level: 14, values: alertWeeks.WORKER_SAFETY },
-    { label: 'Dépassement', tone: 'var(--danger)', level: 12, values: alertWeeks.BUDGET_OVERRUN },
-    { label: 'Pénurie', tone: 'var(--spark)', level: 9, values: alertWeeks.MATERIAL_SHORTAGE },
-    { label: 'Retard', tone: 'var(--series)', level: 6, values: alertWeeks.TASK_DELAY },
-  ]
+    { label: 'Sécurité', tone: 'var(--ink)', level: 14, kind: 'WORKER_SAFETY' as const },
+    { label: 'Dépassement', tone: 'var(--danger)', level: 12, kind: 'BUDGET_OVERRUN' as const },
+    { label: 'Pénurie', tone: 'var(--spark)', level: 9, kind: 'MATERIAL_SHORTAGE' as const },
+    { label: 'Retard', tone: 'var(--series)', level: 6, kind: 'TASK_DELAY' as const },
+  ].filter((s) => seesAlert(user?.role, s.kind)).map((s) => ({ ...s, values: alertWeeks[s.kind] }))
   return (
     <Block title="Alertes ouvertes par semaine" tools={<p className="keys">{series.map((s) => <span key={s.label}><i style={{ background: s.tone }} />{s.label}</span>)}</p>}>
       <Data rows={5}><Stack labels={alertWeeks.labels} series={series} /></Data>
@@ -143,14 +148,14 @@ export function StockTable({ rows = stock, withProject = true, onlyLow, actions 
   return <DataTable label="Stock" cols={cols} rows={list} rowTo={actions ? undefined : () => '/materiaux/stock'} empty={onlyLow ? 'Aucun matériau sous le seuil.' : 'Aucun stock suivi pour le moment.'} />
 }
 
-export function AlertsTable({ rows = alerts }: { rows?: Alert[] }) {
+export function AlertsTable({ rows = alerts, empty = 'Aucune alerte ouverte.' }: { rows?: Alert[]; empty?: string }) {
   const { go } = useMock()
   const cols: Col<Alert>[] = [
     { label: 'Type', cell: (a) => <AlertPill a={a} /> },
     { label: 'Chantier', head: true, cell: (a) => projectById(a.projectId).name },
     { label: 'Détail', cell: (a) => <span className="wrap">{a.detail}</span> },
   ]
-  return <DataTable label="Alertes" cols={cols} rows={rows} rowTo={(a) => (a.kind === 'WORKER_SAFETY' && a.to) || `/chantiers/${a.projectId}`} />
+  return <DataTable label="Alertes" cols={cols} rows={rows} rowTo={(a) => (a.kind === 'WORKER_SAFETY' && a.to) || `/chantiers/${a.projectId}`} empty={empty} />
 }
 
 export function ShortagesTable({ rows = shortages, onRow, actions }: { rows?: typeof shortages; onRow?: () => void; actions?: (s: (typeof shortages)[number]) => ReactNode }) {

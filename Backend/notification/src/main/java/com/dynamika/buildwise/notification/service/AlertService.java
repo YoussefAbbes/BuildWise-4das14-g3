@@ -40,7 +40,7 @@ public class AlertService {
         tell(key + "@" + since(key, projectId).toEpochMilli(), companyId, roles, message);
     }
 
-    /** Un fait unique (un avis, un signalement) : key le désigne, il n'a pas de fin. */
+    /** Un fait unique (un signalement) : key le désigne, il n'a pas de fin. */
     public void tell(String key, UUID companyId, Set<String> roles, Message message) {
         List<Recipient> people = recipients.findByCompanyIdAndRoleIn(companyId, roles);
         if (people.isEmpty()) {
@@ -55,6 +55,10 @@ public class AlertService {
 
     public void clear(String key) {
         open.deleteById(key);
+    }
+
+    public void clearAll(String prefix) {
+        open.deleteByKeyStartingWith(prefix);
     }
 
     public void clearProject(UUID projectId) {

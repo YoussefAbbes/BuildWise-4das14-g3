@@ -252,7 +252,7 @@ export function PxSelect({
       data-state={open ? "open" : "closed"}
       data-disabled={disabled ? "" : undefined}
       className={cn(
-        compact ? "inline-block min-w-[180px] leading-[1.5] text-foreground" : "[display:block] leading-[1.5] text-foreground",
+        compact ? "inline-block min-w-[180px] max-w-full leading-[1.5] text-foreground" : "[display:block] leading-[1.5] text-foreground",
         disabled && "pointer-events-none opacity-55",
         className,
       )}

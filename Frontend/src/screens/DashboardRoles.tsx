@@ -92,7 +92,7 @@ export function Purchasing({ A }: { A: boolean }) {
       <div className={A ? 'bms' : 'stacked'}>
         <Block title="Pénuries à traiter" link={{ to: '/materiaux/penuries' }} flush className={A ? 'bms-main-block' : ''}><ShortagesTable /></Block>
         <Block title="Livraisons attendues" link={{ to: '/materiaux/commandes' }} flush className={A ? 'bms-side' : ''}>
-          <DataTable label="Livraisons attendues" cols={cols} rows={pending} rowTo={() => '/materiaux/commandes'} />
+          <DataTable label="Livraisons attendues" cols={cols} rows={pending} rowTo={() => '/materiaux/commandes'} empty="Aucune livraison attendue." />
         </Block>
       </div>
     </>

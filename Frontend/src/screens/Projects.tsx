@@ -205,7 +205,8 @@ export function ProjectPage({ id }: { id: string }) {
   async function drop() {
     const left = [count(lines.length, 'poste') + ' de budget', count(stock.filter((s) => s.projectId === p.id).length, 'ligne') + ' de stock', count(orders.filter((o) => o.projectId === p.id).length, 'commande')].filter((x) => !x.startsWith('0 '))
     if (left.length) { toast(`${p.name} a encore ${left.join(', ')} : supprimez-les d’abord, ils resteraient sans chantier.`, true); return }
-    if (await remove('project', p.id, p.name, list.length ? `Ses ${count(own.length, 'phase')} et ${count(list.length, 'tâche')} seront supprimées avec lui. ` : '')) go('/chantiers')
+    const inside = [count(own.length, 'phase'), count(list.length, 'tâche')].filter((x) => !x.startsWith('0 ')).join(' et ')
+    if (await remove('project', p.id, p.name, list.length ? `${inside} ${own.length + list.length > 1 ? 'seront supprimées' : 'sera supprimée'} avec lui. ` : '')) go('/chantiers')
   }
   if (!p.id) return <Page title="Chantier introuvable" back={{ to: '/chantiers', label: 'Chantiers' }}><EmptyState text="Ce chantier n’existe plus." action={<Btn to="/chantiers" icon="sites">Tous les chantiers</Btn>} /></Page>
   const actions = pm && (

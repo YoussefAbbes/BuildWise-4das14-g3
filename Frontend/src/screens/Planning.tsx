@@ -83,7 +83,7 @@ function Calendar({ from, days, scale, open }: { from: string; days: number; sca
           // une tâche finie hors de la période affichée n'apprend plus rien ; une tâche à venir garde sa ligne et sa date
           const list = tasks.filter((t) => t.projectId === p.id && (t.status !== 'DONE' || clip(t.start, t.due, from, days))).sort((a, b) => a.start.localeCompare(b.start))
           const lates = list.filter(late).length, stuck = list.filter((t) => t.status === 'BLOCKED').length
-          const note = p.status === 'PLANNED' ? `démarre le ${shortDate(p.start)} ${p.start.slice(0, 4)}` : lates ? `${lates} tâche${lates > 1 ? 's' : ''} en retard` : stuck ? `${stuck} tâche${stuck > 1 ? 's' : ''} bloquée${stuck > 1 ? 's' : ''}` : ''
+          const note = p.status === 'PLANNED' ? `${p.start < TODAY ? 'devait démarrer' : 'démarre'} le ${shortDate(p.start)} ${p.start.slice(0, 4)}` : lates ? `${lates} tâche${lates > 1 ? 's' : ''} en retard` : stuck ? `${stuck} tâche${stuck > 1 ? 's' : ''} bloquée${stuck > 1 ? 's' : ''}` : ''
           return (
             <section key={p.id} className="pl-site" aria-label={p.name}>
               <p className={`pl-lane pl-${p.status === 'PLANNED' ? 'next' : lates ? 'late' : stuck ? 'blocked' : 'now'}`}><a href={`#/chantiers/${p.id}`}>{p.name}</a>{note && <span>· {note}</span>}</p>

@@ -60,9 +60,11 @@ public class MaterialOrderService implements IMaterialOrderService {
     @Override
     public MaterialOrderResponse update(UUID id, MaterialOrderUpdateRequest request) {
         MaterialOrderResponse old = findById(id);
-        // sinon la livrer une seconde fois ajouterait encore son stock et son coût
-        if (old.status() == OrderStatus.DELIVERED && request.status() != OrderStatus.DELIVERED) {
-            throw new ConflictException("une commande livrée ne change plus de statut");
+        // son stock et son coût sont déjà comptés : la changer les rendrait faux
+        if (old.status() == OrderStatus.DELIVERED && !(request.status() == OrderStatus.DELIVERED
+                && request.quantity().compareTo(old.quantity()) == 0 && request.materialId().equals(old.materialId())
+                && request.projectId().equals(old.projectId()))) {
+            throw new ConflictException("une commande livrée ne change plus");
         }
         checkMaterial(request.materialId());
         if (!request.projectId().equals(old.projectId())) {

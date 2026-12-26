@@ -208,8 +208,8 @@ export function workerCriteria(id: string): number[] | null {
 export const reviewNote = (r: Review) => (r.criteria ? round1(r.criteria.reduce((a, n) => a + n, 0) / r.criteria.length) : r.score)
 /** « 1 tâche », « 3 tâches » ; les mots suivants s'accordent aussi (« 2 tâches bloquées »). */
 export const count = (n: number, words: string) => `${n.toLocaleString('fr-FR')} ${n > 1 ? words.split(' ').map((w) => (/[sxz]$/.test(w) || w.length < 3 ? w : `${w}s`)).join(' ') : words}`
-/** Quantité et unité : « 3 barres », « 300 sacs », mais « 12 m³ » et « 2,5 kg » (un symbole ne s'accorde pas). */
-export const qty = (n: number, unit: string) => `${n.toLocaleString('fr-FR')} ${n >= 2 && /^[a-zà-ÿ]{3,}$/i.test(unit) && !/[sxz]$/.test(unit) ? `${unit}s` : unit}`
+/** Quantité et unité : « 3 barres », « 300 sacs 50 kg », mais « 12 m³ » et « 2,5 kg » (un symbole ne s'accorde pas). */
+export const qty = (n: number, unit: string) => `${n.toLocaleString('fr-FR')} ${n >= 2 ? unit.replace(/^[a-zà-ÿ]{2,}[a-rt-wyà-ÿ](?= |$)/i, '$&s') : unit}`
 /** Note de sécurité à partir de laquelle un ouvrier est signalé : la même que le service d'évaluation. */
 export const LOW_SAFETY = 2
 /** Le dernier avis noté de chaque ouvrier, jusqu'à ce jour, quand sa sécurité est basse. */

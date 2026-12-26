@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.dynamika.buildwise.search.controller.SearchController;
+import com.dynamika.buildwise.search.enums.AlertKind;
 import com.dynamika.buildwise.search.enums.SearchType;
 import com.dynamika.buildwise.search.model.MaterialDoc;
 import com.dynamika.buildwise.search.model.ProjectDoc;
@@ -34,11 +35,11 @@ class SearchSecurityTests {
     }
 
     @Test
-    void siteManagerCanReadProjectsButNotAlerts() {
+    void siteManagerCanReadProjectsButNotBudgets() {
         authenticate(List.of("SITE_MANAGER"), COMPANY_ID);
 
         RoleRules.check(SearchType.PROJECTS);
-        assertThrows(AccessDeniedException.class, () -> RoleRules.check(SearchType.ALERTS));
+        assertThrows(AccessDeniedException.class, () -> RoleRules.check(SearchType.BUDGETS));
     }
 
     @Test
@@ -115,6 +116,16 @@ class SearchSecurityTests {
         new ScopedSearchService(delegate).find(SearchType.ALERTS, id);
 
         verify(delegate).find(SearchType.ALERTS, id, COMPANY_ID);
+    }
+
+    @Test
+    void eachRoleFindsOnlyTheAlertsItMayRead() {
+        authenticate(List.of("SITE_MANAGER"), COMPANY_ID);
+        assertEquals(List.of(AlertKind.TASK_DELAY, AlertKind.MATERIAL_SHORTAGE, AlertKind.WORKER_SAFETY), RoleRules.readableAlerts());
+        authenticate(List.of("PURCHASING_MANAGER"), COMPANY_ID);
+        assertEquals(List.of(AlertKind.MATERIAL_SHORTAGE), RoleRules.readableAlerts());
+        authenticate(List.of("EXECUTIVE"), COMPANY_ID);
+        assertEquals(List.of(AlertKind.TASK_DELAY, AlertKind.BUDGET_OVERRUN, AlertKind.WORKER_SAFETY), RoleRules.readableAlerts());
     }
 
     // L'index se remplit par les événements : aucune adresse HTTP n'écrit ni ne supprime un document.

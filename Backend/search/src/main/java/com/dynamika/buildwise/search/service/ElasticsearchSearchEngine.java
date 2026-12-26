@@ -3,6 +3,7 @@ package com.dynamika.buildwise.search.service;
 import com.dynamika.buildwise.search.config.CompanyFilterConfig;
 import com.dynamika.buildwise.search.enums.SearchType;
 import com.dynamika.buildwise.search.exception.NotFoundException;
+import com.dynamika.buildwise.search.security.RoleRules;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -157,17 +158,21 @@ public class ElasticsearchSearchEngine implements SearchEngine {
             case BUDGETS -> "[\"project^4\", \"project.fuzzy^4\", \"category^3\", \"category.fuzzy^3\", "
                     + "\"source^2\", \"source.fuzzy^2\", \"description^2\", \"description.fuzzy^2\", \"recordType\"]";
         };
-        String companyFilter = companyId == null ? "" : """
-                ,"filter":[{"term":{"companyId":%s}}]
-                """.formatted(json.writeValueAsString(companyId));
+        List<String> filters = new ArrayList<>();
+        if (companyId != null) {
+            filters.add("{\"term\":{\"companyId\":%s}}".formatted(json.writeValueAsString(companyId)));
+        }
+        if (type == SearchType.ALERTS) {
+            filters.add("{\"terms\":{\"kind\":%s}}".formatted(json.writeValueAsString(RoleRules.readableAlerts())));
+        }
         List<String> words = Arrays.stream(q.split("[^\\p{L}\\p{N}'’]+")).filter(w -> !w.isEmpty()).limit(MAX_WORDS)
                 .map(w -> word(json.writeValueAsString(w), fields)).toList();
         if (words.isEmpty()) {
             return "{\"match_none\":{}}";
         }
         return """
-                {"bool":{"must":[%s]%s}}
-                """.formatted(String.join(",", words), companyFilter);
+                {"bool":{"must":[%s],"filter":[%s]}}
+                """.formatted(String.join(",", words), String.join(",", filters));
     }
 
     // Chaque mot doit être trouvé, dans n'importe quel champ : par son début, ou avec une faute

@@ -417,19 +417,22 @@ export function MockProvider({ children }: { children: ReactNode }) {
     bump()
   }, [bump])
   useEffect(() => { if (account) reload().finally(() => setLoading(false)) }, [account, reload])
-  // Notifications : relues toutes les 30 s quand l'onglet est visible. Une nouvelle arrive : ses données ont changé aussi, on relit tout.
+  // Onglet visible : les notifications sont relues toutes les 30 s, le reste chaque minute, ou dès qu'une nouvelle arrive.
   useEffect(() => {
     if (!account) return
+    let turn = 0
     const look = async () => {
       if (document.hidden) return
+      if (++turn % 2 === 0) return reload()
       const { load: loadData } = await import('../api/live'), before = new Set(notifications.map((n) => n.id))
       await loadData(account, ['notification'])
       if (notifications.some((n) => !before.has(n.id))) await reload()
+      else bump()
     }
     const timer = setInterval(() => { void look() }, 30_000), back = () => { void look() }
     document.addEventListener('visibilitychange', back)
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', back) }
-  }, [account, reload])
+  }, [account, reload, bump])
   // Avis en direct : le service signale un changement, l'écran relit ses données par les routes habituelles.
   const [liveReviews, setLiveReviews] = useState<{ on: boolean; workerId?: string }>({ on: false })
   const follows = account && account.role !== 'ADMIN' && account.role !== 'PURCHASING_MANAGER' ? account : null

@@ -145,14 +145,17 @@ class SecurityAndEventsTests {
                 any(MessagePostProcessor.class));   // toujours un seul
     }
 
-    // Repasser à ORDERED puis à DELIVERED compterait deux fois le stock et le coût.
+    // Repasser à ORDERED puis à DELIVERED compterait deux fois le stock et le coût ; une autre quantité les rendrait faux.
     @Test
-    void aDeliveredOrderKeepsItsStatus() throws Exception {
+    void aDeliveredOrderNoLongerChanges() throws Exception {
         when(materials.existsById(M1)).thenReturn(true);
         when(orders.findById(O1)).thenReturn(
                 Optional.of(new MaterialOrder(O1, P1, M1, new BigDecimal("50"), OrderStatus.DELIVERED)));
         mvc.perform(put("/material-orders/" + O1).with(as("PURCHASING_MANAGER")).contentType(MediaType.APPLICATION_JSON)
                         .content(order(OrderStatus.ORDERED)))
+                .andExpect(status().isConflict());
+        mvc.perform(put("/material-orders/" + O1).with(as("PURCHASING_MANAGER")).contentType(MediaType.APPLICATION_JSON)
+                        .content(order(OrderStatus.DELIVERED).replace("50", "60")))
                 .andExpect(status().isConflict());
         verify(orders, never()).save(any());
     }

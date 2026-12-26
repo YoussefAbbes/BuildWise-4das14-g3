@@ -67,6 +67,7 @@ class AlertEventListenerTest {
             return a;
         });
         doAnswer(c -> open.remove(c.<String>getArgument(0))).when(alerts).deleteById(any());
+        doAnswer(c -> open.keySet().removeIf(k -> k.startsWith(c.getArgument(0)))).when(alerts).deleteByKeyStartingWith(any());
         when(recipients.findByCompanyIdAndRoleIn(any(), any())).thenAnswer(c -> US.equals(c.getArgument(0))
                 ? TEAM.entrySet().stream().filter(p -> c.<Collection<String>>getArgument(1).contains(p.getValue()))
                         .map(p -> new Recipient(p.getKey(), US, p.getValue())).toList() : List.of());
@@ -132,6 +133,23 @@ class AlertEventListenerTest {
         assertThat(told()).containsExactly("PROJECT_MANAGER", "SITE_MANAGER");
         assertThat(inbox.values()).hasSize(2)
                 .allSatisfy(n -> assertThat(n.message()).isEqualTo("Slim Bouazizi a reçu 1 sur 5 en sécurité sur Tour Lac 2."));
+    }
+
+    // Note corrigée de 1 à 4, puis remise à 1 : le problème est revenu.
+    @Test
+    void aSafetyMarkThatDropsAgainIsToldAgain() throws InterruptedException {
+        SafetyAlert alert = new SafetyAlert(UUID.randomUUID(), SLIM, "Slim", US, LAC, 1);
+        listener.onSafety(alert);
+        listener.onSafetyCleared(new SafetyAlert(null, SLIM, null, null, null, null));
+        Thread.sleep(2);
+        listener.onSafety(alert);
+        assertThat(inbox).hasSize(4);
+    }
+
+    @Test
+    void aUnitOfSeveralWordsAgreesOnTheFirst() {
+        listener.onShortage(new MaterialAlert(LAC, CEMENT, "Ciment", "sac 50 kg", null, null, BigDecimal.valueOf(17)), "message-2");
+        assertThat(inbox.values()).extracting(Notification::message).contains("Tour Lac 2 : Ciment, il manque 17 sacs 50 kg.");
     }
 
     @Test

@@ -146,6 +146,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .block.dim { opacity: 0.62; }
 .block.dim:focus-within { opacity: 1; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+/* recherche : les résultats du mot précédent pâlissent en attendant ceux du nouveau */
+.grid-2[inert], .find-list[inert] { opacity: 0.45; transition: opacity 0.2s 0.25s; }
 
 /* ---------- Indicateurs ---------- */
 .stats { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; margin: 0; }
@@ -401,7 +403,7 @@ td > input + .field-err { display: block; margin-top: 4px; }
 .notifs { display: grid; gap: 4px; margin: -6px -10px; }
 .notifs button { display: flex; gap: 12px; width: 100%; padding: 12px 10px; border: 0; border-radius: var(--r-ctl); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .notifs button:hover { background: var(--soft); }
-.notifs button > span:last-child { display: grid; gap: 2px; }
+.notifs button > span:last-child { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .notifs small { color: var(--muted); }
 .notif-ic { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--soft); color: var(--muted); }
 .notifs .unread .notif-ic { background: var(--primary-wash); color: var(--action); }

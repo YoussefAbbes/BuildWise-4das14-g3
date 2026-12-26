@@ -374,7 +374,7 @@ export function Stack({ labels, series, height = 230 }: { labels: string[]; seri
   const id = useId(), { w, wrap, mark } = usePlot()
   const n = labels.length, L = 26, R = w - 12, T = 14, B = height - 28, step = (R - L) / (n - 1)
   const tops = series.map((_, k) => labels.map((_, i) => series.slice(0, k + 1).reduce((a, s) => a + s.values[i], 0)))
-  const total = tops[tops.length - 1], max = Math.ceil(Math.max(...total) / 2) * 2
+  const total = tops[tops.length - 1], max = Math.ceil(Math.max(1, ...total) / 2) * 2
   const px = (i: number) => L + step * i, py = (v: number) => B - (v / max) * (B - T)
   return wrap('areas', w > 0 && (
     <svg width={w} height={height} role="group" aria-label="Alertes ouvertes par semaine">
@@ -387,7 +387,7 @@ export function Stack({ labels, series, height = 230 }: { labels: string[]; seri
         })}
       </g>
       {labels.map((l, i) => (
-        <g key={l} className="col" {...mark(`Semaine du ${l} : ${series.map((s) => `${s.values[i]} ${s.label.toLowerCase()}${s.values[i] > 1 ? 's' : ''}`).join(', ')}`)}>
+        <g key={l} className="col" {...mark(`Au ${l} : ${series.map((s) => `${s.values[i]} ${s.label.toLowerCase()}${s.values[i] > 1 ? 's' : ''}`).join(', ')}`)}>
           <rect x={Math.max(L, px(i) - step / 2)} y={T} width={i && i < n - 1 ? step : step / 2} height={B - T} fill="transparent" /><line x1={px(i)} x2={px(i)} y1={py(total[i])} y2={B} />
           {(w > 560 || i % 2 === 1) && <text x={px(i)} y={height - 8} textAnchor={i === n - 1 ? 'end' : i ? 'middle' : 'start'}>{l}</text>}
         </g>
@@ -423,7 +423,8 @@ export function CostLine({ labels, spent, budget, projection, format, height = 2
         <g key={`${l}${i}`} className="col" {...(i <= now ? mark(`${l} : ${format(spent[i])} dépensés`) : {})}>
           <rect x={Math.max(L, px(i) - step / 2)} y={T} width={i && i < n - 1 ? step : step / 2} height={B - T} fill="transparent" />
           {i <= now && <rect className="pt" x={px(i) - 4} y={py(spent[i]) - 4} width="8" height="8" />}
-          {(i === 0 || i === now || i === n - 1) && <text x={px(i)} y={height - 8} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}>{i === now ? 'aujourd’hui' : l}</text>}
+          {/* le premier et le dernier mois s'effacent s'ils touchent « aujourd'hui » */}
+          {(i === now || ((i === 0 || i === n - 1) && Math.abs(px(i) - px(now)) > 110)) && <text x={px(i)} y={height - 8} textAnchor={px(i) - L < 40 ? 'start' : R - px(i) < 40 ? 'end' : 'middle'}>{i === now ? 'aujourd’hui' : l}</text>}
         </g>
       ))}
     </svg>

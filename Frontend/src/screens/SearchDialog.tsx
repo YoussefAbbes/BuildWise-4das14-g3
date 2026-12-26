@@ -8,7 +8,7 @@ import { stream } from '../api/http'
 import { EmptyState, Skeleton, Stars } from '../ui/kit'
 import { Icon, type IconName } from './Icons'
 import { ProjectPill, TaskPill } from './common'
-import { named, type SearchResponse } from './Search'
+import { named, scoreOf, type SearchResponse } from './Search'
 import './search-dialog.css'
 
 type Kind = keyof SearchResponse
@@ -28,11 +28,11 @@ const all = (q: string) => `/recherche?q=${encodeURIComponent(q)}`
 const rowsOf: { [K in Kind]-?: (x: NonNullable<SearchResponse[K]>[number]) => Row } = {
   projects: (x) => ({ id: x.id, title: x.name, meta: <ProjectPill s={x.status} />, to: [`/chantiers/${x.id}`] }),
   tasks: (x) => ({ id: x.id, title: x.name, sub: `${x.project} · fin prévue le ${frDate(x.plannedEnd)}`, meta: <TaskPill s={x.status} />, to: [`/taches/${x.id}`, `/chantiers/${x.projectId}`] }),
-  workers: (x) => ({ id: x.id, title: x.fullName, sub: x.skills.map((s) => skillLabel[s] ?? s).join(', '), meta: x.score ? <Stars value={x.score} /> : undefined, to: [`/equipe/ouvriers/${x.id}`] }),
+  workers: (x) => ({ id: x.id, title: x.fullName, sub: x.skills.map((s) => skillLabel[s] ?? s).join(', '), meta: scoreOf(x) ? <Stars value={scoreOf(x)!} /> : undefined, to: [`/equipe/ouvriers/${x.id}`] }),
   materials: (x) => ({ id: x.id, title: x.name, to: ['/materiaux/catalogue'] }),
   budgets: (x) => ({
     id: x.id, title: `${x.recordType === 'COST' ? 'Dépense' : 'Budget prévu'} · ${categoryLabel[x.category] ?? x.category}`,
-    sub: [x.project, x.recordType === 'COST' && x.source && (costSourceLabel[x.source] ?? x.source)].filter(Boolean).join(' · '), meta: tnd(Number(x.amount)), to: ['/budget'],
+    sub: [x.project, x.recordType === 'COST' && x.source && (costSourceLabel[x.source] ?? x.source)].filter(Boolean).join(' · '), meta: tnd(Number(x.amount)), to: [`/budget?chantier=${x.projectId}`],
   }),
   alerts: (x) => ({ id: x.id, title: alertKindLabel[x.kind] ?? x.kind, sub: `${x.project} · ${named(x.detail)}`, to: ['/alertes'] }),
 }
@@ -42,9 +42,11 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId()
   const [text, setText] = useState(''), [kind, setKind] = useState<Kind | ''>(''), [active, setActive] = useState(-1)
   const [found, setFound] = useState<Found | null>(null)
-  const q = text.trim(), ready = q.length > 1, key = `${kind}|${q}`
+  const q = text.trim(), ready = q.length > 1, key = `${kind}|${q}`, stale = ready && found?.key !== key
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal() }, [])
-  // une demande par pause de frappe ; la précédente est abandonnée, ses résultats restent affichés en attendant
+  // précédent ou suivant du navigateur : la page change, le panneau se ferme
+  useEffect(() => { const off = () => ref.current?.close(); addEventListener('hashchange', off); return () => removeEventListener('hashchange', off) }, [])
+  // une demande par pause de frappe ; la précédente est abandonnée, ses résultats restent affichés en attendant, sans pouvoir s'ouvrir
   useEffect(() => {
     setActive(-1)
     if (!LIVE || !ready) { setFound(null); return }
@@ -79,13 +81,13 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
     if (e.nativeEvent.isComposing) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
-      if (!links.length) return
+      if (!links.length || stale) return
       const next = e.key === 'ArrowDown' ? (active + 1) % links.length : active < 1 ? links.length - 1 : active - 1
       setActive(next)
       document.getElementById(`${id}-${next}`)?.scrollIntoView({ block: 'nearest' })
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      if (links[active]) leave(links[active])
+      if (links[active] && !stale) leave(links[active])
       else if (ready) leave(all(q))
     }
   }
@@ -102,14 +104,14 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
       <div className="seg find-tabs" role="radiogroup" aria-label="Type de résultat">
         {[{ kind: '' as const, label: 'Tout' }, ...tabs].map((k) => <label key={k.kind}><input type="radio" name={`${id}-kind`} checked={kind === k.kind} onChange={() => setKind(k.kind)} /><span>{k.label}</span></label>)}
       </div>
-      <div className="find-body" aria-busy={ready && found?.key !== key}>
+      <div className="find-body" aria-busy={stale}>
         {!ready && past.length > 0 && (
           <section className="find-past" aria-label="Recherches récentes">
             <h2>Recherches récentes</h2>
             <div className="chips">{past.map((x) => <button type="button" className="chip" key={x} onClick={() => { setText(x); ref.current?.querySelector('input')?.focus() }}>{x}</button>)}</div>
           </section>
         )}
-        <div id={`${id}-list`} role="listbox" aria-label="Résultats">
+        <div id={`${id}-list`} role="listbox" aria-label="Résultats" className="find-list" inert={stale}>
           {groups.map((g) => (
             <div role="group" aria-labelledby={`${id}-${g.kind}`} key={g.kind}>
               <h2 id={`${id}-${g.kind}`}>{g.label}</h2>
@@ -131,11 +133,11 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
         {ready && !groups.length && (
           !LIVE ? <EmptyState text="Connectez-vous pour rechercher dans le service Search." /> :
           found?.error ? <EmptyState text={found.error} /> :
-          found?.key === key ? <EmptyState text={`Aucun résultat pour « ${q} ».`} /> : <Skeleton rows={4} />
+          !stale ? <EmptyState text={`Aucun résultat pour « ${q} ».`} /> : <Skeleton rows={4} />
         )}
       </div>
       {ready && links.length > 0 && <footer className="find-foot"><a className="b b-ghost" href={`#${all(q)}`} onClick={(e) => { e.preventDefault(); leave(all(q)) }}>Voir tous les résultats<Icon name="arrowRight" size={16} /></a></footer>}
-      <p className="sr-only" role="status">{ready && found?.key === key && !found.error ? `${links.length} résultats` : ''}</p>
+      <p className="sr-only" role="status">{ready && !stale && !found?.error ? `${links.length} résultats` : ''}</p>
     </dialog>
   )
 }

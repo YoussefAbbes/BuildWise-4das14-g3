@@ -73,7 +73,6 @@ function FitToMarkers({ markers, padEnd }: { markers: MapMarker[]; padEnd: numbe
   useEffect(() => {
     if (!markers.length) return
     map.fitBounds(L.latLngBounds(markers.map((m) => m.position)), { paddingTopLeft: [30, 30], paddingBottomRight: [padEnd + 30, 30], maxZoom: 9 })
-    // ponytail: cadrage une seule fois ; refaire le cadrage si la liste change quand la carte lira de vraies données
   }, [map]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }

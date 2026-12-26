@@ -23,7 +23,6 @@ public class StockOnDelivery {
     }
 
     // Pas encore de ligne pour ce couple (chantier, matériau) : elle est créée, seuil 0 (à régler ensuite par PUT).
-    // ponytail: lecture puis écriture sans transaction ni $inc, deux livraisons simultanées peuvent n'en compter qu'une.
     @EventListener
     public void add(MaterialDelivered delivery) {
         SiteStock stock = stocks.findByProjectIdAndMaterialId(delivery.projectId(), delivery.materialId())

@@ -187,8 +187,7 @@ export const criteriaOf: Record<string, number[]> = {
   w5: [5, 4.7, 4.6, 4.8, 4.9], w6: [4.4, 3.9, 3.4, 3.7, 4.6], w7: [3.9, 3.1, 3.6, 3, 3.9], w8: [4.6, 4.8, 5, 4.7, 4.4],
   w9: [4.1, 4.4, 3.9, 4.5, 4.1], w10: [3.8, 4.3, 4, 3.2, 4.2], w11: [4.9, 4.3, 4.5, 4.7, 4.1],
 }
-/** Les cinq critères d'un avis voyagent à la fin de son commentaire (« … [Q4 D5 S3 A4 P5] ») : le service ne garde qu'une note et un texte.
- *  ponytail: à remplacer par un champ `criteria` dans le service d'évaluation. */
+/** Les cinq critères d'un avis voyagent à la fin de son commentaire (« … [Q4 D5 S3 A4 P5] ») : le service ne garde qu'une note et un texte. */
 const TAIL = /\s*\[Q([1-5]) D([1-5]) S([1-5]) A([1-5]) P([1-5])\]\s*$/
 export function splitCriteria(comment: string): { comment: string; criteria?: number[] } {
   const m = TAIL.exec(comment)

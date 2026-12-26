@@ -39,8 +39,6 @@ public class ScopedTaskService implements ITaskService {
         this.origins = origins;
     }
 
-    // ponytail: filtre en mémoire, toutes les tâches sont lues ; une requête par entreprise dans TaskRepository
-    // si leur nombre devient gênant.
     @Override
     public List<TaskResponse> findAll(UUID phaseId) {
         List<TaskResponse> found = delegate.findAll(phaseId);

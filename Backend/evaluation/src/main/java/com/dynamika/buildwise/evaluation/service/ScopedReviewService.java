@@ -28,8 +28,6 @@ public class ScopedReviewService implements IReviewService {
         this.criteria = criteria;
     }
 
-    // ponytail: un appel à workforce par ouvrier différent ; un seul GET /workers dans WorkforceClient
-    // si leur nombre devient gênant.
     @Override
     public List<ReviewResponse> findAll(UUID workerId) {
         return scope.visible(delegate.findAll(workerId), ReviewResponse::workerId);

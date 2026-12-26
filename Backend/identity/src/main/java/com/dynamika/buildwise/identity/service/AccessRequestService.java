@@ -63,7 +63,6 @@ public class AccessRequestService implements IAccessRequestService {
     }
 
     // Gardée même si l'e-mail a déjà un compte : seul l'administrateur le saura (409 en l'acceptant).
-    // ponytail: on compte puis on insère, des demandes simultanées peuvent dépasser 200 de peu.
     @Override
     public void submit(AccessRequestForm form) {
         // la limite d'abord : le 429 est le même pour un e-mail connu ou non

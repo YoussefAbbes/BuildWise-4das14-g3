@@ -1,5 +1,4 @@
 // Stand-in for gt-react, same call shape: the first argument of gt() is always a static English literal, what varies goes in the second.
-// ponytail: three test locales and a lookup table; gt-react replaces this file and the addTranslations() calls.
 import { createContext, useContext } from 'react'
 
 export type Locale = 'en' | 'fr' | 'ar'

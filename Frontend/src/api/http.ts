@@ -15,7 +15,6 @@ export class ApiError extends Error {
 }
 
 // ---- Session : dans sessionStorage, pour qu'un rechargement de la page ne déconnecte pas (fermée avec l'onglet).
-// ponytail: jeton lisible par le script de la page ; un cookie httpOnly posé par la Gateway serait plus sûr, à faire avec elle.
 const KEY = 'bw-session'
 let session: Session | null = (() => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') } catch { return null } })()
 let onExpired = () => {}

@@ -158,7 +158,6 @@ async function reread(user: d.User, x: Def, changed: () => void) {
   await load(user, [x.service])
   if (!x.also) return
   clearTimeout(later)
-  // ponytail: délai fixe ; un flux d'événements (SSE) le remplacerait
   later = setTimeout(() => { load(user, x.also).then(changed, () => {}) }, 1500)
 }
 

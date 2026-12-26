@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 /**
  * Le travail facultatif, fait après la réponse : ni attente, ni temps de réponse qui en dit trop.
- * ponytail: en mémoire, un travail en attente est perdu si le service s'arrête.
  */
 @Component
 public class Background {

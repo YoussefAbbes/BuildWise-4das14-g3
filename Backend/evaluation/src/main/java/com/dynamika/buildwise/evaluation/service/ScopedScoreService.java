@@ -23,7 +23,6 @@ public class ScopedScoreService implements IScoreService {
         this.scope = scope;
     }
 
-    // ponytail: un appel à workforce par ouvrier noté, comme dans ScopedReviewService.
     @Override
     public List<WorkerScoreResponse> findAll() {
         return scope.visible(delegate.findAll(), WorkerScoreResponse::workerId);

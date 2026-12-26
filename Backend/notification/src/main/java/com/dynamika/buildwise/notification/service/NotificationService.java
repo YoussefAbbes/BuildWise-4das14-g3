@@ -54,7 +54,6 @@ public class NotificationService implements INotificationService {
             String cached = redis.opsForValue().get(key);
             if (cached != null) return new UnreadCountResponse(userId, Long.parseLong(cached));
             long unread = notifications.countByUserIdAndReadFalse(userId);
-            // ponytail: une lecture qui croise une écriture peut remettre un nombre périmé ; le TTL de 10 min le borne.
             redis.opsForValue().set(key, Long.toString(unread), COUNTER_TTL);
             return new UnreadCountResponse(userId, unread);
         } catch (DataAccessException e) {

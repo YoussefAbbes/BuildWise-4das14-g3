@@ -234,7 +234,6 @@ interface OverlayCtxValue {
   question: Question | null
 }
 // Délai de grâce : l'auteur d'un élément peut le corriger ou le supprimer pendant 15 minutes, même si son rôle n'en a plus le droit.
-// ponytail: tenu dans ce navigateur ; à porter dans le service (auteur + date de création) pour valoir depuis un autre poste
 const GRACE = 15 * 60_000, RECENT = 'bw-recent'
 const recent = (): Record<string, [string, number]> => { try { return JSON.parse(localStorage.getItem(RECENT) ?? '{}') } catch { return {} } }
 function remember(kind: string, id: string, userId: string) {

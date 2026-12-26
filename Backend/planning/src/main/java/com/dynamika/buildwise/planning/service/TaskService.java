@@ -102,7 +102,6 @@ public class TaskService implements ITaskService {
     }
 
     // Annonce interne, envoyée à RabbitMQ par events/EventRelay.
-    // ponytail: un retard n'est vu qu'à l'écriture d'une tâche ; ajouter un contrôle quotidien (@Scheduled) si besoin.
     private Task announce(Task task) {
         events.publishEvent(upserted(task));
         long daysLate = ChronoUnit.DAYS.between(task.getPlannedEnd(), LocalDate.now());

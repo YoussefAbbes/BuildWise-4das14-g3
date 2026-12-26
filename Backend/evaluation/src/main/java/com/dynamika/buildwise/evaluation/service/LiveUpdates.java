@@ -37,7 +37,6 @@ public class LiveUpdates {
 
     private final Set<Screen> screens = ConcurrentHashMap.newKeySet();
     private final KnownWorkerService known;
-    // ponytail: un seul fil envoie à tous les écrans ; un par écran si un réseau lent finit par retarder les autres.
     private final ScheduledExecutorService sender = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "live-updates");
         thread.setDaemon(true);

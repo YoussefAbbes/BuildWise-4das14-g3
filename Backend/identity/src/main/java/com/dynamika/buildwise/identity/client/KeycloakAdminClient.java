@@ -56,7 +56,6 @@ public class KeycloakAdminClient {
 
     /**
      * Crée le compte avec son rôle et renvoie son id ; 409 si l'e-mail a déjà un compte.
-     * ponytail: si Keycloak répond trop tard, le compte reste sans profil ; le chercher par e-mail si cela arrive.
      */
     public String create(String email, String fullName, String password, Role role, UUID companyId) {
         return call(() -> {
@@ -153,7 +152,6 @@ public class KeycloakAdminClient {
         return account;
     }
 
-    // ponytail: un jeton demandé à chaque appel ; le garder en cache si les inscriptions deviennent fréquentes.
     private RestClient admin() {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "client_credentials");

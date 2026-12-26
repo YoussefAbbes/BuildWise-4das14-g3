@@ -26,8 +26,6 @@ public class ScopedWorkerService implements IWorkerService {
         this.scope = scope;
     }
 
-    // ponytail: filtre en mémoire, tous les ouvriers sont lus ; findByCompanyId dans WorkerRepository
-    // si leur nombre devient gênant.
     @Override
     public List<WorkerResponse> findAll() {
         UUID companyId = scope.companyId();

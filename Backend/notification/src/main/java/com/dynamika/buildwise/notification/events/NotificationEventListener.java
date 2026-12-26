@@ -24,8 +24,6 @@ public class NotificationEventListener {
         this.notifications = notifications;
     }
 
-    // ponytail: pas de dédoublonnage. Un événement livré deux fois donne deux messages de bienvenue ;
-    // garder les messageId déjà traités si cela devient gênant.
     @RabbitListener(queues = EventsConfig.USER_REGISTERED_QUEUE)
     public void onUserRegistered(UserRegistered event) {
         if (event.userId() == null) {
@@ -36,7 +34,6 @@ public class NotificationEventListener {
                 "Votre compte " + event.email() + " est prêt."));
     }
 
-    // ponytail: un message par administrateur ; si MongoDB tombe au milieu, le nouvel essai en redonne un aux premiers.
     @RabbitListener(queues = EventsConfig.ACCESS_REQUESTED_QUEUE)
     public void onAccessRequested(AccessRequested event) {
         if (event.adminIds() == null || event.adminIds().isEmpty()) {

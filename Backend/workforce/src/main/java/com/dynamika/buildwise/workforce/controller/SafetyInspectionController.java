@@ -46,7 +46,7 @@ public class SafetyInspectionController {
 
         byte[] image = file.getBytes();
         validateImage(image, mediaType);
-        return service.analyze(image);
+        return service.analyze(image, mediaType);
     }
 
     private static void validateImage(byte[] image, String mediaType) throws IOException {

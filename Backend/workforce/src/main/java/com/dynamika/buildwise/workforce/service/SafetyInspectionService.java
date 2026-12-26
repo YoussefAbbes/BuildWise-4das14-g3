@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.Base64;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -92,8 +93,8 @@ public class SafetyInspectionService {
 
     public SafetyInspectionService(ObjectMapper mapper,
                                    @Value("${buildwise.vision.enabled:false}") boolean enabled,
-                                   @Value("${buildwise.vision.ollama-url:http://localhost:11434}") String baseUrl,
-                                   @Value("${buildwise.vision.model:qwen2.5vl:3b}") String model,
+                                   @Value("${buildwise.vision.url:http://localhost:8085}") String baseUrl,
+                                   @Value("${buildwise.vision.model:ggml-org/Qwen2.5-VL-3B-Instruct-GGUF}") String model,
                                    @Value("${buildwise.vision.timeout:170s}") Duration timeout) {
         this.mapper = mapper;
         this.enabled = enabled;
@@ -103,37 +104,37 @@ public class SafetyInspectionService {
         this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
     }
 
-    public SafetyInspectionResponse analyze(byte[] image) {
+    public SafetyInspectionResponse analyze(byte[] image, String mediaType) {
         if (!enabled) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "L'analyse visuelle est désactivée. Activez BUILDWISE_VISION_ENABLED et démarrez le modèle local.");
+                    "L'analyse visuelle est désactivée. Activez BUILDWISE_VISION_ENABLED et démarrez le service de vision.");
         }
         try {
-            JsonNode requestBody = request(image);
+            JsonNode requestBody = request(image, mediaType);
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/chat"))
+                    .uri(URI.create(baseUrl + "/v1/chat/completions"))
                     .timeout(timeout)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(requestBody)))
                     .build();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() == 404) {
+            if (response.statusCode() == 503) {
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                        "Le modèle visuel local n'est pas installé. Démarrez Ollama et téléchargez le modèle configuré.");
+                        "Le modèle de vision est encore en cours de chargement. Réessayez dans quelques instants.");
             }
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "Le service de vision local n'a pas pu analyser cette image.");
+                        "Le service de vision n'a pas pu analyser cette image.");
             }
-            JsonNode content = mapper.readTree(response.body()).path("message").path("content");
+            JsonNode content = mapper.readTree(response.body()).path("choices").path(0).path("message").path("content");
             if (!content.isTextual() || content.asText().isBlank()) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "Le modèle visuel local a renvoyé une réponse vide.");
+                        "Le modèle de vision a renvoyé une réponse vide.");
             }
             JsonNode result = mapper.readTree(content.asText());
             if (!result.isObject()) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "Le modèle visuel local a renvoyé un résultat invalide.");
+                        "Le modèle de vision a renvoyé un résultat invalide.");
             }
             var responseBody = (com.fasterxml.jackson.databind.node.ObjectNode) result;
             responseBody.put("model", model);
@@ -153,27 +154,38 @@ public class SafetyInspectionService {
             throw unavailable(e);
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "Réponse invalide du modèle visuel local.", e);
+                    "Réponse invalide du service de vision.", e);
         }
     }
 
-    private JsonNode request(byte[] image) throws IOException {
+    private JsonNode request(byte[] image, String mediaType) throws IOException {
         var root = mapper.createObjectNode();
         root.put("model", model);
         root.put("stream", false);
-        root.set("format", mapper.readTree(FORMAT));
+        root.put("temperature", 0);
+        var jsonSchema = mapper.createObjectNode();
+        jsonSchema.put("name", "inspection");
+        jsonSchema.set("schema", mapper.readTree(FORMAT));
+        var responseFormat = mapper.createObjectNode();
+        responseFormat.put("type", "json_schema");
+        responseFormat.set("json_schema", jsonSchema);
+        root.set("response_format", responseFormat);
+
         var messages = root.putArray("messages");
         messages.addObject().put("role", "system").put("content", SYSTEM_PROMPT);
         var message = messages.addObject();
         message.put("role", "user");
-        message.put("content", PROMPT);
-        message.putArray("images").add(Base64.getEncoder().encodeToString(image));
-        root.putObject("options").put("temperature", 0);
+        var content = message.putArray("content");
+        content.addObject().put("type", "text").put("text", PROMPT);
+        String imageType = MediaType.IMAGE_PNG_VALUE.equals(mediaType)
+                ? MediaType.IMAGE_PNG_VALUE : MediaType.IMAGE_JPEG_VALUE;
+        String imageDataUrl = "data:" + imageType + ";base64," + Base64.getEncoder().encodeToString(image);
+        content.addObject().put("type", "image_url").putObject("image_url").put("url", imageDataUrl);
         return root;
     }
 
     private ResponseStatusException unavailable(Exception cause) {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "Le modèle visuel local est injoignable. Vérifiez que le conteneur Ollama fonctionne.", cause);
+                "Le service de vision est injoignable. Vérifiez que son conteneur fonctionne.", cause);
     }
 }

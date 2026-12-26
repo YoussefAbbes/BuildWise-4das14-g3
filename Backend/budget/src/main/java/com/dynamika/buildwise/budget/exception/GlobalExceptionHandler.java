@@ -32,6 +32,14 @@ public class GlobalExceptionHandler {
     ProblemDetail integrity(DataIntegrityViolationException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "contrainte de la base non respectée");
     }
+    // Appel à Planning en échec : 401, 403, 502 ou 503 avec la raison.
+    @ExceptionHandler(UpstreamException.class)
+    ProblemDetail remote(UpstreamException e) {
+        return ProblemDetail.forStatusAndDetail(
+                e.status(),
+                e.getMessage()
+        );
+    }
 
     // 400 avec la liste des champs invalides : { "errors": { "category": "...", "amount": "..." } }
     @ExceptionHandler(MethodArgumentNotValidException.class)

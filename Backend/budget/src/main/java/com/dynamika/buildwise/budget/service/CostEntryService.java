@@ -13,10 +13,19 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.dynamika.buildwise.budget.enums.Category;
+import com.dynamika.buildwise.budget.enums.CostSource;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 @Service
 @Transactional
 public class CostEntryService implements ICostEntryService {
+    private static final Logger log =
+            LoggerFactory.getLogger(CostEntryService.class);
     private final CostEntryRepository costs;
     private final BudgetLineRepository lines;
     private final BudgetMapper mapper;
@@ -71,6 +80,56 @@ public class CostEntryService implements ICostEntryService {
     @Transactional(readOnly = true)
     public List<CostEntryResponse> findByProject(UUID projectId) {
         return costs.findByBudgetLineProjectId(projectId).stream().map(mapper::toResponse).toList();
+    }
+    // Un message livré deux fois : l'eventId est déjà là, rien n'est ajouté.
+// Montant arrondi au centime (NUMERIC(14,2)).
+    @Override
+    public boolean addFromEvent(
+            UUID eventId,
+            UUID projectId,
+            CostSource source,
+            BigDecimal amount) {
+
+        // 1. Vérifier si cet événement a déjà été traité
+        if (costs.existsByEventId(eventId)) {
+            log.info("événement {} déjà compté, ignoré", eventId);
+            return false;
+        }
+
+        // 2. Déterminer la catégorie de la ligne de budget
+        Category category = source == CostSource.LABOR
+                ? Category.LABOR
+                : Category.MATERIALS;
+
+        // 3. Chercher une ligne de budget correspondante
+        BudgetLine line = lines
+                .findFirstByProjectIdAndCategory(projectId, category)
+                .orElse(null);
+
+        // 4. Si aucune ligne n'existe, ignorer l'événement
+        if (line == null) {
+            log.warn(
+                    "chantier {} sans ligne de budget {} : coût {} de l'événement {} ignoré",
+                    projectId, category, amount, eventId
+            );
+            return false;
+        }
+
+        // 5. Créer le coût à partir des informations reçues
+        CostEntry entry = mapper.toModel(
+                new CostEntryRequest(
+                        source,
+                        amount.setScale(2, RoundingMode.HALF_UP),
+                        eventId,
+                        null
+                )
+        );
+
+        // 6. Associer et enregistrer le coût
+        line.addCostEntry(entry);
+        costs.save(entry);
+
+        return true;
     }
 
     private BudgetLine findLine(UUID lineId) {

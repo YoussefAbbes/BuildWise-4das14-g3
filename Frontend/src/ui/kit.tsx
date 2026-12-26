@@ -281,7 +281,7 @@ function Reveal({ on, children }: { on: boolean; children: (type?: 'text') => Re
 }
 /** `onSubmit` fait l'appel ; s'il échoue, le refus s'affiche sous le champ que le service nomme, et rien n'est effacé.
  *  `keep` : ne pas vider le formulaire après la réussite. Règles de saisie : ./validate. */
-export function FormPanel({ fields, submit, done, onDone, onSubmit, keep, cols = 2 }: { fields: Field[]; submit: string; done: string; onDone?: () => void; onSubmit?: (values: Values) => Promise<unknown>; keep?: boolean; cols?: number }) {
+export function FormPanel({ fields, submit, done, onDone, onSubmit, keep, cols = 2 }: { fields: Field[]; submit: string; done: string; onDone?: () => void; onSubmit?: (values: Values, changed: Values) => Promise<unknown>; keep?: boolean; cols?: number }) {
   const { toast } = useMock()
   const id = useId()
   const [busy, setBusy] = useState(false), [err, setErr] = useState<ApiError | null>(null), [round, setRound] = useState(0)
@@ -313,19 +313,24 @@ export function FormPanel({ fields, submit, done, onDone, onSubmit, keep, cols =
   }
   /** Le champ vient d'être corrigé : le refus que le service avait posé dessus n'a plus lieu d'être affiché. */
   const dropServer = (name: string) => { if (err?.fields[name]) setErr((x) => x && new ApiError(x.status, x.message, Object.fromEntries(Object.entries(x.fields).filter(([k]) => k !== name)))) }
+  const read = (form: HTMLFormElement): Values => { const data = new FormData(form); return Object.fromEntries(fields.map((f) => [f.name, f.type === 'checks' ? data.getAll(f.name).join(',') : String(data.get(f.name) ?? '')])) }
+  // valeurs à l'ouverture : une modification n'envoie que ce que la personne a changé, sans effacer ce qu'une autre vient d'enregistrer
+  const before = useRef<Values>({})
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (formRef.current) before.current = read(formRef.current) }, [round])
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const form = e.currentTarget, data = new FormData(form)
-    const values = Object.fromEntries(fields.map((f) => [f.name, f.type === 'checks' ? data.getAll(f.name).join(',') : String(data.get(f.name) ?? '')]))
+    const form = e.currentTarget, values = read(form), changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== before.current[k]))
     const refused = checkAll(fields, values, (name) => Boolean((form.elements.namedItem(name) as HTMLInputElement | null)?.validity?.badInput))
     setBad(refused)
     if (Object.keys(refused).length) { setErr(null); setJump((j) => j + 1); return }
-    for (const f of fields) if (f.type !== 'password' && f.type !== 'checks') values[f.name] = values[f.name].trim()
+    for (const f of fields) if (f.type !== 'password' && f.type !== 'checks') { values[f.name] = values[f.name].trim(); if (f.name in changed) changed[f.name] = values[f.name] }
     if (!onSubmit) { toast(`${done} (maquette : rien n’est envoyé)`); setRound((r) => r + 1); setVals(initial()); setTouched(false); onDone?.(); return }
     setBusy(true); setErr(null)
     try {
-      await onSubmit(values)
+      await onSubmit(values, changed)
       dirty.current = false
+      before.current = read(form)
       toast(done)
       if (!keep) { setRound((r) => r + 1); setVals(initial()); setTouched(false) } // nouveau formulaire, listes comprises
       onDone?.()
@@ -410,7 +415,7 @@ export function FormPanel({ fields, submit, done, onDone, onSubmit, keep, cols =
   )
 }
 /** Formulaire de modification dans le panneau latéral : pré-rempli, gardé tel quel si le service refuse, fermé à la réussite. */
-export function EditDrawer({ open, title, onClose, fields, onSubmit, done = 'Modification enregistrée', submit = 'Enregistrer', children }: { open: boolean; title: string; onClose: () => void; fields: Field[]; onSubmit: (values: Values) => Promise<unknown>; done?: string; submit?: string; children?: ReactNode }) {
+export function EditDrawer({ open, title, onClose, fields, onSubmit, done = 'Modification enregistrée', submit = 'Enregistrer', children }: { open: boolean; title: string; onClose: () => void; fields: Field[]; onSubmit: (values: Values, changed: Values) => Promise<unknown>; done?: string; submit?: string; children?: ReactNode }) {
   return <Drawer open={open} title={title} onClose={onClose}><FormPanel cols={1} keep submit={submit} done={done} fields={fields} onSubmit={onSubmit} onDone={onClose} />{children}</Drawer>
 }
 /** Modifier et supprimer, au bout d'une ligne de tableau. Le clic ne déclenche pas l'ouverture de la ligne. */

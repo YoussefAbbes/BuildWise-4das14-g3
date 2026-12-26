@@ -92,8 +92,8 @@ class SecurityAndEventsTests {
         BudgetLine labour = line(project, Category.LABOR, "10000.00");
         String messageId = id();
 
-        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("8"), new BigDecimal("18.50")), messageId);
-        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("8"), new BigDecimal("18.50")), messageId);
+        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("8"), new BigDecimal("18.50"), null), messageId);
+        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("8"), new BigDecimal("18.50"), null), messageId);
 
         List<CostEntry> found = costs.findByBudgetLineId(labour.getId());
         assertThat(found).hasSize(1);
@@ -119,18 +119,30 @@ class SecurityAndEventsTests {
         assertThat(found.get(0).getAmount()).isEqualByComparingTo("645.00");
     }
 
-    // Sans chantier, sans id de message, ou sans ligne de la bonne catégorie : rien n'est écrit.
+    // Sans chantier ou sans id de message : rien n'est écrit.
     @Test
     void incompleteEventsAreIgnored() {
         UUID project = UUID.fromString("e1000000-0000-0000-0000-000000000003");
         BudgetLine labour = line(project, Category.LABOR, "100.00");
-        listener.onHoursLogged(new HoursLogged(null, new BigDecimal("8"), new BigDecimal("18.50")), id());
-        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("8"), new BigDecimal("18.50")), null);
-        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("8"), new BigDecimal("18.50")), "pas-un-uuid");
-        listener.onMaterialDelivered(new MaterialDelivered(project, new BigDecimal("645.00")), id());   // pas de ligne MATERIALS
+        listener.onHoursLogged(new HoursLogged(null, new BigDecimal("8"), new BigDecimal("18.50"), null), id());
+        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("8"), new BigDecimal("18.50"), null), null);
+        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("8"), new BigDecimal("18.50"), null), "pas-un-uuid");
         assertThat(costs.findByBudgetLineProjectId(project)).isEmpty();
         assertThat(costs.findByBudgetLineId(labour.getId())).isEmpty();
         noEventSent();
+    }
+
+    // Aucune ligne pour cette dépense : elle est ouverte à 0 DT, une seule fois, et les heures comptent au jour travaillé.
+    @Test
+    void aCostWithoutABudgetLineOpensOne() {
+        UUID project = UUID.fromString("e1000000-0000-0000-0000-000000000033");
+        java.time.LocalDate day = java.time.LocalDate.now().minusDays(40);
+        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("4"), new BigDecimal("12.50"), day), id());
+        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("2"), new BigDecimal("12.50"), null), id());
+        List<CostEntry> found = costs.findByBudgetLineProjectId(project);
+        assertThat(found).extracting(c -> c.getAmount().toPlainString()).containsExactlyInAnyOrder("50.00", "25.00");
+        assertThat(found).extracting(c -> c.getBudgetLine().getId()).containsOnly(found.get(0).getBudgetLine().getId());
+        assertThat(found).anyMatch(c -> c.getOccurredAt().toString().startsWith(day.toString()));
     }
 
     // Synchro éteinte : projection = dépensé = 185 > budget 100 -> budget.overrun-risk, écart 85.
@@ -138,7 +150,7 @@ class SecurityAndEventsTests {
     void overrunIsAnnounced() {
         UUID project = UUID.fromString("e1000000-0000-0000-0000-000000000004");
         line(project, Category.LABOR, "100.00");
-        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("10"), new BigDecimal("18.50")), id());
+        listener.onHoursLogged(new HoursLogged(project, new BigDecimal("10"), new BigDecimal("18.50"), null), id());
 
         ArgumentCaptor<Object> event = ArgumentCaptor.forClass(Object.class);
         verify(rabbit).convertAndSend(eq("buildwise.events"), eq("budget.overrun-risk"), event.capture(),
@@ -162,6 +174,6 @@ class SecurityAndEventsTests {
                 + "\",\"workerId\":\"" + id() + "\",\"hours\":7.5,\"hourlyRate\":20}";
         Object read = converter.fromMessage(new Message(json.getBytes(StandardCharsets.UTF_8), props));
         assertThat(read).isEqualTo(new HoursLogged(UUID.fromString("e1000000-0000-0000-0000-000000000005"),
-                new BigDecimal("7.5"), new BigDecimal("20")));
+                new BigDecimal("7.5"), new BigDecimal("20"), null));
     }
 }

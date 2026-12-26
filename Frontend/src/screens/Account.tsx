@@ -143,7 +143,7 @@ export function UsersPage() {
       </Block>
       {rows.length > 0 && <Block title="Comptes par entreprise et par rôle" info="Un carré par compte."><Data rows={4}><Waffle key={company} {...accounts(company)} /></Data></Block>}
       <Block title="Utilisateurs" flush><DataTable label="Utilisateurs" cols={cols} rows={rows} empty="Aucun compte." /></Block>
-      <EditDrawer open={Boolean(edit)} title={`Modifier ${edit?.fullName ?? ''}`} onClose={() => setEdit(null)} fields={edit ? userFields(edit) : []} onSubmit={(v) => save('user', v, edit!.id)} />
+      <EditDrawer open={Boolean(edit)} title={`Modifier ${edit?.fullName ?? ''}`} onClose={() => setEdit(null)} fields={edit ? userFields(edit) : []} onSubmit={(_, changed) => save('user', changed, edit!.id)} />
       <LinkDrawer link={link} onClose={() => setLink(null)} />
     </Page>
   )
@@ -169,7 +169,7 @@ export function CompaniesPage() {
         <p className="gap-note">Une entreprise qui a encore des utilisateurs ne peut pas être supprimée.</p>
       </Block>
       <Block title="Entreprises" info="Une ligne ouvre ses utilisateurs." flush><DataTable label="Entreprises" cols={cols} rows={companies} rowTo={(c) => `/admin/utilisateurs?entreprise=${c.id}`} empty="Aucune entreprise." /></Block>
-      <EditDrawer open={Boolean(edit)} title={`Modifier ${edit?.name ?? ''}`} onClose={() => setEdit(null)} fields={edit ? companyFields(edit) : []} onSubmit={(v) => save('company', v, edit!.id)} />
+      <EditDrawer open={Boolean(edit)} title={`Modifier ${edit?.name ?? ''}`} onClose={() => setEdit(null)} fields={edit ? companyFields(edit) : []} onSubmit={(_, changed) => save('company', changed, edit!.id)} />
     </Page>
   )
 }

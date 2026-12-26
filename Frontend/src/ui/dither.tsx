@@ -397,13 +397,13 @@ export function Stack({ labels, series, height = 230 }: { labels: string[]; seri
 }
 
 // ---------- Dépense cumulée, budget et projection ----------
-export function CostLine({ labels, spent, budget, projection, format, height = 250 }: { labels: string[]; spent: number[]; budget: number; projection: number; format: (v: number) => string; height?: number }) {
+export function CostLine({ labels, spent, budget, projection, format, height = 250 }: { labels: string[]; spent: number[]; budget: number; projection: number | null; format: (v: number) => string; height?: number }) {
   const id = useId(), { w, wrap, mark } = usePlot()
-  const n = labels.length, now = spent.length - 1, L = 12, R = w - 12, T = 34, B = height - 28, max = Math.max(budget, projection) * 1.04, step = (R - L) / (n - 1)
+  const n = labels.length, now = spent.length - 1, L = 12, R = w - 12, T = 34, B = height - 28, max = Math.max(budget, projection ?? 0, ...spent) * 1.04, step = (R - L) / (n - 1)
   const px = (i: number) => L + step * i, py = (v: number) => B - (v / max) * (B - T)
-  const line = curve(spent.map((v, i) => [px(i), py(v)])), over = projection > budget, top = py(spent[now]), band = (B - top) / 4
+  const line = curve(spent.map((v, i) => [px(i), py(v)])), end = projection ?? 0, over = end > budget, top = py(spent[now]), band = (B - top) / 4
   return wrap('costline', w > 0 && (
-    <svg width={w} height={height} role="group" aria-label={`Dépense cumulée : ${format(spent[now])} à ce jour, projection ${format(projection)} pour un budget de ${format(budget)}`}>
+    <svg width={w} height={height} role="group" aria-label={`Dépense cumulée : ${format(spent[now])} à ce jour, ${projection === null ? '' : `projection ${format(projection)} `}pour un budget de ${format(budget)}`}>
       <defs>
         {[10, 6, 3, 1].map((l, i) => <Dither key={l} id={`${id}${i}`} tone="var(--series)" level={l} />)}
         <clipPath id={`${id}c`}><path d={`${line}V${B}H${L}Z`} /></clipPath>
@@ -414,11 +414,11 @@ export function CostLine({ labels, spent, budget, projection, format, height = 2
         <path d={line} className="edge" style={{ stroke: 'var(--series)' }} />
       </g>
       <line className="plan" x1={L} x2={R} y1={py(budget)} y2={py(budget)} />
-      <line className={`proj${over ? ' hot' : ''}`} x1={px(now)} y1={top} x2={R} y2={py(projection)} />
-      <rect className={`proj-end${over ? ' hot' : ''}`} x={R - 8} y={py(projection) - 4} width="8" height="8" />
+      {projection !== null && <line className={`proj${over ? ' hot' : ''}`} x1={px(now)} y1={top} x2={R} y2={py(end)} />}
+      {projection !== null && <rect className={`proj-end${over ? ' hot' : ''}`} x={R - 8} y={py(end) - 4} width="8" height="8" />}
       {/* budget à gauche, projection à droite et jamais sous la ligne du budget : aucune étiquette ne croise un trait */}
       <text x={L} y={py(budget) - 8} className="strong">Budget {format(budget)}</text>
-      <text x={R - 14} y={py(Math.max(projection, budget)) - 8} textAnchor="end" className="strong">Projection {format(projection)}</text>
+      {projection !== null && <text x={R - 14} y={py(Math.max(end, budget)) - 8} textAnchor="end" className="strong">Projection {format(end)}</text>}
       {labels.map((l, i) => (
         <g key={`${l}${i}`} className="col" {...(i <= now ? mark(`${l} : ${format(spent[i])} dépensés`) : {})}>
           <rect x={Math.max(L, px(i) - step / 2)} y={T} width={i && i < n - 1 ? step : step / 2} height={B - T} fill="transparent" />

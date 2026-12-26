@@ -9,4 +9,6 @@ public interface AssignmentRepository extends MongoRepository<Assignment, UUID> 
     List<Assignment> findByWorkerId(UUID workerId);
 
     boolean existsByWorkerId(UUID workerId);
+
+    void deleteByTaskId(UUID taskId);
 }

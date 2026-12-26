@@ -88,9 +88,9 @@ export function BudgetPage() {
       <Block title="Coûts" flush><DataTable label="Coûts" cols={cCols} rows={costs.filter((c) => c.projectId === pid)} empty="Aucun coût enregistré." /></Block>
       <p className="gap-note">Les coûts de main-d’œuvre (pointages) et de matériaux (livraisons) s’ajoutent seuls ; les autres se saisissent ici. Un pointage ou une livraison corrigé après coup ne retire pas son coût : supprimez-le dans la liste ci-dessus.</p>
       <EditDrawer open={form} title="Ajouter un poste" onClose={() => setForm(false)} submit="Ajouter le poste" done="Poste ajouté" fields={lineFields(pid)} onSubmit={(v) => save('budgetLine', v)} />
-      <EditDrawer open={Boolean(editLine)} title={editLine ? `Poste : ${categoryLabel[editLine.category]}` : ''} onClose={() => setEditLine(null)} fields={editLine ? lineFields(pid, editLine) : []} onSubmit={(v) => save('budgetLine', v, editLine!.id)} />
+      <EditDrawer open={Boolean(editLine)} title={editLine ? `Poste : ${categoryLabel[editLine.category]}` : ''} onClose={() => setEditLine(null)} fields={editLine ? lineFields(pid, editLine) : []} onSubmit={(_, changed) => save('budgetLine', changed, editLine!.id)} />
       <EditDrawer open={costForm} title="Saisir un coût" onClose={() => setCostForm(false)} submit="Enregistrer le coût" done="Coût enregistré" fields={costFields(pid)} onSubmit={(v) => save('cost', v)} />
-      <EditDrawer open={Boolean(editCost)} title="Modifier le coût" onClose={() => setEditCost(null)} fields={editCost ? costFields(pid, editCost) : []} onSubmit={(v) => save('cost', v, editCost!.id)} />
+      <EditDrawer open={Boolean(editCost)} title="Modifier le coût" onClose={() => setEditCost(null)} fields={editCost ? costFields(pid, editCost) : []} onSubmit={(_, changed) => save('cost', changed, editCost!.id)} />
       <Drawer open={Boolean(inv)} title={inv ? `Factures : ${categoryLabel[inv.category]}` : ''} onClose={() => setInv('')}>
         {inv && <><FileList key={inv.id} files={inv.invoices.map((n) => ({ name: n }))} canAdd={Boolean(pm)} pdfOnly path={(name) => endpoints.invoices(inv.id, name)} /><p className="gap-note">Les factures se joignent en PDF.</p></>}
       </Drawer>

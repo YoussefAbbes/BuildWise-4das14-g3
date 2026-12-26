@@ -206,7 +206,7 @@ export function ProjectPage({ id }: { id: string }) {
     const left = [count(lines.length, 'poste') + ' de budget', count(stock.filter((s) => s.projectId === p.id).length, 'ligne') + ' de stock', count(orders.filter((o) => o.projectId === p.id).length, 'commande')].filter((x) => !x.startsWith('0 '))
     if (left.length) { toast(`${p.name} a encore ${left.join(', ')} : supprimez-les d’abord, ils resteraient sans chantier.`, true); return }
     const inside = [count(own.length, 'phase'), count(list.length, 'tâche')].filter((x) => !x.startsWith('0 ')).join(' et ')
-    if (await remove('project', p.id, p.name, list.length ? `${inside} ${own.length + list.length > 1 ? 'seront supprimées' : 'sera supprimée'} avec lui. ` : '')) go('/chantiers')
+    if (await remove('project', p.id, p.name, list.length ? `${inside} ${own.length + list.length > 1 ? 'seront supprimées' : 'sera supprimée'} avec lui, ainsi que les affectations et les heures pointées. ` : '')) go('/chantiers')
   }
   if (!p.id) return <Page title="Chantier introuvable" back={{ to: '/chantiers', label: 'Chantiers' }}><EmptyState text="Ce chantier n’existe plus." action={<Btn to="/chantiers" icon="sites">Tous les chantiers</Btn>} /></Page>
   const actions = pm && (
@@ -272,12 +272,12 @@ export function ProjectPage({ id }: { id: string }) {
         </Block>
         )}
       </div>
-      <EditDrawer open={edit} title={`Modifier ${p.name}`} onClose={() => setEdit(false)} done="Chantier modifié" fields={projectFields(p)} onSubmit={(v) => save('project', v, p.id)} />
+      <EditDrawer open={edit} title={`Modifier ${p.name}`} onClose={() => setEdit(false)} done="Chantier modifié" fields={projectFields(p)} onSubmit={(_, changed) => save('project', changed, p.id)} />
       <EditDrawer open={taskForm} title="Nouvelle tâche" onClose={() => setTaskForm(false)} submit="Créer la tâche" done="Tâche créée" fields={taskFields(undefined, p.id)} onSubmit={(v) => save('task', v)} />
       <Drawer open={phasesOpen} title={phaseEdit ? `Phase : ${phaseEdit.name}` : `Phases de ${p.name}`} onClose={() => { setPhasesOpen(false); setPhaseEdit(null) }}>
         {phaseEdit ? (
           <>
-            <FormPanel cols={1} keep submit="Enregistrer" done="Phase modifiée" fields={phaseFields(phaseEdit)} onSubmit={(v) => { samePhase(v.name, phaseEdit.id); return save('phase', v, phaseEdit.id) }} onDone={() => setPhaseEdit(null)} />
+            <FormPanel cols={1} keep submit="Enregistrer" done="Phase modifiée" fields={phaseFields(phaseEdit)} onSubmit={(v, changed) => { samePhase(v.name, phaseEdit.id); return save('phase', changed, phaseEdit.id) }} onDone={() => setPhaseEdit(null)} />
             <p className="rows-more"><Btn small icon="arrowLeft" onClick={() => setPhaseEdit(null)}>Retour aux phases</Btn></p>
           </>
         ) : (

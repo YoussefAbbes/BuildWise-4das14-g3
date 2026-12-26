@@ -21,7 +21,7 @@ class EventRelayTests {
         RabbitTemplate rabbit = mock(RabbitTemplate.class);
         EventRelay relay = new EventRelay(rabbit);
         HoursLogged event = new HoursLogged(null, UUID.randomUUID(), UUID.randomUUID(),
-                new BigDecimal("7.5"), new BigDecimal("42.00"));
+                new BigDecimal("7.5"), new BigDecimal("42.00"), null);
 
         relay.relay(event);
 
@@ -40,7 +40,7 @@ class EventRelayTests {
 
         EventRelay relay = new EventRelay(rabbit);
         HoursLogged event = new HoursLogged(null, UUID.randomUUID(), UUID.randomUUID(),
-                BigDecimal.ONE, BigDecimal.TEN);
+                BigDecimal.ONE, BigDecimal.TEN, null);
 
         org.assertj.core.api.Assertions.assertThatCode(() -> relay.relay(event)).doesNotThrowAnyException();
     }

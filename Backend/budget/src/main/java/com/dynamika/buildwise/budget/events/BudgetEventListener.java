@@ -4,6 +4,9 @@ import com.dynamika.buildwise.budget.enums.CostSource;
 import com.dynamika.buildwise.budget.service.IBudgetLineService;
 import com.dynamika.buildwise.budget.service.ICostEntryService;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,25 +43,31 @@ public class BudgetEventListener {
             log.warn("HoursLogged sans heures ou sans taux, ignoré : {}", event);
             return;
         }
-        record(messageId, event.projectId(), CostSource.LABOR, event.hours().multiply(event.hourlyRate()), event);
+        record(messageId, event.projectId(), CostSource.LABOR, event.hours().multiply(event.hourlyRate()),
+                dayWorked(event.date()), event);
     }
 
     @RabbitListener(queues = EventsConfig.MATERIAL_DELIVERED_QUEUE)
     public void onMaterialDelivered(MaterialDelivered event,
                                     @Header(name = AmqpHeaders.MESSAGE_ID, required = false) String messageId) {
-        record(messageId, event.projectId(), CostSource.MATERIAL, event.cost(), event);
+        record(messageId, event.projectId(), CostSource.MATERIAL, event.cost(), null, event);
     }
 
-    private void record(String messageId, UUID projectId, CostSource source, BigDecimal amount, Object event) {
+    private void record(String messageId, UUID projectId, CostSource source, BigDecimal amount, Instant when, Object event) {
         UUID eventId = parse(messageId);
         if (eventId == null || projectId == null || amount == null || amount.signum() <= 0) {
             log.warn("événement sans id de message, sans chantier ou sans montant positif, ignoré : {} ({})", event, messageId);
             return;
         }
         // coût enregistré d'abord (sa propre transaction), projection ensuite : un échec de planning ne l'annule pas
-        if (costs.addFromEvent(eventId, projectId, source, amount)) {
+        if (costs.addFromEvent(eventId, projectId, source, amount, when)) {
             budget.checkOverrun(projectId);
         }
+    }
+
+    // Des heures pointées après coup comptent au jour travaillé ; null : maintenant.
+    private static Instant dayWorked(LocalDate date) {
+        return date == null || date.equals(LocalDate.now()) ? null : date.atTime(12, 0).toInstant(ZoneOffset.UTC);
     }
 
     private static UUID parse(String messageId) {

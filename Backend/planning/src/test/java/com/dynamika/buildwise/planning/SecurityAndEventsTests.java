@@ -7,6 +7,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.dynamika.buildwise.planning.enums.ProjectStatus;
 import com.dynamika.buildwise.planning.events.ProjectUpserted;
 import com.dynamika.buildwise.planning.events.TaskDelayed;
+import com.dynamika.buildwise.planning.events.TaskDeleted;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -97,6 +100,32 @@ class SecurityAndEventsTests {
                 .andExpect(status().isOk());
         verify(rabbit, times(1)).convertAndSend(eq("buildwise.events"), eq("task.delayed"), any(Object.class),
                 any(MessagePostProcessor.class));
+    }
+
+    // Un chantier ne se termine pas avec du travail en cours ; supprimé, il annonce aussi chacune de ses tâches.
+    @Test
+    void aSiteWithOpenTasksCannotBeFinishedAndItsDeletionNamesItsTasks() throws Exception {
+        String site = id(mvc.perform(post("/projects").with(as("PROJECT_MANAGER")).contentType(MediaType.APPLICATION_JSON)
+                .content(BODY)).andReturn());
+        String phase = id(mvc.perform(post("/projects/" + site + "/phases").with(as("PROJECT_MANAGER"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Gros oeuvre\",\"position\":1}")).andReturn());
+        String task = id(mvc.perform(post("/tasks").with(as("PROJECT_MANAGER")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"phaseId\":\"" + phase + "\",\"name\":\"Coffrage\",\"plannedEnd\":\"2027-01-10\",\"requiredSkill\":\"MASON\"}")).andReturn());
+        String done = BODY.replaceFirst("\\}\\s*$", ",\"status\":\"DONE\"}");
+        mvc.perform(put("/projects/" + site).with(as("PROJECT_MANAGER")).contentType(MediaType.APPLICATION_JSON).content(done))
+                .andExpect(status().isConflict());
+        mvc.perform(patch("/tasks/" + task).with(as("PROJECT_MANAGER")).contentType(MediaType.APPLICATION_JSON).content("{\"progress\":100}"))
+                .andExpect(status().isOk());
+        mvc.perform(put("/projects/" + site).with(as("PROJECT_MANAGER")).contentType(MediaType.APPLICATION_JSON).content(done))
+                .andExpect(status().isOk());
+
+        mvc.perform(delete("/projects/" + site).with(as("PROJECT_MANAGER"))).andExpect(status().isNoContent());
+        verify(rabbit).convertAndSend(eq("buildwise.events"), eq("task.deleted"),
+                eq((Object) new TaskDeleted(java.util.UUID.fromString(task))), any(MessagePostProcessor.class));
+    }
+
+    private static String id(org.springframework.test.web.servlet.MvcResult created) throws Exception {
+        return com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
     }
 
     // RabbitMQ éteint : le chantier est quand même créé, l'événement est seulement perdu.

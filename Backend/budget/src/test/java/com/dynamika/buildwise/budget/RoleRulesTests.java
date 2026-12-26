@@ -165,7 +165,7 @@ class RoleRulesTests {
         line.setCategory(Category.LABOR);
         line.setAmount(new BigDecimal("1000.00"));
         line = lines.save(line);
-        listener.onHoursLogged(new HoursLogged(line.getProjectId(), new BigDecimal("8"), new BigDecimal("18.50")),
+        listener.onHoursLogged(new HoursLogged(line.getProjectId(), new BigDecimal("8"), new BigDecimal("18.50"), null),
                 UUID.randomUUID().toString());
         assertThat(costs.findByBudgetLineId(line.getId())).hasSize(1);
         lines.deleteAll(lines.findByProjectId(line.getProjectId()));   // base H2 partagée avec les autres classes ; le coût part avec

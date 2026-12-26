@@ -88,6 +88,8 @@ export const elapsed = (p: Project) => { const t = (d: string) => Date.parse(d);
 // Un identifiant sans élément (supprimé dans un autre service) donne une fiche vide, jamais une erreur.
 const noProject: Project = { id: '', name: 'Chantier supprimé', short: '—', city: '', address: '', start: DEMO_TODAY, end: DEMO_TODAY, status: 'PLANNED', progress: 0, budget: 0, cost: 0, manager: '', pos: null }
 export const projectById = (id: string) => projects.find((p) => p.id === id) ?? noProject
+/** Chantier terminé ou annulé : ses tâches ne sont plus en retard. */
+export const closed = (id: string) => ['DONE', 'CANCELLED'].includes(projectById(id).status)
 
 export interface Phase { id: string; projectId: string; name: string; position: number }
 export const phases: Phase[] = [

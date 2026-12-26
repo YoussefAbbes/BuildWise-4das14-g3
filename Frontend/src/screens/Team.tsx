@@ -113,8 +113,8 @@ export function WorkerPage({ id }: { id: string }) {
       </div>
       {workerCriteria(w.id) && <CriteriaGap />}
       <Block title="Certifications"><FileList key={w.id} files={certifications[w.id] ?? []} canAdd={pm} path={(name) => endpoints.certifications(w.id, name)} /></Block>
-      <EditDrawer open={edit} title={`Modifier ${w.fullName}`} onClose={() => setEdit(false)} fields={workerFields(w)} onSubmit={(v) => save('worker', v, w.id)} />
-      <EditDrawer open={Boolean(review)} title="Modifier l’avis" onClose={() => setReview(null)} fields={review ? reviewFields(review).slice(2) : []} onSubmit={(v) => save('review', v, review!.id)} />
+      <EditDrawer open={edit} title={`Modifier ${w.fullName}`} onClose={() => setEdit(false)} fields={workerFields(w)} onSubmit={(_, changed) => save('worker', changed, w.id)} />
+      <EditDrawer open={Boolean(review)} title="Modifier l’avis" onClose={() => setReview(null)} fields={review ? reviewFields(review).slice(2) : []} onSubmit={(_, changed) => save('review', changed, review!.id)} />
     </Page>
   )
 }
@@ -377,7 +377,7 @@ export function AssignmentsPage() {
       )}
       {pm && <AssignmentSuggestions taskId={query.get('tache') ?? fromSite} onSelectTask={setSuggestedTaskId} selectedTaskId={suggestedTaskId} />}
       <Block title="Affectations" flush><DataTable label="Affectations" cols={cols} rows={visibleAssignments} rowTo={(a) => `/equipe/ouvriers/${a.workerId}`} empty="Aucune affectation ne correspond au filtre." /></Block>
-      <EditDrawer open={Boolean(edit)} title="Modifier l’affectation" onClose={() => setEdit(null)} fields={edit ? assignmentFields(edit) : []} onSubmit={(v) => save('assignment', v, edit!.id)} />
+      <EditDrawer open={Boolean(edit)} title="Modifier l’affectation" onClose={() => setEdit(null)} fields={edit ? assignmentFields(edit) : []} onSubmit={(_, changed) => save('assignment', changed, edit!.id)} />
     </Page>
   )
 }
@@ -479,7 +479,7 @@ export function TimesheetsPage() {
         <DataTable label="Heures pointées" cols={cols} rows={all ? visibleTimesheets : visibleTimesheets.slice(0, 8)} empty="Aucun pointage ne correspond au filtre." />
         {!all && visibleTimesheets.length > 8 && <p className="rows-more"><Btn small onClick={() => setAll(true)}>Voir les {visibleTimesheets.length} pointages</Btn></p>}
       </Block>
-      <EditDrawer open={Boolean(edit)} title="Modifier le pointage" onClose={() => setEdit(null)} fields={edit ? timesheetFields(edit) : []} onSubmit={(v) => save('timesheet', v, edit!.id)} />
+      <EditDrawer open={Boolean(edit)} title="Modifier le pointage" onClose={() => setEdit(null)} fields={edit ? timesheetFields(edit) : []} onSubmit={(_, changed) => save('timesheet', changed, edit!.id)} />
     </Page>
   )
 }
@@ -538,7 +538,7 @@ export function ReviewsPage() {
       {pick && workerCriteria(pick) && <CriteriaGap />}
       <Block title="Notes moyennes" flush><DataTable label="Notes moyennes" cols={cols} rows={[...rated].sort((a, b) => b.score - a.score)} rowTo={(w) => `/equipe/ouvriers/${w.id}`} empty="Aucun ouvrier noté pour le moment." /></Block>
       <Block title="Avis donnés" flush><DataTable label="Avis donnés" cols={rCols} rows={reviews} empty="Aucun avis pour le moment." /></Block>
-      <EditDrawer open={Boolean(edit)} title="Modifier l’avis" onClose={() => setEdit(null)} fields={edit ? reviewFields(edit).slice(2) : []} onSubmit={(v) => save('review', v, edit!.id)} />
+      <EditDrawer open={Boolean(edit)} title="Modifier l’avis" onClose={() => setEdit(null)} fields={edit ? reviewFields(edit).slice(2) : []} onSubmit={(_, changed) => save('review', changed, edit!.id)} />
     </Page>
   )
 }

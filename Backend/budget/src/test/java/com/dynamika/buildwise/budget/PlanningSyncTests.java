@@ -111,7 +111,7 @@ class PlanningSyncTests {
         line.setAmount(new BigDecimal("300.00"));
         lines.save(line);
 
-        listener.onHoursLogged(new HoursLogged(HALF, new BigDecimal("10"), new BigDecimal("18.50")),
+        listener.onHoursLogged(new HoursLogged(HALF, new BigDecimal("10"), new BigDecimal("18.50"), null),
                 UUID.randomUUID().toString());
 
         ArgumentCaptor<Object> event = ArgumentCaptor.forClass(Object.class);

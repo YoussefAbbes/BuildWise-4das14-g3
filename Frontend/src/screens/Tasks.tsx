@@ -125,7 +125,7 @@ function TaskDetail({ t }: { t: Task }) {
       {more && (
         <>
           <h3 className="detail-h">Nom, échéance, compétence</h3>
-          <FormPanel cols={1} keep submit="Enregistrer" done="Tâche modifiée" fields={taskFields(t)} onSubmit={(v) => save('task', v, t.id)} onDone={() => setMore(false)} />
+          <FormPanel cols={1} keep submit="Enregistrer" done="Tâche modifiée" fields={taskFields(t)} onSubmit={(_, changed) => save('task', changed, t.id)} onDone={() => setMore(false)} />
         </>
       )}
       <h3 className="detail-h">Avancement</h3>

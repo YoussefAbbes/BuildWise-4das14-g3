@@ -9,4 +9,6 @@ public interface TimesheetRepository extends MongoRepository<Timesheet, UUID> {
     List<Timesheet> findByWorkerId(UUID workerId);
 
     boolean existsByWorkerId(UUID workerId);
+
+    void deleteByTaskId(UUID taskId);
 }

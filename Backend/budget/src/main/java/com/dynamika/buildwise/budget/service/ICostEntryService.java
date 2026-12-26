@@ -4,6 +4,7 @@ import com.dynamika.buildwise.budget.dto.CostEntryRequest;
 import com.dynamika.buildwise.budget.dto.CostEntryResponse;
 import com.dynamika.buildwise.budget.enums.CostSource;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,5 +28,5 @@ public interface ICostEntryService {
      * Un coût venu d'un événement, imputé à la ligne du chantier de la même catégorie (LABOR ou MATERIALS).
      * false (rien d'écrit) si l'eventId est déjà enregistré ou si le chantier n'a pas de ligne de cette catégorie.
      */
-    boolean addFromEvent(UUID eventId, UUID projectId, CostSource source, BigDecimal amount);
+    boolean addFromEvent(UUID eventId, UUID projectId, CostSource source, BigDecimal amount, Instant occurredAt);
 }

@@ -5,6 +5,7 @@ import com.dynamika.buildwise.budget.dto.CostEntryRequest;
 import com.dynamika.buildwise.budget.dto.CostEntryResponse;
 import com.dynamika.buildwise.budget.enums.CostSource;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Primary;
@@ -62,8 +63,8 @@ public class ScopedCostEntryService implements ICostEntryService {
 
     // Appelé par BudgetEventListener, sans appelant : aucun filtre, le coût est toujours enregistré.
     @Override
-    public boolean addFromEvent(UUID eventId, UUID projectId, CostSource source, BigDecimal amount) {
-        return inner.addFromEvent(eventId, projectId, source, amount);
+    public boolean addFromEvent(UUID eventId, UUID projectId, CostSource source, BigDecimal amount, Instant occurredAt) {
+        return inner.addFromEvent(eventId, projectId, source, amount, occurredAt);
     }
 
     private void checkLine(UUID lineId) {

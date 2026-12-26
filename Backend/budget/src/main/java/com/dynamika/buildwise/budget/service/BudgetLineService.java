@@ -4,6 +4,7 @@ import com.dynamika.buildwise.budget.client.ProgressSource;
 import com.dynamika.buildwise.budget.dto.BudgetLineRequest;
 import com.dynamika.buildwise.budget.dto.BudgetLineResponse;
 import com.dynamika.buildwise.budget.dto.ProjectBudget;
+import com.dynamika.buildwise.budget.enums.Category;
 import com.dynamika.buildwise.budget.events.BudgetLineDeleted;
 import com.dynamika.buildwise.budget.events.BudgetLineUpserted;
 import com.dynamika.buildwise.budget.events.BudgetOverrunCleared;
@@ -92,6 +93,15 @@ public class BudgetLineService implements IBudgetLineService {
         lines.delete(line);
         events.publishEvent(new BudgetLineDeleted(id));
         recheck(line.getProjectId());
+    }
+
+    /** Une ligne à 0 DT pour une dépense arrivée avant le budget ; le chef de projet en fixe le montant ensuite. */
+    public BudgetLine open(UUID projectId, Category category) {
+        BudgetLine line = new BudgetLine();
+        line.setProjectId(projectId);
+        line.setCategory(category);
+        line.setAmount(BigDecimal.ZERO);
+        return announce(lines.save(line));
     }
 
     // Annonce interne, envoyée à RabbitMQ par events/EventRelay.

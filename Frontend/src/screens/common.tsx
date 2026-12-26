@@ -6,7 +6,7 @@ import {
   qty,
   alertKindLabel, alerts, alertWeeks, budgetLines, categoryLabel, companies, elapsed, materials, phases, tasks, workers, frDate, roleLabel, spending, type Role,  materialById, orderStatusLabel, phaseName, projectById, projectStatusLabel, projects,
   shortages, siteContacts, skillLabel, stock, taskStatusLabel, TODAY, LIVE, users, workerById,
-  missing, type Alert, type AlertKind, type Order, type Project, type ProjectStatus, type Task, type TaskStatus,
+  closed, missing, type Alert, type AlertKind, type Order, type Project, type ProjectStatus, type Task, type TaskStatus,
 } from '../mock/data'
 import { AvatarStack, Btn, DataTable, Pill, Progress, type Col } from '../ui/kit'
 import { Block, Data } from '../ui/kit'
@@ -83,7 +83,7 @@ export function costCurve(p: Project) {
   if (!part) return null
   const labels: string[] = []
   for (let m = `${p.start.slice(0, 7)}-01`; m <= p.end; m = addMonths(m, 1)) labels.push(`${monthShort[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`)
-  return { labels, spent: part.map((x) => x * p.cost), budget: p.budget, projection: p.progress ? Math.round(p.cost / (p.progress / 100)) : p.cost }
+  return { labels, spent: part.map((x) => x * p.cost), budget: p.budget, projection: p.progress ? Math.round(p.cost / (p.progress / 100)) : null }
 }
 export function accounts(companyId = '') {
   const roles = Object.keys(roleLabel) as Role[]
@@ -94,7 +94,7 @@ export function accounts(companyId = '') {
   }
 }
 
-export const late = (t: Task) => t.status !== 'DONE' && t.due < TODAY
+export const late = (t: Task) => t.status !== 'DONE' && t.due < TODAY && !closed(t.projectId)
 
 // ---------- Choix des formulaires : [identifiant envoyé au service, libellé]. Relus à chaque affichage (les données changent). ----------
 type Opt = [string, string]

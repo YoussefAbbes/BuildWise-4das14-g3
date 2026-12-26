@@ -4,8 +4,8 @@ import { useState, useLayoutEffect, useRef } from 'react'
 import { useMock } from '../mock/store'
 import { can, canEdit } from '../mock/flow'
 import { addDays, addMonths, clip, diffDays, monday, monthStart, weekday } from '../mock/dates'
-import { count, assignments, phaseName, projectById, projects, shortDate, taskById, tasks, taskStatusLabel, TODAY, workerById, type Task } from '../mock/data'
-import { Avatar, Block, Btn, Data, Page, Pill, Select } from '../ui/kit'
+import { closed, count, assignments, phaseName, projectById, projects, shortDate, taskById, tasks, taskStatusLabel, TODAY, workerById, type Task } from '../mock/data'
+import { Avatar, Block, Btn, Data, EmptyState, Page, Pill, Select } from '../ui/kit'
 import { late } from './common'
 
 type Scale = 'week' | 'two' | 'month'
@@ -145,6 +145,7 @@ function Today({ site }: { site: string }) {
   return (
     <Block title="Affectations du jour" link={canWorker ? { to: '/equipe/affectations' } : undefined} flush>
       <Data rows={5} empty="Aucun ouvrier affecté aujourd’hui.">
+        {!rows.length && <EmptyState text="Aucun ouvrier affecté aujourd’hui." />}
         <ul className="rows-list">
           {shown.map((a) => {
             const t = taskById(a.taskId), w = workerById(a.workerId)
@@ -164,7 +165,7 @@ function Today({ site }: { site: string }) {
 }
 
 function NextDates({ site }: { site: string }) {
-  const next = tasks.filter((t) => t.status !== 'DONE' && t.due >= TODAY && (!site || t.projectId === site)).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 5)
+  const next = tasks.filter((t) => t.status !== 'DONE' && !closed(t.projectId) && t.due >= TODAY && (!site || t.projectId === site)).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 5)
   return (
     <Block title="Prochaines échéances" flush>
       <Data rows={5} empty="Aucune échéance à venir.">

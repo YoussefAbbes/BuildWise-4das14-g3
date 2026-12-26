@@ -44,7 +44,7 @@ export function CatalogPage() {
       )}
       <Block title="Catalogue des matériaux" flush><DataTable label="Catalogue des matériaux" cols={cols} rows={materials} rowTo={(m) => `/materiaux/stock?materiau=${m.id}`} empty="Le catalogue est vide." /></Block>
       <EditDrawer open={form} title="Nouveau matériau" onClose={() => setForm(false)} submit="Ajouter au catalogue" done="Matériau ajouté" fields={materialFields()} onSubmit={(v) => save('material', v)} />
-      <EditDrawer open={Boolean(edit)} title={`Modifier ${edit?.name ?? ''}`} onClose={() => setEdit(null)} fields={edit ? materialFields(edit) : []} onSubmit={(v) => save('material', v, edit!.id)} />
+      <EditDrawer open={Boolean(edit)} title={`Modifier ${edit?.name ?? ''}`} onClose={() => setEdit(null)} fields={edit ? materialFields(edit) : []} onSubmit={(_, changed) => save('material', changed, edit!.id)} />
     </Page>
   )
 }
@@ -82,7 +82,7 @@ export function StockPage() {
         <StockTable rows={rows} actions={buyer ? (s) => <RowActions name={name(s)} onEdit={() => setEdit(s)} onDelete={() => remove('stock', s.id, `Stock de ${name(s)}`)} /> : undefined} />
       </Block>
       <EditDrawer open={form} title="Suivre un matériau sur un chantier" onClose={() => setForm(false)} submit="Créer la ligne de stock" done="Ligne de stock créée" fields={stockFields(undefined, project)} onSubmit={(v) => save('stock', v)} />
-      <EditDrawer open={Boolean(edit)} title={edit ? `Stock : ${name(edit)}` : ''} onClose={() => setEdit(null)} fields={edit ? stockFields(edit) : []} onSubmit={(v) => save('stock', v, edit!.id)} />
+      <EditDrawer open={Boolean(edit)} title={edit ? `Stock : ${name(edit)}` : ''} onClose={() => setEdit(null)} fields={edit ? stockFields(edit) : []} onSubmit={(_, changed) => save('stock', changed, edit!.id)} />
     </Page>
   )
 }
@@ -124,7 +124,7 @@ export function ShortagesPage() {
       <Block title="Pénuries signalées" flush>
         <ShortagesTable actions={site ? (s) => <RowActions name={name(s)} onEdit={() => setEdit(s)} onDelete={() => remove('shortage', s.id, `le manque de ${qty(s.missing, materialById(s.materialId).unit)} de ${materialById(s.materialId).name} sur ${projectById(s.projectId).name}`)} /> : undefined} />
       </Block>
-      <EditDrawer open={Boolean(edit)} title={edit ? `Manque : ${materialById(edit.materialId).name}` : ''} onClose={() => setEdit(null)} onSubmit={(v) => save('shortage', v, edit!.id)}
+      <EditDrawer open={Boolean(edit)} title={edit ? `Manque : ${materialById(edit.materialId).name}` : ''} onClose={() => setEdit(null)} onSubmit={(_, changed) => save('shortage', changed, edit!.id)}
         fields={edit ? [{ label: `Quantité manquante (${materialById(edit.materialId).unit})`, name: 'missingQty', type: 'number', min: 0.01, max: 9999999.99, step: 0.01, value: String(edit.missing), required: true }] : []} />
     </Page>
   )
@@ -176,7 +176,7 @@ export function OrdersPage() {
           <div className="detail">
             <p className="detail-meta"><OrderPill o={open} /><span className="muted">{projectById(open.projectId).name} · {qty(open.qty, materialById(open.materialId).unit)}</span></p>
             {buyer && open.status !== 'DELIVERED' && (
-              <FormPanel key={open.status + open.qty} cols={1} keep submit="Enregistrer" done="Commande mise à jour" onSubmit={(v) => save('order', v, open.id)} fields={[
+              <FormPanel key={open.status + open.qty} cols={1} keep submit="Enregistrer" done="Commande mise à jour" onSubmit={(_, changed) => save('order', changed, open.id)} fields={[
                 { label: `Quantité (${materialById(open.materialId).unit})`, name: 'quantity', type: 'number', min: 0.01, max: 9999999.99, step: 0.01, value: String(open.qty), required: true },
                 { label: 'Statut', name: 'status', type: 'select', value: open.status, options: options.orderStatus },
               ]} />

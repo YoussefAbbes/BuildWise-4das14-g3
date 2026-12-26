@@ -239,7 +239,7 @@ class CompanyScopeTests {
     // Le listener n'a pas d'appelant : le coût est enregistré, quel que soit le chantier.
     @Test
     void theEventListenerStillRecordsACost() {
-        listener.onHoursLogged(new HoursLogged(B, new BigDecimal("8"), new BigDecimal("18.50")), UUID.randomUUID().toString());
+        listener.onHoursLogged(new HoursLogged(B, new BigDecimal("8"), new BigDecimal("18.50"), null), UUID.randomUUID().toString());
         assertThat(costs.findByBudgetLineId(lineB.getId())).extracting(CostEntry::getAmount)
                 .containsExactlyInAnyOrder(new BigDecimal("100.00"), new BigDecimal("148.00"));
     }

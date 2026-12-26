@@ -28,6 +28,7 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty(name = "buildwise.events.enabled", havingValue = "true")
 public class SearchEventListener {
+    private static final String CANCELLED = "CANCELLED";
     private static final Logger log = LoggerFactory.getLogger(SearchEventListener.class);
 
     private final ISearchService search;
@@ -46,6 +47,9 @@ public class SearchEventListener {
         // Budgets et alertes gardent une copie du nom ; les tâches sont réannoncées par planning.
         search.renameProject(SearchType.BUDGETS, e.projectId(), e.name());
         search.renameProject(SearchType.ALERTS, e.projectId(), e.name());
+        if (CANCELLED.equals(e.status())) {
+            search.deleteByField(SearchType.ALERTS, "projectId", e.projectId());
+        }
     }
 
     @RabbitListener(queues = EventsConfig.PROJECT_DELETED_QUEUE)
@@ -263,7 +267,7 @@ public class SearchEventListener {
 
     private void alert(String subject, UUID projectId, AlertKind kind, String detail, Object event) {
         ProjectDoc project = findProject(projectId, event);
-        if (project != null) {
+        if (project != null && !CANCELLED.equals(project.status())) {
             search.save(SearchType.ALERTS,
                     new AlertDoc(alertId(subject), project.companyId(), project.id(), project.name(), kind, detail));
         }

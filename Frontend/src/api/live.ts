@@ -286,18 +286,18 @@ function alerts() {
   const out: d.Alert[] = []
   for (const p of d.projects) {
     const ov = d.overrun(p)
-    if (ov) out.push({ id: `over-${p.id}`, kind: 'BUDGET_OVERRUN', projectId: p.id, by: '', age: '', to: `/budget?chantier=${p.id}`, detail: `Le coût réel dépasse de ${pct(ov)} % la dépense prévue à ${p.progress} % d’avancement.` })
+    if (ov && p.status !== 'CANCELLED') out.push({ id: `over-${p.id}`, kind: 'BUDGET_OVERRUN', projectId: p.id, by: '', age: '', to: `/budget?chantier=${p.id}`, detail: `Le coût réel dépasse de ${pct(ov)} % la dépense prévue à ${p.progress} % d’avancement.` })
   }
   const shortageByKey = new Map<string, d.Shortage>()
   for (const x of d.shortages) {
     const k = `${x.materialId}\0${x.projectId}`
     if (!shortageByKey.has(k)) shortageByKey.set(k, x)
   }
-  for (const s of d.stock) if (s.qty < s.threshold) {
+  for (const s of d.stock) if (s.qty < s.threshold && d.projectById(s.projectId).status !== 'CANCELLED') {
     const m = d.materialById(s.materialId), report = shortageByKey.get(`${s.materialId}\0${s.projectId}`)
     out.push({ id: `low-${s.id}`, kind: 'MATERIAL_SHORTAGE', projectId: s.projectId, by: '', age: report ? ago(report.date) : '', to: '/materiaux/commandes', detail: `${m.name} sous le seuil : ${d.qty(s.qty, m.unit)} pour ${fr(s.threshold)}.` })
   }
-  for (const t of d.tasks) if (t.status !== 'DONE' && t.due < d.TODAY) {
+  for (const t of d.tasks) if (t.status !== 'DONE' && t.due < d.TODAY && !d.closed(t.projectId)) {
     const n = diffDays(t.due, d.TODAY)
     out.push({ id: `late-${t.id}`, kind: 'TASK_DELAY', projectId: t.projectId, by: '', age: `depuis ${n} j`, to: `/taches/${t.id}`, detail: `${t.name} : ${n} jour${n > 1 ? 's' : ''} de retard.` })
   }
@@ -356,7 +356,7 @@ function series() {
   const weeks = Array.from({ length: 8 }, (_, i) => addDays(monday(d.TODAY), (i - 7) * 7 + 6)).map((w) => (w > d.TODAY ? d.TODAY : w))
   const taskDelays = new Array<number>(8).fill(0)
   for (const t of d.tasks) {
-    if (t.status === 'DONE') continue
+    if (t.status === 'DONE' || d.closed(t.projectId)) continue
     for (let i = 0; i < 8; i++) if (t.due < weeks[i]) { taskDelays[i]++; break }
   }
   for (let i = 1; i < 8; i++) taskDelays[i] += taskDelays[i - 1]

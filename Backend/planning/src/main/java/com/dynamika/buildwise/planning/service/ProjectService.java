@@ -3,12 +3,16 @@ package com.dynamika.buildwise.planning.service;
 import com.dynamika.buildwise.planning.dto.ProjectProgress;
 import com.dynamika.buildwise.planning.dto.ProjectRequest;
 import com.dynamika.buildwise.planning.dto.ProjectResponse;
+import com.dynamika.buildwise.planning.enums.ProjectStatus;
 import com.dynamika.buildwise.planning.enums.TaskStatus;
 import com.dynamika.buildwise.planning.events.ProjectDeleted;
 import com.dynamika.buildwise.planning.events.ProjectUpserted;
+import com.dynamika.buildwise.planning.events.TaskDeleted;
+import com.dynamika.buildwise.planning.exception.ConflictException;
 import com.dynamika.buildwise.planning.exception.NotFoundException;
 import com.dynamika.buildwise.planning.mapper.PlanningMapper;
 import com.dynamika.buildwise.planning.model.Project;
+import com.dynamika.buildwise.planning.model.Task;
 import com.dynamika.buildwise.planning.repository.ProjectRepository;
 import com.dynamika.buildwise.planning.repository.TaskRepository;
 import java.util.List;
@@ -57,6 +61,13 @@ public class ProjectService implements IProjectService {
     public ProjectResponse update(UUID id, ProjectRequest request) {
         Project project = find(id);
         String before = project.getName();
+        if (request.status() == ProjectStatus.DONE && project.getStatus() != ProjectStatus.DONE) {
+            long left = tasks.countByPhaseProjectId(id) - tasks.countByPhaseProjectIdAndStatus(id, TaskStatus.DONE);
+            if (left > 0) {
+                throw new ConflictException("il reste " + left + (left > 1 ? " tâches" : " tâche")
+                        + " à finir ou à supprimer avant de terminer ce chantier");
+            }
+        }
         ProjectResponse saved = mapper.toResponse(announce(mapper.update(project, request)));
         if (!before.equals(project.getName())) {   // search garde le nom du chantier avec chaque tâche
             project.getPhases().forEach(phase -> phase.getTasks()
@@ -68,7 +79,10 @@ public class ProjectService implements IProjectService {
     // cascade = ALL + orphanRemoval : les phases partent avec le chantier, et les tâches avec les phases.
     @Override
     public void delete(UUID id) {
-        projects.delete(find(id));
+        Project project = find(id);
+        List<UUID> gone = project.getPhases().stream().flatMap(p -> p.getTasks().stream()).map(Task::getId).toList();
+        projects.delete(project);
+        gone.forEach(task -> events.publishEvent(new TaskDeleted(task)));
         events.publishEvent(new ProjectDeleted(id));
     }
 

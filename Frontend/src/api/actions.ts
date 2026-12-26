@@ -163,7 +163,9 @@ async function reread(user: d.User, x: Def, changed: () => void) {
 
 /** Crée (sans id) ou modifie (avec id). Rend l'identifiant de la ligne. `changed` est rappelé si une relecture différée arrive. */
 export async function save(user: d.User, kind: Kind, values: Values, id?: string, changed: () => void = () => {}): Promise<string> {
-  const x = def(kind), row = id ? x.list.find((r) => r.id === id) : undefined
+  const x = def(kind)
+  if (d.LIVE && id) await load(user, [x.service]) // la dernière version : les autres champs peuvent avoir changé depuis l'affichage
+  const row = id ? x.list.find((r) => r.id === id) : undefined
   if (id && !row) throw new ApiError(404, 'Élément introuvable : il a peut-être été supprimé.')
   const v = row ? { ...x.form(row), ...values } : values
   const body = x.body(v, user, Boolean(row))

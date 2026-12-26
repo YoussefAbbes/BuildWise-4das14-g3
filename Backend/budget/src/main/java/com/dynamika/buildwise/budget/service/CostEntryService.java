@@ -15,6 +15,7 @@ import com.dynamika.buildwise.budget.repository.BudgetLineRepository;
 import com.dynamika.buildwise.budget.repository.CostEntryRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -105,18 +106,16 @@ public class CostEntryService implements ICostEntryService {
 
     // Un message livré deux fois : l'eventId est déjà là, rien n'est ajouté. Montant arrondi au centime (NUMERIC(14,2)).
     @Override
-    public boolean addFromEvent(UUID eventId, UUID projectId, CostSource source, BigDecimal amount) {
+    public boolean addFromEvent(UUID eventId, UUID projectId, CostSource source, BigDecimal amount, Instant occurredAt) {
         if (costs.existsByEventId(eventId)) {
             log.info("événement {} déjà compté, ignoré", eventId);
             return false;
         }
         Category category = source == CostSource.LABOR ? Category.LABOR : Category.MATERIALS;
-        BudgetLine line = lines.findFirstByProjectIdAndCategory(projectId, category).orElse(null);
-        if (line == null) {
-            log.warn("chantier {} sans ligne de budget {} : coût {} de l'événement {} ignoré", projectId, category, amount, eventId);
-            return false;
-        }
-        CostEntry entry = mapper.toModel(new CostEntryRequest(source, amount.setScale(2, RoundingMode.HALF_UP), eventId, null));
+        // pas encore de ligne : elle est ouverte à 0 DT, sinon la dépense serait perdue sans que personne le voie
+        BudgetLine line = lines.findFirstByProjectIdAndCategory(projectId, category)
+                .orElseGet(() -> budget.open(projectId, category));
+        CostEntry entry = mapper.toModel(new CostEntryRequest(source, amount.setScale(2, RoundingMode.HALF_UP), eventId, occurredAt));
         line.addCostEntry(entry);
         announce(costs.save(entry));
         return true;

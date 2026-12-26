@@ -4,6 +4,7 @@ import com.dynamika.buildwise.planning.dto.TaskProgressRequest;
 import com.dynamika.buildwise.planning.dto.TaskRequest;
 import com.dynamika.buildwise.planning.dto.TaskResponse;
 import com.dynamika.buildwise.planning.dto.TaskUpdateRequest;
+import com.dynamika.buildwise.planning.enums.ProjectStatus;
 import com.dynamika.buildwise.planning.enums.TaskStatus;
 import com.dynamika.buildwise.planning.events.ProjectProgressed;
 import com.dynamika.buildwise.planning.events.ProjectUpserted;
@@ -115,7 +116,9 @@ public class TaskService implements ITaskService {
 
     private void announceDelay(Task task) {
         long daysLate = ChronoUnit.DAYS.between(task.getPlannedEnd(), LocalDate.now());
-        if (daysLate > 0 && task.getStatus() != TaskStatus.DONE) {
+        ProjectStatus site = task.getPhase().getProject().getStatus();
+        if (daysLate > 0 && task.getStatus() != TaskStatus.DONE
+                && site != ProjectStatus.DONE && site != ProjectStatus.CANCELLED) {
             events.publishEvent(new TaskDelayed(task.getPhase().getProject().getId(), task.getId(), task.getName(), daysLate));
         }
     }

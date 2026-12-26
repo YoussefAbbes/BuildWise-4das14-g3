@@ -53,7 +53,7 @@ public class TimesheetService implements ITimesheetService {
         Worker worker = findWorker(request.workerId());
         Timesheet saved = timesheets.save(mapper.toModel(request));
         events.publishEvent(new HoursLogged(projectOf(saved.taskId()), saved.taskId(), saved.workerId(),
-                saved.hours(), worker.hourlyRate()));
+                saved.hours(), worker.hourlyRate(), saved.date()));
         return mapper.toResponse(saved);
     }
 

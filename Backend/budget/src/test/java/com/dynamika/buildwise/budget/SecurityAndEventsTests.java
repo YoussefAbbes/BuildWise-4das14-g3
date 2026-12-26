@@ -100,7 +100,9 @@ class SecurityAndEventsTests {
         assertThat(found.get(0).getSource()).isEqualTo(CostSource.LABOR);
         assertThat(found.get(0).getAmount()).isEqualByComparingTo("148.00");
         assertThat(found.get(0).getEventId()).isEqualTo(UUID.fromString(messageId));
-        noEventSent();   // 148 < 10 000 : pas de risque
+        // annoncé une seule fois à search ; 148 < 10 000 : pas de risque
+        verify(rabbit).convertAndSend(anyString(), eq("budget.cost-upserted"), any(Object.class), any(MessagePostProcessor.class));
+        verify(rabbit, never()).convertAndSend(anyString(), eq("budget.overrun-risk"), any(Object.class), any(MessagePostProcessor.class));
     }
 
     @Test

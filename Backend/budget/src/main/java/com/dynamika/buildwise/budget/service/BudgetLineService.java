@@ -4,6 +4,8 @@ import com.dynamika.buildwise.budget.client.ProgressSource;
 import com.dynamika.buildwise.budget.dto.BudgetLineRequest;
 import com.dynamika.buildwise.budget.dto.BudgetLineResponse;
 import com.dynamika.buildwise.budget.dto.ProjectBudget;
+import com.dynamika.buildwise.budget.events.BudgetLineDeleted;
+import com.dynamika.buildwise.budget.events.BudgetLineUpserted;
 import com.dynamika.buildwise.budget.events.BudgetOverrunRisk;
 import com.dynamika.buildwise.budget.exception.NotFoundException;
 import com.dynamika.buildwise.budget.mapper.BudgetMapper;
@@ -58,19 +60,26 @@ public class BudgetLineService implements IBudgetLineService {
     // Hibernate génère l'UUID au save.
     @Override
     public BudgetLineResponse create(BudgetLineRequest request) {
-        return mapper.toResponse(lines.save(mapper.toModel(request)));
+        return mapper.toResponse(announce(lines.save(mapper.toModel(request))));
     }
 
     // L'entité chargée est suivie par Hibernate : les changements sont écrits au commit, sans save.
     @Override
     public BudgetLineResponse update(UUID id, BudgetLineRequest request) {
-        return mapper.toResponse(mapper.update(find(id), request));
+        return mapper.toResponse(announce(mapper.update(find(id), request)));
     }
 
     // cascade = ALL + orphanRemoval : les coûts de la ligne partent avec elle.
     @Override
     public void delete(UUID id) {
         lines.delete(find(id));
+        events.publishEvent(new BudgetLineDeleted(id));
+    }
+
+    // Annonce interne, envoyée à RabbitMQ par events/EventRelay.
+    private BudgetLine announce(BudgetLine line) {
+        events.publishEvent(new BudgetLineUpserted(line.getId(), line.getProjectId(), line.getCategory(), line.getAmount()));
+        return line;
     }
 
     @Override

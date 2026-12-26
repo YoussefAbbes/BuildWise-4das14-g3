@@ -5,7 +5,7 @@ Projet Applications Web Distribuées, ESPRIT, 4DAS14, groupe 3.
 
 ## Lancer le projet
 
-Il faut Docker avec 6 Go de mémoire (la pile en prend environ 4) (Docker Desktop : Settings, Resources, Memory).
+Il faut Docker avec 8 Go de mémoire, 10 de préférence (la pile en prend environ 7, dont 1,2 pour Elasticsearch) (Docker Desktop : Settings, Resources, Memory).
 
 ```bash
 docker compose up -d                          # premier lancement : plusieurs minutes, les images se construisent
@@ -73,7 +73,7 @@ Les services s'appellent entre eux par OpenFeign, ou publient des événements d
 | `materials` | 8085 | MongoDB | catalogue, stocks, ruptures, commandes | Nourhene Zouabi |
 | `budget` | 8086 | PostgreSQL | lignes de budget, dépenses, factures | Sabri Ben Felah |
 | `evaluation` | 8088 | MongoDB | avis et notes des ouvriers | Youssef Abbes |
-| `search` | 8082 | Meilisearch | recherche dans tout le projet | Ahmed Zouari |
+| `search` | 8082 | Elasticsearch | recherche dans tout le projet | Ahmed Zouari |
 | `notification` | 8087 | MongoDB, Redis | notifications, service commun | toute l'équipe |
 
 Technologies : Java 17, Spring Boot 4.1, Spring Cloud Gateway, Eureka, OpenFeign, Resilience4j, RabbitMQ, Keycloak ; React 19, Vite, TypeScript, Tailwind CSS.

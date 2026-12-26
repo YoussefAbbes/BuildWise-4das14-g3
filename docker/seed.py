@@ -170,4 +170,6 @@ for (pid, cat), months in [((lac['id'], 'LABOR'), [150, 170, 180, 190, 200, 210]
                            ((zarzis['id'], 'LABOR'), [20, 30, 40, 40, 35, 35]), ((zarzis['id'], 'MATERIALS'), [50, 80, 90, 80, 70, 70])]:
     for i, k in enumerate(months):
         post(f'/budget-lines/{lines[(pid, cat)]}/costs', {'source': 'MANUAL', 'amount': k * 1000, 'occurredAt': T(-(5 - i) * 30 - 3)})
+# tout relire une fois : un coût arrivé avant sa ligne de budget n'est pas gardé par la recherche
+post('/search/reindex', {})
 print('rempli :', len(task) + len(ennasr['tasks']), 'tâches,', len(W), 'ouvriers,', len(mats), 'matériaux')

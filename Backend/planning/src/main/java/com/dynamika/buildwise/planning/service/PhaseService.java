@@ -2,14 +2,17 @@ package com.dynamika.buildwise.planning.service;
 
 import com.dynamika.buildwise.planning.dto.PhaseRequest;
 import com.dynamika.buildwise.planning.dto.PhaseResponse;
+import com.dynamika.buildwise.planning.events.TaskDeleted;
 import com.dynamika.buildwise.planning.exception.NotFoundException;
 import com.dynamika.buildwise.planning.mapper.PlanningMapper;
 import com.dynamika.buildwise.planning.model.Phase;
 import com.dynamika.buildwise.planning.model.Project;
+import com.dynamika.buildwise.planning.model.Task;
 import com.dynamika.buildwise.planning.repository.PhaseRepository;
 import com.dynamika.buildwise.planning.repository.ProjectRepository;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +22,14 @@ public class PhaseService implements IPhaseService {
     private final PhaseRepository phases;
     private final ProjectRepository projects;
     private final PlanningMapper mapper;
+    private final ApplicationEventPublisher events;
 
-    public PhaseService(PhaseRepository phases, ProjectRepository projects, PlanningMapper mapper) {
+    public PhaseService(PhaseRepository phases, ProjectRepository projects, PlanningMapper mapper,
+                        ApplicationEventPublisher events) {
         this.phases = phases;
         this.projects = projects;
         this.mapper = mapper;
+        this.events = events;
     }
 
     @Override
@@ -56,7 +62,9 @@ public class PhaseService implements IPhaseService {
     @Override
     public void delete(UUID projectId, UUID id) {
         Phase phase = find(projectId, id);
+        List<UUID> tasks = phase.getTasks().stream().map(Task::getId).toList();
         phase.getProject().removePhase(phase);
+        tasks.forEach(task -> events.publishEvent(new TaskDeleted(task)));
     }
 
     private Project findProject(UUID projectId) {

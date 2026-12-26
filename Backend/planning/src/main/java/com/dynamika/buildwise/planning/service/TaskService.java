@@ -6,10 +6,13 @@ import com.dynamika.buildwise.planning.dto.TaskResponse;
 import com.dynamika.buildwise.planning.dto.TaskUpdateRequest;
 import com.dynamika.buildwise.planning.enums.TaskStatus;
 import com.dynamika.buildwise.planning.events.TaskDelayed;
+import com.dynamika.buildwise.planning.events.TaskDeleted;
+import com.dynamika.buildwise.planning.events.TaskUpserted;
 import com.dynamika.buildwise.planning.exception.ConflictException;
 import com.dynamika.buildwise.planning.exception.NotFoundException;
 import com.dynamika.buildwise.planning.mapper.PlanningMapper;
 import com.dynamika.buildwise.planning.model.Phase;
+import com.dynamika.buildwise.planning.model.Project;
 import com.dynamika.buildwise.planning.model.Task;
 import com.dynamika.buildwise.planning.repository.PhaseRepository;
 import com.dynamika.buildwise.planning.repository.ProjectRepository;
@@ -69,12 +72,12 @@ public class TaskService implements ITaskService {
                 .orElseThrow(() -> new NotFoundException("phase introuvable : " + request.phaseId()));
         Task task = mapper.toModel(request);
         phase.addTask(task);
-        return mapper.toResponse(announceIfLate(tasks.save(task)));
+        return mapper.toResponse(announce(tasks.save(task)));
     }
 
     @Override
     public TaskResponse update(UUID id, TaskUpdateRequest request) {
-        return mapper.toResponse(announceIfLate(mapper.update(find(id), request)));
+        return mapper.toResponse(announce(mapper.update(find(id), request)));
     }
 
     // Une tâche bloquée attend un matériau : on ne peut pas l'avancer. Le statut suit l'avancement.
@@ -87,7 +90,7 @@ public class TaskService implements ITaskService {
         int progress = request.progress();
         task.setProgress(progress);
         task.setStatus(progress == 0 ? TaskStatus.TODO : progress == 100 ? TaskStatus.DONE : TaskStatus.IN_PROGRESS);
-        return mapper.toResponse(announceIfLate(task));
+        return mapper.toResponse(announce(task));
     }
 
     // orphanRemoval : retirée de la liste de sa phase, la tâche est supprimée.
@@ -95,16 +98,24 @@ public class TaskService implements ITaskService {
     public void delete(UUID id) {
         Task task = find(id);
         task.getPhase().removeTask(task);
+        events.publishEvent(new TaskDeleted(id));
     }
 
     // Annonce interne, envoyée à RabbitMQ par events/EventRelay.
     // ponytail: un retard n'est vu qu'à l'écriture d'une tâche ; ajouter un contrôle quotidien (@Scheduled) si besoin.
-    private Task announceIfLate(Task task) {
+    private Task announce(Task task) {
+        events.publishEvent(upserted(task));
         long daysLate = ChronoUnit.DAYS.between(task.getPlannedEnd(), LocalDate.now());
         if (daysLate > 0 && task.getStatus() != TaskStatus.DONE) {
             events.publishEvent(new TaskDelayed(task.getPhase().getProject().getId(), task.getId(), daysLate));
         }
         return task;
+    }
+
+    static TaskUpserted upserted(Task task) {
+        Project project = task.getPhase().getProject();
+        return new TaskUpserted(task.getId(), project.getId(), project.getName(), task.getName(), task.getStatus(),
+                task.getRequiredSkill(), task.getPlannedEnd(), task.getProgress(), project.getCompanyId());
     }
 
     private Task find(UUID id) {

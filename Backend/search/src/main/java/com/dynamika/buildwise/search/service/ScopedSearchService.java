@@ -3,31 +3,31 @@ package com.dynamika.buildwise.search.service;
 import com.dynamika.buildwise.search.config.CompanyFilterConfig;
 import com.dynamika.buildwise.search.enums.SearchType;
 import com.dynamika.buildwise.search.model.ProjectDoc;
+import com.dynamika.buildwise.search.model.BudgetDoc;
+import com.dynamika.buildwise.search.model.TaskDoc;
 import com.dynamika.buildwise.search.model.WorkerDoc;
 import com.dynamika.buildwise.search.security.RoleRules;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
-@Primary
 @Service
 public class ScopedSearchService implements ISearchService {
-    private final SearchService delegate;
+    private final SearchEngine delegate;
 
-    public ScopedSearchService(SearchService delegate) {
+    public ScopedSearchService(SearchEngine delegate) {
         this.delegate = delegate;
     }
 
     @Override
-    public Map<String, List<Map<String, Object>>> search(String q, SearchType type) {
+    public Map<String, List<Map<String, Object>>> search(String q, SearchType type, int page, int size) {
         RoleRules.check(type);
         Map<String, List<Map<String, Object>>> result = new LinkedHashMap<>();
         for (SearchType candidate : type == null ? SearchType.values() : new SearchType[] {type}) {
             if (RoleRules.mayRead(candidate)) {
-                result.putAll(delegate.search(q, candidate));
+                result.putAll(delegate.search(q, candidate, page, size));
             }
         }
         return result;
@@ -39,6 +39,10 @@ public class ScopedSearchService implements ISearchService {
             CompanyFilterConfig.requireOwnership(type, project.companyId());
         } else if (doc instanceof WorkerDoc worker) {
             CompanyFilterConfig.requireOwnership(type, worker.companyId());
+        } else if (doc instanceof TaskDoc task) {
+            CompanyFilterConfig.requireOwnership(type, task.companyId());
+        } else if (doc instanceof BudgetDoc budget) {
+            CompanyFilterConfig.requireOwnership(type, budget.companyId());
         }
         return delegate.save(type, doc);
     }
@@ -72,5 +76,10 @@ public class ScopedSearchService implements ISearchService {
         }
         delegate.find(type, id);
         delegate.delete(type, id);
+    }
+
+    @Override
+    public void deleteByField(SearchType type, String field, UUID id) {
+        delegate.deleteByField(type, field, id);
     }
 }

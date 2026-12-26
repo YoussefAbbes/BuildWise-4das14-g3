@@ -1,5 +1,5 @@
 # BuildWise complet sur une seule machine : docker compose up -d (mode d'emploi dans README.md).
-# Environ 4 Go de mémoire pour tout ; une partie seulement : docker compose up -d front planning
+# Environ 7 Go de mémoire pour tout ; une partie seulement : docker compose up -d front planning
 name: buildwise
 
 # commun aux services Spring : les valeurs de application.properties (réseau VPN de l'équipe) sont remplacées ici
@@ -201,10 +201,15 @@ services:
     image: ${DOCKERHUB_USER:+$DOCKERHUB_USER/}buildwise-search:1.0
     environment:
       <<: [*java-env, *events-env]
-      BUILDWISE_MEILI_URL: http://meilisearch:7700
-      BUILDWISE_MEILI_APIKEY: ${DB_PASSWORD:-buildwise-db}-meili-master-key
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      # POST /search/reindex relit les données chez les autres services
+      PLANNING_URL: http://planning:8083
+      WORKFORCE_URL: http://workforce:8084
+      MATERIALS_URL: http://materials:8085
+      BUDGET_URL: http://budget:8086
+      EVALUATION_URL: http://evaluation:8088
     depends_on:
-      meilisearch: { condition: service_started }
+      elasticsearch: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       eureka: { condition: service_started }
     restart: on-failure
@@ -256,12 +261,20 @@ services:
   redis:
     image: redis:7-alpine
 
-  meilisearch:
-    image: getmeili/meilisearch:v1.12
+  # environ 1,2 Go de mémoire ; sans la limite ES_JAVA_OPTS, il se règle sur la mémoire de la machine
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.4.2
     environment:
-      MEILI_MASTER_KEY: ${DB_PASSWORD:-buildwise-db}-meili-master-key
-      MEILI_NO_ANALYTICS: "true"
-    volumes: ["meili-data:/meili_data"]
+      discovery.type: single-node
+      xpack.security.enabled: "false"   # aucun port publié : seul search y accède
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes: ["es-data:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
 
   rabbitmq:
     image: rabbitmq:4-management
@@ -319,6 +332,6 @@ volumes:
   mysql-data:
   postgres-data:
   mongo-data:
-  meili-data:
+  es-data:
   mail-data:
   vision-models:

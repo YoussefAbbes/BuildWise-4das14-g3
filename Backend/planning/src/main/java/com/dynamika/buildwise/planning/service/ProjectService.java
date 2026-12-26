@@ -55,7 +55,14 @@ public class ProjectService implements IProjectService {
     // L'entité chargée est suivie par Hibernate : les changements sont écrits au commit, sans save.
     @Override
     public ProjectResponse update(UUID id, ProjectRequest request) {
-        return mapper.toResponse(announce(mapper.update(find(id), request)));
+        Project project = find(id);
+        String before = project.getName();
+        ProjectResponse saved = mapper.toResponse(announce(mapper.update(project, request)));
+        if (!before.equals(project.getName())) {   // search garde le nom du chantier avec chaque tâche
+            project.getPhases().forEach(phase -> phase.getTasks()
+                    .forEach(task -> events.publishEvent(TaskService.upserted(task))));
+        }
+        return saved;
     }
 
     // cascade = ALL + orphanRemoval : les phases partent avec le chantier, et les tâches avec les phases.

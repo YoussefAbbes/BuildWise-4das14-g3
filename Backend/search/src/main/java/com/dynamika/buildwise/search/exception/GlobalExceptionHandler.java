@@ -1,12 +1,12 @@
 package com.dynamika.buildwise.search.exception;
 
-import com.meilisearch.sdk.exceptions.MeilisearchException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
+import org.springframework.data.elasticsearch.UncategorizedElasticsearchException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -39,9 +39,8 @@ public class GlobalExceptionHandler {
         return p;
     }
 
-    // Meilisearch éteint, injoignable ou en erreur : 503 au lieu d'une trace de 500.
-    @ExceptionHandler(MeilisearchException.class)
-    ProblemDetail meiliDown(MeilisearchException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Meilisearch ne répond pas");
+    @ExceptionHandler(UncategorizedElasticsearchException.class)
+    ProblemDetail elasticsearchDown(UncategorizedElasticsearchException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Elasticsearch ne répond pas");
     }
 }

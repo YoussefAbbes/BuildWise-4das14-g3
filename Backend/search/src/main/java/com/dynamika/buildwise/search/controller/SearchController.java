@@ -6,6 +6,7 @@ import com.dynamika.buildwise.search.model.MaterialDoc;
 import com.dynamika.buildwise.search.model.ProjectDoc;
 import com.dynamika.buildwise.search.model.WorkerDoc;
 import com.dynamika.buildwise.search.service.ISearchService;
+import com.dynamika.buildwise.search.service.SearchReindexService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -31,29 +32,44 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/search")
-@Tag(name = "Search", description = "Recherche plein texte et remplissage des index Meilisearch")
+@Tag(name = "Search", description = "Recherche plein texte et gestion des index")
 public class SearchController {
     private static final Logger log = LoggerFactory.getLogger(SearchController.class);
 
     private final ISearchService service;
+    private final SearchReindexService reindexService;
     private final int port;
 
-    public SearchController(ISearchService service, @Value("${server.port}") int port) {
+    public SearchController(ISearchService service, SearchReindexService reindexService,
+                            @Value("${server.port}") int port) {
         this.service = service;
+        this.reindexService = reindexService;
         this.port = port;
     }
 
     // q absent : 400 par Spring ; q vide : 400 ici.
     @GetMapping
-    @Operation(summary = "Rechercher dans un index ou dans les quatre",
-            description = "Sans type, les quatre index sont interrogés. Réponse : nom de l'index -> documents.")
+    @Operation(summary = "Rechercher dans un index ou dans tous les index autorisés",
+            description = "Sans type, tous les index autorisés sont interrogés. Réponse : nom de l'index -> documents.")
     public Map<String, List<Map<String, Object>>> search(@RequestParam String q,
-                                                         @RequestParam(required = false) @Parameter(schema = @Schema(allowableValues = {"projects", "workers", "materials", "alerts"})) String type) {
+                                                         @RequestParam(required = false) @Parameter(schema = @Schema(allowableValues = {"projects", "workers", "materials", "alerts", "tasks", "budgets"})) String type,
+                                                         @RequestParam(defaultValue = "0") int page,
+                                                         @RequestParam(defaultValue = "20") int size) {
         log.info("requête reçue sur le port {}", port);   // pour voir la Gateway alterner entre deux instances
         if (q.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "le paramètre q est vide");
         }
-        return service.search(q, type == null ? null : type(type));
+        if (page < 0 || size < 1 || size > 100 || page > Integer.MAX_VALUE / size) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page doit être >= 0 et size entre 1 et 100");
+        }
+        return service.search(q, type == null ? null : type(type), page, size);
+    }
+
+    @PostMapping("/reindex")
+    @Operation(summary = "Importer les données existantes des services BuildWise",
+            description = "N'indexe que les données accessibles au compte authentifié.")
+    public SearchReindexService.ReindexResult reindex() {
+        return reindexService.reindex();
     }
 
     @PostMapping("/projects")
@@ -82,7 +98,7 @@ public class SearchController {
 
     @GetMapping("/{type}/{id}")
     @Operation(summary = "Lire un document", description = "404 si le document n'existe pas, 400 si le type est inconnu.")
-    public Object find(@PathVariable @Parameter(schema = @Schema(allowableValues = {"projects", "workers", "materials", "alerts"})) String type,
+    public Object find(@PathVariable @Parameter(schema = @Schema(allowableValues = {"projects", "workers", "materials", "alerts", "tasks", "budgets"})) String type,
                        @PathVariable UUID id) {
         return service.find(type(type), id);
     }
@@ -90,7 +106,7 @@ public class SearchController {
     @DeleteMapping("/{type}/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Supprimer un document", description = "204 même si le document n'existait pas.")
-    public void delete(@PathVariable @Parameter(schema = @Schema(allowableValues = {"projects", "workers", "materials", "alerts"})) String type,
+    public void delete(@PathVariable @Parameter(schema = @Schema(allowableValues = {"projects", "workers", "materials", "alerts", "tasks", "budgets"})) String type,
                        @PathVariable UUID id) {
         service.delete(type(type), id);
     }

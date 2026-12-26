@@ -4,6 +4,8 @@ import com.dynamika.buildwise.budget.dto.CostEntryRequest;
 import com.dynamika.buildwise.budget.dto.CostEntryResponse;
 import com.dynamika.buildwise.budget.enums.Category;
 import com.dynamika.buildwise.budget.enums.CostSource;
+import com.dynamika.buildwise.budget.events.BudgetCostDeleted;
+import com.dynamika.buildwise.budget.events.BudgetCostUpserted;
 import com.dynamika.buildwise.budget.exception.ConflictException;
 import com.dynamika.buildwise.budget.exception.NotFoundException;
 import com.dynamika.buildwise.budget.mapper.BudgetMapper;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,11 +31,14 @@ public class CostEntryService implements ICostEntryService {
     private final CostEntryRepository costs;
     private final BudgetLineRepository lines;
     private final BudgetMapper mapper;
+    private final ApplicationEventPublisher events;
 
-    public CostEntryService(CostEntryRepository costs, BudgetLineRepository lines, BudgetMapper mapper) {
+    public CostEntryService(CostEntryRepository costs, BudgetLineRepository lines, BudgetMapper mapper,
+                            ApplicationEventPublisher events) {
         this.costs = costs;
         this.lines = lines;
         this.mapper = mapper;
+        this.events = events;
     }
 
     @Override
@@ -56,7 +62,7 @@ public class CostEntryService implements ICostEntryService {
         }
         CostEntry entry = mapper.toModel(request);
         line.addCostEntry(entry);
-        return mapper.toResponse(costs.save(entry));
+        return mapper.toResponse(announce(costs.save(entry)));
     }
 
     @Override
@@ -65,7 +71,7 @@ public class CostEntryService implements ICostEntryService {
         if (request.eventId() != null && costs.existsByEventIdAndIdNot(request.eventId(), id)) {
             throw new ConflictException("eventId déjà utilisé : " + request.eventId());
         }
-        return mapper.toResponse(mapper.update(entry, request));
+        return mapper.toResponse(announce(mapper.update(entry, request)));
     }
 
     // orphanRemoval : retiré de la liste de sa ligne, le coût est supprimé.
@@ -73,6 +79,14 @@ public class CostEntryService implements ICostEntryService {
     public void delete(UUID lineId, UUID id) {
         CostEntry entry = find(lineId, id);
         entry.getBudgetLine().removeCostEntry(entry);
+        events.publishEvent(new BudgetCostDeleted(id));
+    }
+
+    // Annonce interne, envoyée à RabbitMQ par events/EventRelay.
+    private CostEntry announce(CostEntry entry) {
+        events.publishEvent(new BudgetCostUpserted(entry.getId(), entry.getBudgetLine().getId(), entry.getSource(),
+                entry.getAmount(), entry.getOccurredAt()));
+        return entry;
     }
 
     @Override
@@ -96,7 +110,7 @@ public class CostEntryService implements ICostEntryService {
         }
         CostEntry entry = mapper.toModel(new CostEntryRequest(source, amount.setScale(2, RoundingMode.HALF_UP), eventId, null));
         line.addCostEntry(entry);
-        costs.save(entry);
+        announce(costs.save(entry));
         return true;
     }
 

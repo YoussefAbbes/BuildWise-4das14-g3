@@ -12,6 +12,8 @@ import type { Live } from '../ui/validate'
 import { Faces, fr, Heat, Load, Phases, type Face } from '../ui/dither'
 import { addDays, diffDays, monday, weekday } from '../mock/dates'
 import { options } from './common'
+import { DatePicker } from '../ui/DatePicker'
+import { PxSelect } from '../components/ui/px-select'
 import { Icon } from './Icons'
 import { WorkerCard } from './WorkerCard'
 import { ReviewAssistant } from './ReviewAssistant'
@@ -232,32 +234,27 @@ function AbsenceReplacementSimulator() {
   }
 
   return (
-    <Block title="Simulateur IA de remplacement d’absence" info="Moteur de recommandation explicable : compétences requises, disponibilité, surcharge, évaluations et coût. Aucun remplacement n’est appliqué sans validation du responsable.">
+    <Block title="Remplacer un absent" info="Score sur 100 : disponibilité 45, surcharge 25, note 20, taux horaire 10. La compétence est obligatoire.">
       <div className="form" style={{ '--cols': 3 } as React.CSSProperties}>
-        <Select
+        <PxSelect
           label="Ouvrier absent"
           value={absentId}
-          onChange={(value) => { setAbsentId(value); setSimulated(false) }}
-          options={[['', 'Sélectionner un ouvrier'], ...workers.map((w): [string, string] => [w.id, w.fullName])]}
+          onValueChange={(value) => { setAbsentId(value); setSimulated(false) }}
+          options={[{ value: '', label: 'Choisir un ouvrier' }, ...workers.map((w) => ({ value: w.id, label: w.fullName }))]}
         />
-        <label>
-          <span>Début de l’absence</span>
-          <input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setSimulated(false) }} />
-        </label>
-        <label>
-          <span>Fin de l’absence</span>
-          <input type="date" value={to} min={from || undefined} onChange={(event) => { setTo(event.target.value); setSimulated(false) }} />
-        </label>
+        <div className="lbl">
+          <span>Absent du</span>
+          <DatePicker label="Absent du" value={from} to={to} onChange={(day) => { setFrom(day); if (to < day) setTo(day); setSimulated(false) }} />
+        </div>
+        <div className="lbl">
+          <span>Au</span>
+          <DatePicker label="Au" value={to} from={from} min={from || undefined} onChange={(day) => { setTo(day); setSimulated(false) }} />
+        </div>
       </div>
       {invalidRange && <p className="field-err">La fin de l’absence doit être égale ou postérieure au début.</p>}
       <div className="form-foot">
         <Btn kind="primary" icon="chartLine" disabled={!absentId || !from || !to || invalidRange} onClick={() => setSimulated(true)}>Simuler les remplacements</Btn>
       </div>
-      {simulated && !invalidRange && (
-        <div className="gap-note">
-          <span>Score sur 100 : disponibilité (45 %), surcharge (25 %), évaluation (20 %) et taux horaire relatif (10 %). La compétence est un prérequis. Il s’agit d’une aide à la décision multi-critères, pas d’une IA générative ni d’une affectation automatique.</span>
-        </div>
-      )}
       {simulated && !invalidRange && impacted.length === 0 && (
         <EmptyState text={`${workerById(absentId).fullName} n’a aucune affectation active chevauchant cette période.`} />
       )}

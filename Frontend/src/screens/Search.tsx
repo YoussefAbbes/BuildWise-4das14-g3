@@ -1,7 +1,7 @@
 // Recherche (un appel, résultats groupés par type) et Alertes (service search).
 import { useEffect, useState } from 'react'
 import { useMock } from '../mock/store'
-import { alertKindLabel, alerts, LIVE, skillLabel, type AlertKind, type ProjectStatus, type Skill } from '../mock/data'
+import { alertKindLabel, alerts, LIVE, skillLabel, tasks, type AlertKind, type ProjectStatus, type Skill } from '../mock/data'
 import { endpoints } from '../config'
 import { api } from '../api/http'
 import { Block, DataTable, EmptyState, Page, Select, Stars, type Col } from '../ui/kit'
@@ -23,6 +23,9 @@ type SearchState = {
   results?: SearchResponse
   error?: string
 }
+
+/** Le service ne connaît que l'identifiant de la tâche : on montre son nom. */
+const named = (detail: string) => detail.replace(/Tâche ([0-9a-f-]{36})/, (all, id: string) => { const t = tasks.find((x) => x.id === id); return t ? `« ${t.name} »` : all })
 
 export function SearchPage() {
   const { query, go } = useMock()
@@ -60,7 +63,7 @@ export function SearchPage() {
   const aCols: Col<SearchAlert>[] = [
     { label: 'Type', head: true, cell: (x) => alertKindLabel[x.kind] },
     { label: 'Chantier', cell: (x) => x.project },
-    { label: 'Détail', cell: (x) => x.detail },
+    { label: 'Détail', cell: (x) => named(x.detail) },
   ]
   return (
     <Page title={q ? `Recherche : « ${q} »` : 'Recherche'}>

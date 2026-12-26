@@ -6,6 +6,7 @@ Projet Applications Web Distribuées, ESPRIT, 4DAS14, groupe 3.
 ## Lancer le projet
 
 Il faut Docker avec 6 Go de mémoire (la pile en prend environ 3,6) (Docker Desktop : Settings, Resources, Memory).
+L'analyse photo locale des EPI est facultative et demande davantage de mémoire (prévoir 8 Go ou plus).
 
 ```bash
 docker compose up -d                          # premier lancement : plusieurs minutes, les images se construisent
@@ -39,6 +40,8 @@ Les e-mails restent dans la boîte de test ; pour qu'ils partent vraiment, rempl
 L'assistant IA a son propre dépôt et sa clé d'API : son conteneur rejoint cette pile sous le nom `assistant`. Sans lui, le reste fonctionne.
 
 Une partie seulement (peu de mémoire) : `docker compose up -d front planning`. Compose ajoute ce dont ces services dépendent.
+
+Pour activer l'inspection visuelle des EPI, décommenter `BUILDWISE_VISION_ENABLED=true` dans `.env`, puis lancer `docker compose --profile vision up -d`. Le premier démarrage télécharge le modèle local Qwen2.5-VL (environ 2 Go) ; les photos ne quittent pas le réseau Docker et ne sont pas conservées. L'analyse reste indicative et doit être vérifiée par un responsable.
 
 Arrêter : `docker compose down`. Avec `-v`, les données sont effacées aussi.
 

@@ -143,6 +143,8 @@ services:
     environment:
       <<: [*java-env, *events-env, *s3-env]
       BUILDWISE_SYNC_ENABLED: "true"
+      BUILDWISE_VISION_ENABLED: ${BUILDWISE_VISION_ENABLED:-false}
+      BUILDWISE_VISION_OLLAMA_URL: http://ollama:11434
       SPRING_MONGODB_URI: mongodb://mongo:27017/workforce_db?replicaSet=rs0&directConnection=true
     depends_on: &needs-mongo
       planning: { condition: service_started }
@@ -292,6 +294,30 @@ services:
     command: ["-sf", "--retry", "20", "--retry-delay", "2", "--retry-all-errors", "-X", "PUT", "http://s3:4566/bw-workforce", "-X", "PUT", "http://s3:4566/bw-materials", "-X", "PUT", "http://s3:4566/bw-budget", "-X", "PUT", "http://s3:4566/bw-assistant"]
     depends_on: [s3]
 
+  # Modèle visuel local : profil optionnel pour ne pas alourdir la pile standard.
+  ollama:
+    profiles: [vision]
+    image: ollama/ollama:latest
+    volumes: ["ollama-data:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: on-failure
+
+  ollama-model:
+    profiles: [vision]
+    image: ollama/ollama:latest
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["until ollama list >/dev/null 2>&1; do sleep 2; done; ollama pull qwen2.5vl:3b"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama: { condition: service_healthy }
+    restart: "no"
+
   # ---------- données d'exemple, à la demande ----------
   demo:
     profiles: [demo]
@@ -313,3 +339,4 @@ volumes:
   mongo-data:
   meili-data:
   mail-data:
+  ollama-data:

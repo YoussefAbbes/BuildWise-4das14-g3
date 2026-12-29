@@ -31,6 +31,8 @@
 
 /* anneau, phases et leurs légendes */
 .donut, .phases { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 28px; padding: 6px 4px 4px; }
+.donut { display: flex; flex-wrap: wrap; justify-content: center; }
+.donut > .donut-keys { flex: 1 1 230px; }
 .donut-pie { position: relative; }
 .donut-pie p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
 .donut-pie strong { font-size: 1.1875rem; letter-spacing: -0.01em; }

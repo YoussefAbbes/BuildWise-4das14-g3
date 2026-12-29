@@ -60,6 +60,14 @@ class GatewaySecurityTests {
                 exchange.getResponseBody().write(body);
                 exchange.close();
             });
+            workforce.createContext("/v3/api-docs", exchange -> {
+                byte[] body = ("{\"openapi\":\"3.1.0\",\"paths\":{\"/workers\":{}},\"components\":{\"securitySchemes\":"
+                        + "{\"bearer\":{\"type\":\"http\",\"scheme\":\"bearer\"}}}}").getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+                exchange.close();
+            });
             workforce.start();
             WORKFORCE_PORT = workforce.getAddress().getPort();
         } catch (Exception e) {
@@ -125,6 +133,17 @@ class GatewaySecurityTests {
         assertThat(get.statusCode()).isEqualTo(200);
         assertThat(get.body()).isEqualTo("workforce saw Bearer " + token);
         assertThat(call("POST", "/workers", token).statusCode()).isEqualTo(200);
+    }
+
+    // Swagger : « Authorize » demande l'e-mail et le mot de passe, le reste de la description est intact.
+    @Test
+    void swaggerLogsInThroughKeycloak() throws Exception {
+        HttpResponse<String> docs = call("GET", "/docs/workforce", null);
+        assertThat(docs.statusCode()).isEqualTo(200);
+        assertThat(docs.body()).contains("\"oauth2\"", "/realms/buildwise/protocol/openid-connect/token", "/workers")
+                .doesNotContain("\"http\"");
+        assertThat(call("GET", "/v3/api-docs/swagger-config", null).body())
+                .contains("\"persistAuthorization\":true");
     }
 
     @Test

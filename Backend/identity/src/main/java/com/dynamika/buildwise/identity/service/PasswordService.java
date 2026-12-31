@@ -13,6 +13,7 @@ import com.dynamika.buildwise.identity.mail.Mailer;
 import com.dynamika.buildwise.identity.model.PasswordLink;
 import com.dynamika.buildwise.identity.model.UserProfile;
 import com.dynamika.buildwise.identity.repository.UserProfileRepository;
+import com.dynamika.buildwise.identity.security.RoleRules;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
@@ -125,6 +126,7 @@ public class PasswordService implements IPasswordService {
         UserProfile user = tx.execute(status -> {
             UserProfile found = users.findWithLockById(userId)
                     .orElseThrow(() -> new NotFoundException("utilisateur introuvable : " + userId));
+            RoleRules.checkSuperAdmin(found.getRole());   // ce lien ouvre le compte
             token[0] = prepareLink(found);
             return found;
         });

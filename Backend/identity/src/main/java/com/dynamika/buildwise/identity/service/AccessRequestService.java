@@ -24,6 +24,7 @@ import com.dynamika.buildwise.identity.model.UserProfile;
 import com.dynamika.buildwise.identity.repository.AccessRequestRepository;
 import com.dynamika.buildwise.identity.repository.CompanyRepository;
 import com.dynamika.buildwise.identity.repository.UserProfileRepository;
+import com.dynamika.buildwise.identity.security.RoleRules;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -80,7 +81,8 @@ public class AccessRequestService implements IAccessRequestService {
         }
         background.run("annonce d'une demande d'accès", () -> events.publishEvent(new AccessRequested(saved.getId(),
                 saved.getCompanyName(), saved.getFullName(),
-                users.findByRole(Role.ADMIN).stream().map(UserProfile::getKeycloakId).toList())));
+                users.findByRoleIn(List.of(Role.ADMIN, Role.SUPER_ADMIN)).stream()
+                        .map(UserProfile::getKeycloakId).toList())));
     }
 
     @Override
@@ -96,6 +98,7 @@ public class AccessRequestService implements IAccessRequestService {
     // n'en fait pas partie : le compte créé est supprimé à la main, même si c'est le commit qui échoue.
     @Override
     public AcceptedResponse accept(UUID id, AcceptRequest decision) {
+        RoleRules.checkSuperAdmin(decision.role());
         AtomicReference<String> account = new AtomicReference<>();
         Opened opened;
         try {

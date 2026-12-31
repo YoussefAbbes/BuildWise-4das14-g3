@@ -12,8 +12,9 @@ public class CompanyFilterConfig {
         return type != SearchType.MATERIALS;   // le catalogue est commun à toutes les entreprises
     }
 
+    /** Vide : aucune limite (sans jeton, ou super administrateur). */
     public static Optional<String> currentCompanyId() {
-        return RoleRules.token().map(jwt -> {
+        return RoleRules.token().filter(jwt -> !RoleRules.isSuperAdmin(jwt)).map(jwt -> {
             String companyId = jwt.getClaimAsString("companyId");
             if (companyId == null || companyId.isBlank()) {
                 throw new AccessDeniedException("Le jeton ne contient pas de companyId.");
@@ -38,7 +39,7 @@ public class CompanyFilterConfig {
     }
 
     public static void requireOwnership(SearchType type, String documentCompanyId) {
-        if (!isScoped(type) || RoleRules.token().isEmpty()) {
+        if (!isScoped(type) || currentCompanyId().isEmpty()) {
             return;
         }
         currentCompanyId().filter(companyId -> companyId.equals(documentCompanyId)).orElseThrow(

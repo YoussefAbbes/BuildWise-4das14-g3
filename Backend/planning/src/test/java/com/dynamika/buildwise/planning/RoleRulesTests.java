@@ -131,6 +131,9 @@ class RoleRulesTests {
                 assertThat(answer.getContentAsString(StandardCharsets.UTF_8)).contains("Le rôle ", " ne peut pas ");
             }
         }
+        // le jeton d'un super administrateur porte aussi ADMIN (rôle composé dans Keycloak)
+        assertThat(send(method, path, caller("u1", "SUPER_ADMIN", "ADMIN")).getStatus()).as("SUPER_ADMIN")
+                .isIn(200, 201, 400, 404);
         assertThat(send(method, path, caller("u1", "offline_access")).getStatus()).as("aucun rôle").isEqualTo(403);
         assertThat(send(method, path, jwt()).getStatus()).as("pas de realm_access").isEqualTo(403);
     }
@@ -187,6 +190,9 @@ class RoleRulesTests {
         createdMinutesAgo(old, 60);
         deleteTask(old, manager()).andExpect(status().isNoContent());
         assertThat(origins(old)).isZero();
+        String another = taskBy(site("s1"));
+        createdMinutesAgo(another, 60);
+        deleteTask(another, caller("sa", "SUPER_ADMIN", "ADMIN")).andExpect(status().isNoContent());
         // la base supprime l'origine quand la tâche part avec sa phase ou son chantier
         String withPhase = taskBy(site("s1"));
         mvc.perform(delete("/projects/" + project + "/phases/" + phase).with(manager())).andExpect(status().isNoContent());

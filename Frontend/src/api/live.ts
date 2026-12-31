@@ -66,8 +66,10 @@ export const serviceLabel: Record<Service, string> = {
 }
 let me: d.User | null = null
 let progress: Record<string, number> = {}, scores: Dto[] = [], shortageRows: Dto[] = [], costRows: (Dto & { projectId: string })[] = []
-/** Toutes les entreprises pour l'administrateur ; sinon seulement ce qui appartient à l'entreprise du compte. */
-const mine = (companyId: unknown) => !me?.companyId || me.role === 'ADMIN' || companyId === me.companyId
+/** Ce qui appartient à l'entreprise du compte. */
+const mine = (companyId: unknown) => !me?.companyId || companyId === me.companyId
+/** Avis et commandes n'ont pas d'entreprise : reçus de toutes, le super administrateur garde ceux des chantiers de la sienne. */
+const onSites = async (rows: Dto[], pids: Promise<string[]>) => { if (me?.role !== 'SUPER_ADMIN') return rows; const known = new Set(await pids); return rows.filter((r) => known.has(r.projectId)) }
 const each = <T,>(ids: string[], f: (id: string) => Promise<T>) => Promise.all(ids.map(f))
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id)
 /** Le rôle lit-il cette liste ? Sinon elle n'est pas demandée (le service la refuserait) et reste vide. */
@@ -106,14 +108,14 @@ export async function load(user: d.User, only?: Service[], late?: (down: Service
   const loaders: Record<Service, () => Promise<void>> = {
     async identity() {
       // l'administrateur gère comptes et entreprises ; les autres ne lisent que leur propre entreprise (son nom, dans la barre)
-      const admin = me?.role === 'ADMIN'
+      const admin = may('users')
       const [companies, users] = await Promise.all([
         admin ? get(endpoints.companies) : me?.companyId ? api<Dto>('GET', endpoints.company(me.companyId)).then((c) => [c]) : Promise.resolve([] as Dto[]),
         getIf('users', endpoints.users),
       ])
       if (!fresh('identity')) return
-      d.fill(d.companies, companies.filter((c) => mine(c.id)).map(map.company))
-      d.fill(d.users, users.filter((u) => mine(u.companyId)).map(map.user))
+      d.fill(d.companies, companies.map(map.company))
+      d.fill(d.users, users.map(map.user))
     },
     async planning() {
       let projects: Dto[]
@@ -147,7 +149,7 @@ export async function load(user: d.User, only?: Service[], late?: (down: Service
     },
     async evaluation() {
       // les critères viennent de leur propre stockage ; un service resté à l'ancienne version ne les a pas : les avis se lisent quand même
-      const [reviews, sc, crit] = await Promise.all([getIf('reviews', endpoints.reviews), getIf('reviews', endpoints.scores), getIf('reviews', endpoints.reviewCriteria).catch(() => [] as Dto[])])
+      const [reviews, sc, crit] = await Promise.all([getIf('reviews', endpoints.reviews).then((r) => onSites(r, pidsReady)), getIf('reviews', endpoints.scores), getIf('reviews', endpoints.reviewCriteria).catch(() => [] as Dto[])])
       if (!fresh('evaluation')) return
       scores = sc
       const marks = new Map(crit.map((c) => [c.reviewId as string, c.marks as number[]]))
@@ -156,7 +158,7 @@ export async function load(user: d.User, only?: Service[], late?: (down: Service
     async materials() {
       const [materials, orders, shortages, stockByProject] = await Promise.all([
         getIf('materials', endpoints.materials),
-        getIf('orders', endpoints.orders),
+        getIf('orders', endpoints.orders).then((r) => onSites(r, pidsReady)),
         getIf('shortages', endpoints.shortages),
         may('stock') ? pidsReady.then((pids) => each(pids, (p) => get(endpoints.projectStock(p)))) : Promise.resolve([] as Dto[][]),
       ])

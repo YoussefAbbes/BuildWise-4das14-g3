@@ -2,22 +2,28 @@ package com.dynamika.buildwise.search;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.dynamika.buildwise.search.controller.SearchController;
 import com.dynamika.buildwise.search.enums.AlertKind;
 import com.dynamika.buildwise.search.enums.SearchType;
+import com.dynamika.buildwise.search.model.BudgetDoc;
 import com.dynamika.buildwise.search.model.MaterialDoc;
 import com.dynamika.buildwise.search.model.ProjectDoc;
 import com.dynamika.buildwise.search.security.RoleRules;
 import com.dynamika.buildwise.search.service.ScopedSearchService;
 import com.dynamika.buildwise.search.service.SearchEngine;
+import com.dynamika.buildwise.search.service.SearchReindexService;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -49,6 +55,57 @@ class SearchSecurityTests {
         AccessDeniedException denied = assertThrows(AccessDeniedException.class,
                 () -> RoleRules.check(SearchType.PROJECTS));
         assertEquals("Le rôle Administrateur ne peut pas consulter les chantiers.", denied.getMessage());
+    }
+
+    @Test
+    void superAdminSearchesEverythingInEveryCompany() {
+        SearchEngine delegate = mock(SearchEngine.class);
+        UUID id = UUID.randomUUID();
+        ProjectDoc other = new ProjectDoc(id, "c0000000-0000-0000-0000-000000000002", "Projet", "PLANNED");
+        authenticate(List.of("SUPER_ADMIN", "ADMIN"), COMPANY_ID);
+
+        for (SearchType type : SearchType.values()) {
+            RoleRules.check(type);
+        }
+        assertEquals(List.of(AlertKind.values()), RoleRules.readableAlerts());
+        ScopedSearchService scoped = new ScopedSearchService(delegate);
+        scoped.find(SearchType.PROJECTS, id);
+        scoped.save(SearchType.PROJECTS, other);
+        verify(delegate).find(SearchType.PROJECTS, id);
+        verify(delegate).save(SearchType.PROJECTS, other);
+    }
+
+    // Chaque budget garde l'entreprise de son chantier, pas celle du super administrateur.
+    @Test
+    void aSuperAdminReindexKeepsEachBudgetInItsCompany() throws Exception {
+        String company2 = "c0000000-0000-0000-0000-000000000002";
+        String project = "d0000000-0000-0000-0000-000000000001";
+        HttpServer services = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        services.createContext("/", exchange -> {
+            byte[] body = (switch (exchange.getRequestURI().getPath()) {
+                case "/projects" -> "[{\"id\":\"" + project + "\",\"companyId\":\"" + company2 + "\",\"name\":\"P\",\"status\":\"PLANNED\"}]";
+                case "/budget-lines" -> "[{\"id\":\"" + project + "\",\"projectId\":\"" + project + "\",\"category\":\"LABOR\",\"amount\":1}]";
+                default -> "[]";
+            }).getBytes();
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        services.start();
+        try {
+            SearchEngine delegate = mock(SearchEngine.class);
+            String url = "http://localhost:" + services.getAddress().getPort();
+            authenticate(List.of("SUPER_ADMIN", "ADMIN"), COMPANY_ID);
+            new SearchReindexService(new ScopedSearchService(delegate), url, url, url, url, url).reindex();
+
+            ArgumentCaptor<BudgetDoc> saved = ArgumentCaptor.forClass(BudgetDoc.class);
+            verify(delegate).save(eq(SearchType.BUDGETS), saved.capture());
+            assertEquals(company2, saved.getValue().companyId());
+            verify(delegate).deleteByField(SearchType.BUDGETS, "companyId", UUID.fromString(company2));
+        } finally {
+            services.stop(0);
+        }
     }
 
     @Test

@@ -1,14 +1,19 @@
 package com.dynamika.buildwise.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.dynamika.buildwise.identity.client.KeycloakAdminClient;
+import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -83,6 +88,9 @@ class RoleRulesTests {
                 assertThat(answer.getContentAsString(StandardCharsets.UTF_8)).contains("Le rôle ", " ne peut pas ");
             }
         }
+        // le jeton d'un super administrateur porte aussi ADMIN (rôle composé dans Keycloak)
+        assertThat(send(method, path, caller("u1", "SUPER_ADMIN", "ADMIN")).getStatus()).as("SUPER_ADMIN")
+                .isIn(200, 201, 400, 404);
         assertThat(send(method, path, caller("u1", "offline_access")).getStatus()).as("aucun rôle").isEqualTo(403);
         assertThat(send(method, path, jwt()).getStatus()).as("pas de realm_access").isEqualTo(403);
     }
@@ -129,6 +137,36 @@ class RoleRulesTests {
         }
         mvc.perform(get("/users/" + U2).with(userOfC1("ADMIN"))).andExpect(status().isOk());
         mvc.perform(get("/users/" + U1).with(userOfC1("offline_access"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void onlyASuperAdminManagesASuperAdmin() throws Exception {
+        String superAdmin = "/users/80000000-0000-0000-0000-000000000004";
+        String register = "{\"email\":\"boss@buildwise.tn\",\"fullName\":\"Un Boss\",\"role\":\"SUPER_ADMIN\",\"companyId\":\"" + C2 + "\"}";
+        String promote = "{\"fullName\":\"Un Nom\",\"role\":\"SUPER_ADMIN\",\"companyId\":\"" + C2 + "\"}";
+        String demote = promote.replace("SUPER_ADMIN", "EXECUTIVE");
+        for (String[] call : new String[][] {{"POST", "/registrations", register}, {"PUT", "/users/" + U2, promote},
+                {"PUT", superAdmin, promote}, {"PUT", superAdmin, demote}, {"DELETE", superAdmin, "{}"},
+                {"POST", superAdmin + "/access-link", "{}"},
+                {"POST", "/registrations/requests/" + UUID.randomUUID() + "/acceptance", "{\"role\":\"SUPER_ADMIN\"}"}}) {
+            mvc.perform(request(HttpMethod.valueOf(call[0]), call[1]).contentType(MediaType.APPLICATION_JSON)
+                            .content(call[2]).with(caller(K1, "ADMIN"))).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.detail").value(
+                            "Seul un super administrateur peut gérer un compte super administrateur."));
+        }
+        verifyNoInteractions(keycloak);
+
+        when(keycloak.create(any(), any(), any(), any(), any())).thenReturn("10000000-0000-0000-0000-0000000000bb");
+        RequestPostProcessor boss = caller("10000000-0000-0000-0000-000000000004", "SUPER_ADMIN", "ADMIN");
+        String created = "/users/" + JsonPath.read(mvc.perform(post("/registrations").with(boss)
+                        .contentType(MediaType.APPLICATION_JSON).content(register)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("SUPER_ADMIN")).andReturn().getResponse().getContentAsString(), "$.id");
+        assertThat(send("POST", created + "/access-link", boss).getStatus()).isEqualTo(201);
+        mvc.perform(put(created).with(boss).contentType(MediaType.APPLICATION_JSON).content(demote))
+                .andExpect(status().isOk());
+        mvc.perform(put(created).with(boss).contentType(MediaType.APPLICATION_JSON).content(promote))
+                .andExpect(status().isOk());
+        assertThat(send("DELETE", created, boss).getStatus()).isEqualTo(204);
     }
 
     // /me et /auth : comme avant, même pour un jeton sans rôle.

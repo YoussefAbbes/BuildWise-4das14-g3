@@ -79,7 +79,7 @@ export function TasksPage({ openId }: { openId?: string }) {
         {opened && <TaskDetail key={opened.id + opened.status + opened.progress} t={opened} />}
       </Drawer>
       <EditDrawer open={form} title="Nouvelle tâche" onClose={() => setForm(false)} submit="Créer la tâche" done="Tâche créée" fields={taskFields(undefined, project || undefined)} onSubmit={(v) => save('task', v)}>
-        {user?.role !== 'PROJECT_MANAGER' && <p className="gap-note">Une erreur de saisie se corrige ou se supprime pendant 15 minutes après la création, depuis la fiche de la tâche. Ensuite, la suppression revient au chef de projet.</p>}
+        {user && !canEdit(user.role, 'projects') && <p className="gap-note">Une erreur de saisie se corrige ou se supprime pendant 15 minutes après la création, depuis la fiche de la tâche. Ensuite, la suppression revient au chef de projet.</p>}
       </EditDrawer>
     </Page>
   )
@@ -88,8 +88,8 @@ export function TasksPage({ openId }: { openId?: string }) {
 function TaskDetail({ t }: { t: Task }) {
   const { user, go, save, remove, grace, toast } = useMock()
   const [more, setMore] = useState(false)
-  const site = user?.role === 'SITE_MANAGER'
-  const pm = user?.role === 'PROJECT_MANAGER'
+  const site = user && canEdit(user.role, 'timesheets')
+  const pm = user && canEdit(user.role, 'projects')
   // délai de grâce de l'auteur, en minutes. Compte réel : l'auteur et l'heure viennent du service planning, qui applique la règle.
   // Exemples, ou service resté à l'ancienne version : ce que ce navigateur a retenu.
   const [served, setServed] = useState<number | null>(null)

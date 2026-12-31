@@ -1,6 +1,6 @@
 // Tableaux et cartes réutilisés d'un écran à l'autre (mêmes noms de composants que le parcours).
 import type { ReactNode } from 'react'
-import { canRead, reach, type Res } from '../mock/flow'
+import { canEdit, canRead, reach, type Res } from '../mock/flow'
 import { useMock } from '../mock/store'
 import {
   qty,
@@ -100,6 +100,8 @@ export const late = (t: Task) => t.status !== 'DONE' && t.due < TODAY && !closed
 type Opt = [string, string]
 const labels = (o: Record<string, string>) => Object.entries(o) as Opt[]
 export const options = {
+  /** Seul un super administrateur peut donner son rôle ; identity le vérifie aussi. */
+  roles: (by?: Role) => labels(roleLabel).filter(([r]) => r !== 'SUPER_ADMIN' || by === 'SUPER_ADMIN'),
   projects: (open?: boolean) => projects.filter((p) => !open || (p.status !== 'DONE' && p.status !== 'CANCELLED')).map((p): Opt => [p.id, p.name]),
   phases: (projectId?: string) => phases.filter((ph) => !projectId || ph.projectId === projectId).map((ph): Opt => [ph.id, projectId ? ph.name : `${projectById(ph.projectId).short} · ${ph.name}`]),
   tasks: (open?: boolean) => tasks.filter((t) => !open || t.status !== 'DONE').map((t): Opt => [t.id, `${t.name} · ${projectById(t.projectId).short}`]),
@@ -107,7 +109,7 @@ export const options = {
   materials: () => materials.map((m): Opt => [m.id, m.name]),
   companies: () => companies.map((c): Opt => [c.id, c.name]),
   budgetLines: (projectId: string) => budgetLines.filter((b) => b.projectId === projectId).map((b): Opt => [b.id, categoryLabel[b.category]]),
-  skills: labels(skillLabel), roles: labels(roleLabel), projectStatus: labels(projectStatusLabel), taskStatus: labels(taskStatusLabel),
+  skills: labels(skillLabel), projectStatus: labels(projectStatusLabel), taskStatus: labels(taskStatusLabel),
   orderStatus: labels(orderStatusLabel), categories: labels(categoryLabel),
 }
 
@@ -178,7 +180,7 @@ export function TaskCard({ t, compact }: { t: Task; compact?: boolean }) {
   const { go, user, toast } = useMock()
   const p = projectById(t.projectId)
   const doneSteps = t.steps.filter(([, d]) => d).length
-  const site = user?.role === 'SITE_MANAGER'
+  const site = user && canEdit(user.role, 'timesheets')
   const [from, to, h] = shifts[[...t.id].reduce((a, c) => a + c.charCodeAt(0), 0) % shifts.length]
   const boss = users.find((u) => u.fullName === p.manager)
   const contact = siteContacts[p.manager]

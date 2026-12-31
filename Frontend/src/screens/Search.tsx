@@ -7,7 +7,7 @@ import {
 } from '../mock/data'
 import { endpoints } from '../config'
 import { api } from '../api/http'
-import { reach } from '../mock/flow'
+import { canEdit, reach } from '../mock/flow'
 import { Block, Btn, DataTable, EmptyState, Page, Select, Stars, type Col } from '../ui/kit'
 import { AlertsByWeek, AlertsTable, ProjectPill, seesAlert } from './common'
 
@@ -133,7 +133,7 @@ export function SearchPage() {
   ]
   return (
     <Page title={q ? `Recherche : « ${q} »` : 'Recherche'}
-      actions={LIVE && user?.role === 'PROJECT_MANAGER' && <Btn icon="search" onClick={runReindex} disabled={importing}>{importing ? 'Mise à jour…' : 'Mettre à jour la recherche'}</Btn>}>
+      actions={LIVE && user && canEdit(user.role, 'projects') && <Btn icon="search" onClick={runReindex} disabled={importing}>{importing ? 'Mise à jour…' : 'Mettre à jour la recherche'}</Btn>}>
       <form className="search-big" role="search" onSubmit={(e) => { e.preventDefault(); const next = text.trim(); if (next === q) setAgain((n) => n + 1); else show(next) }}>
         <input name="q" type="search" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" maxLength={100} placeholder="Chantier, tâche, ouvrier, matériau, budget…" aria-label="Rechercher" />
       </form>

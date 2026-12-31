@@ -6,7 +6,7 @@ export let TODAY = DEMO_TODAY
 /** true quand les données viennent des services. */
 export let LIVE = false
 
-export type Role = 'ADMIN' | 'PROJECT_MANAGER' | 'SITE_MANAGER' | 'PURCHASING_MANAGER' | 'EXECUTIVE'
+export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'PROJECT_MANAGER' | 'SITE_MANAGER' | 'PURCHASING_MANAGER' | 'EXECUTIVE'
 export type ProjectStatus = 'PLANNED' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED'
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE'
 export type Skill = 'MASON' | 'ELECTRICIAN' | 'PLUMBER' | 'CRANE_OPERATOR' | 'CARPENTER' | 'PAINTER' | 'WELDER' | 'LABORER'
@@ -21,6 +21,7 @@ export const roleLabel: Record<Role, string> = {
   SITE_MANAGER: 'Chef de chantier',
   PURCHASING_MANAGER: 'Responsable achats',
   EXECUTIVE: 'Direction',
+  SUPER_ADMIN: 'Super administrateur',
 }
 export const projectStatusLabel: Record<ProjectStatus, string> = { PLANNED: 'Planifié', IN_PROGRESS: 'En cours', DONE: 'Terminé', CANCELLED: 'Annulé' }
 export const taskStatusLabel: Record<TaskStatus, string> = { TODO: 'À faire', IN_PROGRESS: 'En cours', BLOCKED: 'Bloquée', DONE: 'Terminée' }
@@ -53,6 +54,7 @@ export const users: User[] = [
   { id: 'u6', fullName: 'Youssef Mejri', email: 'youssef.mejri@sfax-beton.tn', role: 'PROJECT_MANAGER', companyId: 'co2' },
   { id: 'u7', fullName: 'Leila Chaabane', email: 'leila.chaabane@sfax-beton.tn', role: 'SITE_MANAGER', companyId: 'co2' },
   { id: 'u8', fullName: 'Omar Zouari', email: 'omar.zouari@djerba-habitat.tn', role: 'EXECUTIVE', companyId: 'co3' },
+  { id: 'u9', fullName: 'Ines Karray', email: 'ines.karray@carthage-btp.tn', role: 'SUPER_ADMIN', companyId: 'co1' },
 ]
 // Téléphone de chantier des chefs de chantier (contact affiché sur les cartes de tâche)
 export const siteContacts: Record<string, { phone: string }> = {
@@ -62,6 +64,7 @@ export const siteContacts: Record<string, { phone: string }> = {
 // Un compte de démonstration par rôle (écran de connexion, sélecteur de rôle de la maquette).
 export const demoAccounts: Record<Role, User> = {
   PROJECT_MANAGER: users[0], SITE_MANAGER: users[1], PURCHASING_MANAGER: users[2], EXECUTIVE: users[3], ADMIN: users[4],
+  SUPER_ADMIN: users[8],
 }
 
 export interface Project {

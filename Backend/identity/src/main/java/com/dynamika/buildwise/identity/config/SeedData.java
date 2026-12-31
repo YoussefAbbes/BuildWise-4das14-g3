@@ -20,6 +20,7 @@ public class SeedData {
             user(jdbc, 1, "admin@buildwise.tn", "Amine Admin", "ADMIN", 1);
             user(jdbc, 2, "chef.projet@buildwise.tn", "Salma Projet", "PROJECT_MANAGER", 1);
             user(jdbc, 3, "chef.chantier@buildwise.tn", "Hatem Chantier", "SITE_MANAGER", 2);
+            user(jdbc, 4, "superadmin@buildwise.tn", "Super Admin", "SUPER_ADMIN", 2);
         };
     }
 

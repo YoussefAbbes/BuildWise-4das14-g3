@@ -16,6 +16,7 @@ import com.dynamika.buildwise.identity.model.PasswordLink;
 import com.dynamika.buildwise.identity.model.UserProfile;
 import com.dynamika.buildwise.identity.repository.CompanyRepository;
 import com.dynamika.buildwise.identity.repository.UserProfileRepository;
+import com.dynamika.buildwise.identity.security.RoleRules;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
@@ -65,6 +66,7 @@ public class UserService implements IUserService {
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public UserResponse register(RegistrationRequest request) {
+        RoleRules.checkSuperAdmin(request.role());
         Company company = findCompany(request.companyId());
         if (users.existsByEmailIgnoreCase(request.email())) {
             throw new ConflictException("e-mail déjà utilisé : " + request.email());
@@ -91,6 +93,7 @@ public class UserService implements IUserService {
     @Override
     public UserResponse update(UUID id, UserUpdateRequest request) {
         UserProfile user = find(id);
+        RoleRules.checkSuperAdmin(user.getRole(), request.role());
         Company company = findCompany(request.companyId());
         keycloak.update(user.getKeycloakId(), user.getEmail(), request.fullName(), user.getRole(), request.role(),
                 company.getId());
@@ -113,6 +116,7 @@ public class UserService implements IUserService {
     @Override
     public void delete(UUID id) {
         UserProfile user = find(id);
+        RoleRules.checkSuperAdmin(user.getRole());
         keycloak.delete(user.getKeycloakId());
         users.delete(user);
         events.publishEvent(new UserDeleted(user.getKeycloakId()));

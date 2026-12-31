@@ -256,10 +256,12 @@ class IdentityApplicationTests {
                 .andExpect(jsonPath("$.role").value("ADMIN"))
                 .andExpect(jsonPath("$.companyId").value(C1));
         mvc.perform(get("/users").param("companyId", C2)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value("80000000-0000-0000-0000-000000000003"))
                 .andExpect(jsonPath("$[0].keycloakId").value("10000000-0000-0000-0000-000000000003"))
-                .andExpect(jsonPath("$[0].role").value("SITE_MANAGER"));
+                .andExpect(jsonPath("$[0].role").value("SITE_MANAGER"))
+                .andExpect(jsonPath("$[1].keycloakId").value("10000000-0000-0000-0000-000000000004"))
+                .andExpect(jsonPath("$[1].role").value("SUPER_ADMIN"));
         mvc.perform(get("/users")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.email == 'chef.projet@buildwise.tn')].role").value("PROJECT_MANAGER"));
         mvc.perform(get("/users/" + NOTHING)).andExpect(status().isNotFound())

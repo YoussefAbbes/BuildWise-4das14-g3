@@ -71,7 +71,7 @@ export function StockPage() {
     <>
       {user?.role === 'SITE_MANAGER' && <Btn kind="primary" icon="warning" to="/materiaux/penuries">Signaler un manque</Btn>}
       {buyer && <Btn icon="plus" onClick={() => setForm(true)}>Suivre un matériau</Btn>}
-      {user?.role === 'PURCHASING_MANAGER' && <Btn kind="primary" icon="truck" to={`/materiaux/commandes${only || project ? `?${new URLSearchParams({ ...(only ? { materiau: only.id } : {}), ...(project || (only && rows.length === 1) ? { chantier: project || rows[0].projectId } : {}) })}` : ''}`}>Commander</Btn>}
+      {user && canEdit(user.role, 'orders') && <Btn kind="primary" icon="truck" to={`/materiaux/commandes${only || project ? `?${new URLSearchParams({ ...(only ? { materiau: only.id } : {}), ...(project || (only && rows.length === 1) ? { chantier: project || rows[0].projectId } : {}) })}` : ''}`}>Commander</Btn>}
     </>
   )
   return (

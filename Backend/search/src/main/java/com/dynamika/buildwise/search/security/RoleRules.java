@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 public final class RoleRules {
+    private static final String SUPER = "SUPER_ADMIN";
     private static final String ADMIN = "ADMIN";
     private static final String PM = "PROJECT_MANAGER";
     private static final String SITE = "SITE_MANAGER";
@@ -66,10 +67,19 @@ public final class RoleRules {
                 ? Optional.of(caller.getToken()) : Optional.empty();
     }
 
+    /** Le super administrateur cherche dans toutes les entreprises. */
+    public static boolean isSuperAdmin(Jwt token) {
+        Map<String, Object> realm = token.getClaimAsMap("realm_access");
+        return realm != null && realm.get("roles") instanceof Collection<?> roles && roles.contains(SUPER);
+    }
+
     private static List<String> roles(Jwt token) {
         Map<String, Object> realm = token.getClaimAsMap("realm_access");
         if (realm == null || !(realm.get("roles") instanceof Collection<?> roles)) {
             return List.of();
+        }
+        if (roles.contains(SUPER)) {
+            return List.copyOf(LABELS.keySet());   // le super administrateur a tous les rôles
         }
         return roles.contains(ADMIN) ? List.of(ADMIN) : LABELS.keySet().stream().filter(roles::contains).toList();
     }

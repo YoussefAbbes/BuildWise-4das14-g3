@@ -25,6 +25,7 @@ import org.springframework.web.servlet.HandlerMapping;
 public class RoleRules implements HandlerInterceptor {
     private static final String OURS = "com.dynamika.buildwise";
 
+    private static final String SUPER = "SUPER_ADMIN";
     private static final String ADMIN = "ADMIN";
     private static final String PM = "PROJECT_MANAGER";
     private static final String SITE = "SITE_MANAGER";
@@ -85,6 +86,9 @@ public class RoleRules implements HandlerInterceptor {
         Map<String, Object> realm = token.getClaimAsMap("realm_access");
         if (realm == null || !(realm.get("roles") instanceof Collection<?> roles)) {
             return List.of();
+        }
+        if (roles.contains(SUPER)) {
+            return List.copyOf(LABELS.keySet());   // le super administrateur a tous les rôles
         }
         return roles.contains(ADMIN) ? List.of(ADMIN) : LABELS.keySet().stream().filter(roles::contains).toList();
     }

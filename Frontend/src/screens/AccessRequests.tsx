@@ -62,6 +62,7 @@ function AcceptDrawer({ request, onClose, onAccepted }: AcceptProps) {
   )
 }
 function AcceptForm({ request, onAccepted }: { request: AccessRequest; onAccepted: (link: ShownLink) => void }) {
+  const { user } = useMock()
   const create: [string, string][] = request.companyId ? [] : [['', `Créer « ${request.companyName} », ${request.city}`]]
   const accept = async (v: Record<string, string>) => {
     const body = { role: v.role, companyId: v.companyId || null }
@@ -72,7 +73,7 @@ function AcceptForm({ request, onAccepted }: { request: AccessRequest; onAccepte
     <>
       {request.message && <blockquote className="req-message">{request.message}</blockquote>}
       <FormPanel cols={1} keep submit="Créer le compte" done="Compte créé" onSubmit={accept} fields={[
-        { label: 'Rôle', name: 'role', type: 'select', required: true, options: options.roles, value: request.role },
+        { label: 'Rôle', name: 'role', type: 'select', required: true, options: options.roles(user?.role), value: request.role },
         { label: 'Entreprise', name: 'companyId', type: 'select', options: [...create, ...options.companies()], value: request.companyId ?? '' },
       ]} />
     </>

@@ -9,6 +9,16 @@
   "roles": {
     "realm": [
       {
+        "name": "SUPER_ADMIN",
+        "description": "Super administrateur",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "ADMIN"
+          ]
+        }
+      },
+      {
         "name": "ADMIN",
         "description": "Administrateur"
       },
@@ -153,6 +163,30 @@
       ],
       "realmRoles": [
         "SITE_MANAGER"
+      ]
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000004",
+      "username": "superadmin@buildwise.tn",
+      "email": "superadmin@buildwise.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Super",
+      "lastName": "Admin",
+      "attributes": {
+        "companyId": [
+          "c0000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SUPER_ADMIN"
       ]
     },
     {

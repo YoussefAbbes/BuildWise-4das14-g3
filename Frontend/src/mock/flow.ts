@@ -14,7 +14,7 @@ const all: Access = { PROJECT_MANAGER: 'r', SITE_MANAGER: 'r', PURCHASING_MANAGE
 
 export interface Screen { id: ScreenId; pattern: string; title: string; section: string; icon: IconName; access: Access }
 
-export const screens: Screen[] = [
+const byRole: Screen[] = [
   { id: 'dashboard', pattern: '/', title: 'Tableau de bord', section: 'Tableau de bord', icon: 'dashboard', access: all },
   { id: 'projects', pattern: '/chantiers', title: 'Chantiers', section: 'Chantiers', icon: 'sites', access: { PROJECT_MANAGER: 'w', SITE_MANAGER: 'r', PURCHASING_MANAGER: 'r', EXECUTIVE: 'r' } },
   { id: 'projectNew', pattern: '/chantiers/nouveau', title: 'Nouveau chantier', section: 'Chantiers', icon: 'sites', access: { PROJECT_MANAGER: 'w' } },
@@ -43,6 +43,8 @@ export const screens: Screen[] = [
   { id: 'companies', pattern: '/admin/entreprises', title: 'Entreprises', section: 'Administration', icon: 'company', access: { ADMIN: 'w' } },
   { id: 'assistantAdmin', pattern: '/admin/assistant', title: 'Assistant', section: 'Administration', icon: 'chartBars', access: { ADMIN: 'w' } },
 ]
+// Le super administrateur ouvre tous les écrans et modifie partout où un autre rôle le peut.
+export const screens = byRole.map((s): Screen => ({ ...s, access: { ...s.access, SUPER_ADMIN: Object.values(s.access).includes('w') ? 'w' : 'r' } }))
 
 export const screenById = Object.fromEntries(screens.map((s) => [s.id, s])) as Record<ScreenId, Screen>
 
@@ -62,6 +64,7 @@ export const nav: [string, ScreenId[]][] = [
 export type Res = 'users' | 'projects' | 'tasks' | 'workers' | 'assignments' | 'timesheets' | 'reviews' | 'materials' | 'stock' | 'shortages' | 'orders' | 'budget'
 export const reads: Record<Role, Res[]> = {
   ADMIN: ['users'],
+  SUPER_ADMIN: ['users', 'projects', 'tasks', 'workers', 'assignments', 'timesheets', 'reviews', 'materials', 'stock', 'shortages', 'orders', 'budget'],
   PROJECT_MANAGER: ['projects', 'tasks', 'workers', 'assignments', 'timesheets', 'reviews', 'materials', 'stock', 'shortages', 'orders', 'budget'],
   SITE_MANAGER: ['projects', 'tasks', 'workers', 'assignments', 'timesheets', 'reviews', 'materials', 'stock', 'shortages'],
   PURCHASING_MANAGER: ['projects', 'materials', 'stock', 'shortages', 'orders'],

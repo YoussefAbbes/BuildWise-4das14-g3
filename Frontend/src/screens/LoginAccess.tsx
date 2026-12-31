@@ -17,7 +17,7 @@ const Done = ({ title, children }: { title: string; children: ReactNode }) => (
   </>
 )
 
-const roles = (Object.keys(roleLabel) as Role[]).filter((r) => r !== 'ADMIN').map((r): [string, string] => [r, roleLabel[r]])
+const roles = (Object.keys(roleLabel) as Role[]).filter((r) => r !== 'ADMIN' && r !== 'SUPER_ADMIN').map((r): [string, string] => [r, roleLabel[r]])
 const requestFields: Field[] = [
   { label: 'Entreprise', name: 'companyName', required: true, minLength: 2, autoComplete: 'organization' },
   { label: 'Ville', name: 'city', required: true, minLength: 2, autoComplete: 'address-level2' },

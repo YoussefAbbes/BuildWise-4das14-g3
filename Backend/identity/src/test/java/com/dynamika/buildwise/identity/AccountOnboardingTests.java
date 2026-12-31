@@ -242,7 +242,7 @@ class AccountOnboardingTests {
     @Test
     void invalidRequestsAreRefusedWithTheField() throws Exception {
         String ok = demand("x@example.com", "X");
-        for (String role : List.of("ADMIN", "BOSS")) {
+        for (String role : List.of("ADMIN", "SUPER_ADMIN", "BOSS")) {
             send(post("/auth/access-requests"), ok.replace("PURCHASING_MANAGER", role)).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errors.role").exists());
         }
@@ -285,7 +285,7 @@ class AccountOnboardingTests {
         assertThat(sent.requestId()).hasToString(request);
         assertThat(sent.companyName()).isEqualTo("Annonce SA");
         assertThat(sent.fullName()).isEqualTo("Nadia Achats");
-        assertThat(sent.adminIds()).containsExactly(K1);
+        assertThat(sent.adminIds()).containsExactlyInAnyOrder(K1, "10000000-0000-0000-0000-000000000004");
     }
 
     // --- Accepter, refuser ------------------------------------------------------------------------------------

@@ -19,7 +19,7 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
 
     Optional<UserProfile> findByKeycloakId(String keycloakId);
 
-    List<UserProfile> findByRole(Role role);
+    List<UserProfile> findByRoleIn(List<Role> roles);
 
     Optional<UserProfile> findByLinkHash(String hash);
 

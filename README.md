@@ -42,6 +42,7 @@ Ouvrir ensuite **http://localhost:3000** et se connecter avec un de ces comptes.
 | `achats@buildwise.tn` | Responsable achats | gère le catalogue et le stock, passe les commandes |
 | `direction@buildwise.tn` | Direction | consulte l'avancement et les coûts |
 | `admin@buildwise.tn` | Administrateur | gère les comptes et les entreprises |
+| `superadmin@buildwise.tn` | Super administrateur | a tous les droits, dans tous les services |
 
 Les comptes `chantier`, `achats` et `direction` sont créés par la commande `demo`. Pour changer les mots de passe, copier `.env.example` en `.env` avant le premier lancement.
 

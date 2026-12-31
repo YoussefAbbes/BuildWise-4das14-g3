@@ -27,8 +27,8 @@ export function mask(level: number): CSSProperties {
   }
   return { maskImage: m, maskSize: `${TILE}px ${TILE}px` }
 }
-/** Cinq remplissages distincts par la densité autant que par la couleur ; orange et rouge restent réservés à ce qui demande attention. */
-export const fills: [tone: string, level: number][] = [['var(--ink)', 16], ['var(--series)', 16], ['var(--series)', 9], ['var(--series)', 4], ['var(--ink)', 2]]
+/** Six remplissages distincts par la densité autant que par la couleur ; orange et rouge restent réservés à ce qui demande attention. */
+export const fills: [tone: string, level: number][] = [['var(--ink)', 16], ['var(--series)', 16], ['var(--series)', 9], ['var(--series)', 4], ['var(--ink)', 2], ['var(--ink)', 8]]
 const Swatch = ({ n }: { n: number }) => <i className="swatch" style={{ ['--t' as string]: fills[n][0] }}><b style={mask(fills[n][1])} /></i>
 
 interface More { enter?: () => void; leave?: () => void }

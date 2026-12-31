@@ -140,6 +140,9 @@ class RoleRulesTests {
                     assertThat(status).as(row.getKey() + " " + role).isEqualTo(403);
                 }
             }
+            // le jeton d'un super administrateur porte aussi ADMIN (rôle composé dans Keycloak)
+            assertThat(mvc.perform(call(row.getKey()).with(as("SUPER_ADMIN", "ADMIN"))).andReturn().getResponse()
+                    .getStatus()).as(row.getKey() + " SUPER_ADMIN").isNotIn(401, 403, 405, 415, 500);
         }
     }
 

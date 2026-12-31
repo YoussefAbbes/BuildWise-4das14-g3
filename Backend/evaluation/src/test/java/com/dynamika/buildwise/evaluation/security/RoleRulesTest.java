@@ -63,6 +63,17 @@ class RoleRulesTest {
     }
 
     @Test
+    void superAdminPassesWhereAdminIsRefused() throws Exception {
+        mvc.perform(post("/reviews").with(role("ADMIN")).contentType(MediaType.APPLICATION_JSON).content(REVIEW))
+                .andExpect(status().isForbidden());
+        // le rôle passe : la requête va jusqu'à workforce, éteint dans les tests
+        mvc.perform(post("/reviews").with(role("SUPER_ADMIN", "ADMIN")).contentType(MediaType.APPLICATION_JSON)
+                .content(REVIEW)).andExpect(status().isServiceUnavailable());
+        mvc.perform(put(CRITERIA).with(role("SUPER_ADMIN", "ADMIN")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"marks\":[4]}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void purchasingAndAdminCannotReadScores() throws Exception {
         mvc.perform(get("/scores").with(role("PURCHASING_MANAGER"))).andExpect(status().isForbidden());
         mvc.perform(get("/scores").with(role("ADMIN", "SITE_MANAGER"))).andExpect(status().isForbidden());

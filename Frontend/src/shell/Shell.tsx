@@ -160,6 +160,7 @@ const mainAction: Partial<Record<Role, [string, string, IconName, ScreenId]>> = 
   PROJECT_MANAGER: ['Nouveau chantier', '/chantiers/nouveau', 'plus', 'projectNew'],
   SITE_MANAGER: ['Pointer des heures', '/equipe/pointage', 'clock', 'timesheets'],
   PURCHASING_MANAGER: ['Passer commande', '/materiaux/commandes', 'truck', 'orders'],
+  SUPER_ADMIN: ['Nouveau chantier', '/chantiers/nouveau', 'plus', 'projectNew'],
   ADMIN: ['Ajouter un utilisateur', '/admin/utilisateurs', 'assign', 'users'],
 }
 function SideC({ activeId, assistant, onSearch }: { activeId?: ScreenId; assistant: ReactNode; onSearch?: () => void }) {

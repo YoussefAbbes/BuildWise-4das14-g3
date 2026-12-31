@@ -1,5 +1,6 @@
 package com.dynamika.buildwise.identity.security;
 
+import com.dynamika.buildwise.identity.enums.Role;
 import com.dynamika.buildwise.identity.repository.UserProfileRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,6 +25,7 @@ import org.springframework.web.servlet.HandlerMapping;
 public class RoleRules implements HandlerInterceptor {
     private static final String OURS = "com.dynamika.buildwise";
 
+    private static final String SUPER = "SUPER_ADMIN";
     private static final String ADMIN = "ADMIN";
     private static final String PM = "PROJECT_MANAGER";
     private static final String SITE = "SITE_MANAGER";
@@ -106,11 +108,23 @@ public class RoleRules implements HandlerInterceptor {
                 ? Optional.of(caller.getToken()) : Optional.empty();
     }
 
-    /** Les rôles BuildWise du jeton ; ceux que Keycloak ajoute lui-même sont ignorés. */
+    /** Les rôles BuildWise du jeton ; ceux que Keycloak ajoute lui-même sont ignorés. SUPER_ADMIN les a tous. */
     private static List<String> roles(Jwt token) {
         Map<String, Object> realm = token.getClaimAsMap("realm_access");
         return realm != null && realm.get("roles") instanceof Collection<?> roles
-                ? LABELS.keySet().stream().filter(roles::contains).toList() : List.of();
+                ? LABELS.keySet().stream().filter(r -> roles.contains(SUPER) || roles.contains(r)).toList() : List.of();
+    }
+
+    /** Seul un super administrateur donne ce rôle ou touche à un compte qui l'a. Sans jeton, rien n'est vérifié. */
+    public static void checkSuperAdmin(Role... roles) {
+        if (List.of(roles).contains(Role.SUPER_ADMIN) && token().filter(t -> !isSuperAdmin(t)).isPresent()) {
+            throw new AccessDeniedException("Seul un super administrateur peut gérer un compte super administrateur.");
+        }
+    }
+
+    private static boolean isSuperAdmin(Jwt token) {
+        Map<String, Object> realm = token.getClaimAsMap("realm_access");
+        return realm != null && realm.get("roles") instanceof Collection<?> roles && roles.contains(SUPER);
     }
 
     private static String action(String verb) {

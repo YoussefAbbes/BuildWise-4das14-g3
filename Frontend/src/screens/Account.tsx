@@ -5,7 +5,7 @@ import { api, ApiError } from '../api/http'
 import { onFill, systemMode, useMock, type Scheme } from '../mock/store'
 import { palettes } from '../mock/palettes'
 import { fontLoaders, themes } from '../mock/themes'
-import { companies, companyName, roleLabel, users, type Company, type User } from '../mock/data'
+import { companies, companyName, roleLabel, users, type Company, type Role, type User } from '../mock/data'
 import { Waffle } from '../ui/dither'
 import { AccessRequests, LinkDrawer, newAccessLink, Person, type ShownLink } from './AccessRequests'
 import { accounts, options } from './common'
@@ -108,12 +108,12 @@ export function Preferences() {
   )
 }
 
-const userFields = (u?: User): Field[] => [
+const userFields = (by?: Role, u?: User): Field[] => [
   { label: 'Nom complet', name: 'fullName', required: true, minLength: 2, value: u?.fullName, autoComplete: 'off' },
   ...(u ? [] : [{ label: 'E-mail', name: 'email', type: 'email', required: true, autoComplete: 'off' } as Field]),
   { label: 'E-mail personnel', name: 'contactEmail', type: 'email', value: u?.contactEmail ?? '', autoComplete: 'off' },
   // création : aucun rôle choisi d'avance (le premier de la liste est Administrateur)
-  { label: 'Rôle', name: 'role', type: 'select', options: u ? options.roles : [['', 'Choisir un rôle'], ...options.roles], value: u?.role ?? '', required: true },
+  { label: 'Rôle', name: 'role', type: 'select', options: u ? options.roles(by) : [['', 'Choisir un rôle'], ...options.roles(by)], value: u?.role ?? '', required: true },
   { label: 'Entreprise', name: 'companyId', type: 'select', required: true, options: u ? options.companies() : [['', 'Choisir une entreprise'], ...options.companies()], value: u?.companyId ?? '' },
 ]
 
@@ -126,8 +126,8 @@ export function UsersPage() {
     { label: 'Nom', head: true, cell: (u) => <Person name={u.fullName} mails={[u.email, u.contactEmail]} /> },
     { label: 'Rôle', cell: (u) => roleLabel[u.role] },
     { label: 'Entreprise', cell: (u) => companyName(u.companyId) },
-    // on ne supprime pas son propre compte depuis sa propre session
-    { label: 'Actions', cell: (u) => (
+    // on ne supprime pas son propre compte depuis sa propre session ; un super administrateur ne se gère qu'entre pairs
+    { label: 'Actions', cell: (u) => (u.role !== 'SUPER_ADMIN' || me?.role === 'SUPER_ADMIN') && (
       <span className="req-actions">
         {live && u.id !== me?.id && <Btn small icon="mail" onClick={() => act(() => newLink(u.id, u.fullName), 'Nouveau lien prêt')}>Lien d’accès</Btn>}
         <RowActions name={u.fullName} onEdit={() => setEdit(u)} onDelete={u.id === me?.id ? undefined : () => remove('user', u.id, u.fullName)} />
@@ -139,11 +139,11 @@ export function UsersPage() {
     <Page title="Utilisateurs" filters={filters}>
       <AccessRequests onLink={setLink} />
       <Block title="Créer un compte">
-        <FormPanel cols={3} submit="Créer le compte" done="Compte créé" fields={userFields()} onSubmit={async (v) => { const id = await save('user', v); if (live) await newLink(id, v.fullName) }} />
+        <FormPanel cols={3} submit="Créer le compte" done="Compte créé" fields={userFields(me?.role)} onSubmit={async (v) => { const id = await save('user', v); if (live) await newLink(id, v.fullName) }} />
       </Block>
       {rows.length > 0 && <Block title="Comptes par entreprise et par rôle" info="Un carré par compte."><Data rows={4}><Waffle key={company} {...accounts(company)} /></Data></Block>}
       <Block title="Utilisateurs" flush><DataTable label="Utilisateurs" cols={cols} rows={rows} empty="Aucun compte." /></Block>
-      <EditDrawer open={Boolean(edit)} title={`Modifier ${edit?.fullName ?? ''}`} onClose={() => setEdit(null)} fields={edit ? userFields(edit) : []} onSubmit={(_, changed) => save('user', changed, edit!.id)} />
+      <EditDrawer open={Boolean(edit)} title={`Modifier ${edit?.fullName ?? ''}`} onClose={() => setEdit(null)} fields={edit ? userFields(me?.role, edit) : []} onSubmit={(_, changed) => save('user', changed, edit!.id)} />
       <LinkDrawer link={link} onClose={() => setLink(null)} />
     </Page>
   )

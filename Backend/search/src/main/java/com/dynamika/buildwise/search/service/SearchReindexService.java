@@ -9,6 +9,7 @@ import com.dynamika.buildwise.search.model.WorkerDoc;
 import com.dynamika.buildwise.search.security.RoleRules;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,10 +99,13 @@ public class SearchReindexService {
         if (companyId == null || companyId.isBlank()) {
             throw new ResponseStatusException(UNAUTHORIZED, "Le jeton ne contient pas de companyId.");
         }
-        UUID companyUuid = UUID.fromString(companyId);
+        // un super administrateur lit toutes les entreprises : chacune est effacée puis réécrite
+        Set<UUID> companies = new HashSet<>(Set.of(UUID.fromString(companyId)));
+        projects.forEach(project -> companies.add(project.companyId()));
+        workers.forEach(worker -> companies.add(worker.companyId()));
         for (SearchType scopedType : List.of(SearchType.PROJECTS, SearchType.WORKERS,
                 SearchType.TASKS, SearchType.BUDGETS)) {
-            search.deleteByField(scopedType, "companyId", companyUuid);
+            companies.forEach(company -> search.deleteByField(scopedType, "companyId", company));
         }
         projects.forEach(project -> search.save(SearchType.PROJECTS,
                 new ProjectDoc(project.id(), project.companyId().toString(), project.name(), project.status())));
@@ -134,8 +138,8 @@ public class SearchReindexService {
             if (project == null) {
                 continue;
             }
-            search.save(SearchType.BUDGETS, new BudgetDoc(line.id(), companyId, project.id(), project.name(),
-                    "BUDGET_LINE", line.category(), line.amount(), null,
+            search.save(SearchType.BUDGETS, new BudgetDoc(line.id(), project.companyId().toString(),
+                    project.id(), project.name(), "BUDGET_LINE", line.category(), line.amount(), null,
                     "Budget prévu " + line.category(), null, line.id()));
         }
         int indexedCosts = 0;
@@ -146,8 +150,8 @@ public class SearchReindexService {
                 if (line == null) {
                     continue;
                 }
-                search.save(SearchType.BUDGETS, new BudgetDoc(cost.id(), companyId, project.id(), project.name(),
-                        "COST", line.category(), cost.amount(), cost.source(),
+                search.save(SearchType.BUDGETS, new BudgetDoc(cost.id(), project.companyId().toString(),
+                        project.id(), project.name(), "COST", line.category(), cost.amount(), cost.source(),
                         "Dépense " + line.category() + " " + cost.source(), cost.occurredAt(), line.id()));
                 indexedCosts++;
             }

@@ -25,8 +25,10 @@ export default function Dashboard() {
   if (!user) return null
   const A = settings.version === 'A'
   if (user.role === 'SITE_MANAGER') return <Suspense fallback={null}><SiteManager A={A} /></Suspense>
+  const manager = settings.version === 'C' ? <ProjectManagerV3 /> : <Suspense fallback={null}><ProjectManagerLegacy A={A} /></Suspense>
   const body = {
-    PROJECT_MANAGER: settings.version === 'C' ? <ProjectManagerV3 /> : <Suspense fallback={null}><ProjectManagerLegacy A={A} /></Suspense>,
+    PROJECT_MANAGER: manager,
+    SUPER_ADMIN: manager,
     PURCHASING_MANAGER: <Suspense fallback={null}><Purchasing A={A} /></Suspense>,
     EXECUTIVE: <Suspense fallback={null}><Executive A={A} /></Suspense>,
     ADMIN: <Suspense fallback={null}><Admin /></Suspense>,

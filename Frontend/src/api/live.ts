@@ -14,6 +14,7 @@ const day = (instant?: string) => (instant ? new Date(instant).toLocaleDateStrin
 // Position approchée d'une ville tunisienne (carte des chantiers) ; ville absente de la liste = pas de repère.
 const cityPos: Record<string, [number, number]> = {
   tunis: [36.8065, 10.1815], 'la marsa': [36.8782, 10.3247], ariana: [36.8625, 10.1956], 'ben arous': [36.7531, 10.2189], manouba: [36.8101, 10.0956],
+  radès: [36.768, 10.275], rades: [36.768, 10.275], 'el menzah': [36.841, 10.175], 'el ghazela': [36.893, 10.187],
   sfax: [34.7406, 10.7603], sousse: [35.8256, 10.636], bizerte: [37.2744, 9.8739], nabeul: [36.4561, 10.7376], hammamet: [36.4, 10.6167],
   monastir: [35.7643, 10.8113], mahdia: [35.5047, 11.0622], kairouan: [35.6781, 10.0963], gabes: [33.8815, 10.0982], gabès: [33.8815, 10.0982],
   medenine: [33.3549, 10.5055], médenine: [33.3549, 10.5055], zarzis: [33.504, 11.111], djerba: [33.8076, 10.8451], tozeur: [33.9197, 8.1335],
@@ -21,11 +22,12 @@ const cityPos: Record<string, [number, number]> = {
   zaghouan: [36.4029, 10.1429], siliana: [36.0849, 9.3708], kasserine: [35.1676, 8.8365], 'sidi bouzid': [35.0382, 9.4849], tataouine: [32.9297, 10.4518], kebili: [33.7044, 8.969],
 }
 const cityKeys = Object.keys(cityPos)
-/** Ville = dernier morceau de l'adresse (« Avenue de la Liberté, La Marsa ») ; position = celle de la ville si elle est connue. */
+/** Ville = dernier morceau de l'adresse (« Avenue de la Liberté, La Marsa ») ; position = celle de la ville si elle est connue.
+ *  Le dernier morceau d'abord : « Route de Tunis km 4, Sfax » est à Sfax. */
 function place(address: string): { city: string; pos: [number, number] | null } {
   const city = address.split(',').pop()?.trim() ?? ''
-  const lower = address.toLowerCase()
-  const key = cityKeys.find((k) => lower.includes(k))
+  const known = (text: string) => cityKeys.find((k) => text.toLowerCase().includes(k))
+  const key = known(city) ?? known(address)
   return { city, pos: key ? cityPos[key] : null }
 }
 /** Nom court pour les étiquettes de graphique : sans le type d'ouvrage en tête ni ce qui suit une virgule, 16 caractères au plus. */

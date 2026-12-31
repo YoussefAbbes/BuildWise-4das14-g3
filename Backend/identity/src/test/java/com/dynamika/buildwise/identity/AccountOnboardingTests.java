@@ -654,4 +654,18 @@ class AccountOnboardingTests {
         assertThat(new PasswordSetRequest("jeton-secret", PASSWORD).toString()).doesNotContain("jeton-secret", PASSWORD);
         assertThat(new PasswordChangeRequest(PASSWORD, "autre-secret").toString()).doesNotContain(PASSWORD, "autre-secret");
     }
+
+    // jeton non signé : la route ne lit que sub et sid, le jeton vient de Keycloak
+    @Test
+    void aPasswordChangedSinceTheSignInEndsTheSession() throws Exception {
+        String jwt = new com.nimbusds.jwt.PlainJWT(new com.nimbusds.jwt.JWTClaimsSet.Builder().subject(K1)
+                .claim("sid", "session-1").build()).serialize();
+        when(login.refresh("r")).thenReturn(new com.dynamika.buildwise.identity.dto.TokenResponse(jwt, "r2", 900, "Bearer"));
+        when(keycloak.closeIfPasswordChanged(K1, "session-1")).thenReturn(false).thenReturn(true)
+                .thenThrow(new KeycloakUnavailableException("éteint"));
+        for (int expected : new int[] {200, 401, 200}) {   // inchangé, changé, Keycloak muet : personne n'est déconnecté
+            mvc.perform(post("/auth/refresh").contentType("application/json").content("{\"refreshToken\":\"r\"}"))
+                    .andExpect(status().is(expected));
+        }
+    }
 }

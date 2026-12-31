@@ -57,19 +57,24 @@ async function fail(res: Response): Promise<never> {
 }
 
 // Un seul renouvellement à la fois, partagé par les requêtes parties en même temps.
-let refreshing: Promise<boolean> | null = null
+let refreshing: Promise<boolean> | null = null, refused = false
 function refresh(): Promise<boolean> {
   refreshing ??= (async () => {
     const s = session
     if (!s?.refreshToken) return false
     const res = await raw('POST', endpoints.refresh, { refreshToken: s.refreshToken }, true).catch(() => null)
+    refused = res?.status === 401
+    if (session?.refreshToken !== s.refreshToken) return Boolean(session) // déconnecté ou reconnecté entre-temps
     if (!res?.ok) return false
     const t = await res.json()
-    setSession({ ...s, accessToken: t.accessToken, refreshToken: t.refreshToken ?? s.refreshToken, expiresAt: Date.now() + t.expiresIn * 1000 })
+    setSession({ ...session!, accessToken: t.accessToken, refreshToken: t.refreshToken ?? s.refreshToken, expiresAt: Date.now() + t.expiresIn * 1000 })
     return true
   })().finally(() => { refreshing = null })
   return refreshing
 }
+
+// Toutes les 30 s : session fermée ou mot de passe changé, retour à la connexion sans attendre la fin du jeton (15 min).
+setInterval(async () => { if (session && !(await refresh()) && refused && session) { setSession(null); onExpired() } }, 30_000)
 
 async function send(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   let res = await raw(method, path, body, false, signal)

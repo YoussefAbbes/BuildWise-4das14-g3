@@ -1,7 +1,7 @@
 // Mon profil, préférences d'affichage (montrées dans Paramètres), Utilisateurs et demandes d'accès, Entreprises (service identity).
 import { useEffect, useState } from 'react'
 import { endpoints } from '../config'
-import { api, ApiError } from '../api/http'
+import { api, ApiError, signIn } from '../api/http'
 import { onFill, systemMode, useMock, type Scheme } from '../mock/store'
 import { palettes } from '../mock/palettes'
 import { fontLoaders, themes } from '../mock/themes'
@@ -49,6 +49,7 @@ export function ProfilePage() {
           ]} onSubmit={async (v) => {
             if (v.newPassword !== v.again) throw new ApiError(400, 'Les deux mots de passe sont différents.', { again: 'Différent du nouveau mot de passe.' })
             await api('POST', endpoints.myPassword, { currentPassword: v.currentPassword, newPassword: v.newPassword })
+            await signIn(user.email, v.newPassword).catch(() => {}) // les sessions d'avant se ferment : celle-ci continue
           }} />
         </Block>
       </> : <p className="gap-note">Compte de démonstration : les données sont des exemples, rien n’est envoyé aux services.</p>}

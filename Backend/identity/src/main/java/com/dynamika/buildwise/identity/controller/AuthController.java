@@ -1,5 +1,6 @@
 package com.dynamika.buildwise.identity.controller;
 
+import com.dynamika.buildwise.identity.client.KeycloakAdminClient;
 import com.dynamika.buildwise.identity.client.KeycloakAuthClient;
 import com.dynamika.buildwise.identity.dto.AccessRequestForm;
 import com.dynamika.buildwise.identity.dto.LinkInfoResponse;
@@ -8,12 +9,19 @@ import com.dynamika.buildwise.identity.dto.PasswordForgotRequest;
 import com.dynamika.buildwise.identity.dto.PasswordSetRequest;
 import com.dynamika.buildwise.identity.dto.RefreshRequest;
 import com.dynamika.buildwise.identity.dto.TokenResponse;
+import com.dynamika.buildwise.identity.exception.InvalidCredentialsException;
+import com.dynamika.buildwise.identity.exception.KeycloakUnavailableException;
 import com.dynamika.buildwise.identity.service.IAccessRequestService;
 import com.dynamika.buildwise.identity.service.IPasswordService;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.JWTParser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.text.ParseException;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,12 +37,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth")
 @Tag(name = "Auth", description = "Sans jeton : connexion par Keycloak (JWT), demande d'accès, mot de passe oublié")
 public class AuthController {
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+
     private final KeycloakAuthClient keycloak;
+    private final KeycloakAdminClient accounts;
     private final IAccessRequestService requests;
     private final IPasswordService passwords;
 
-    public AuthController(KeycloakAuthClient keycloak, IAccessRequestService requests, IPasswordService passwords) {
+    public AuthController(KeycloakAuthClient keycloak, KeycloakAdminClient accounts, IAccessRequestService requests,
+                          IPasswordService passwords) {
         this.keycloak = keycloak;
+        this.accounts = accounts;
         this.requests = requests;
         this.passwords = passwords;
     }
@@ -49,9 +62,25 @@ public class AuthController {
 
     @PostMapping("/refresh")
     @Operation(summary = "Renouveler l'accessToken",
-            description = "Avec le refreshToken : nouveaux jetons sans redonner le mot de passe. 401 après /auth/logout.")
+            description = "Avec le refreshToken : nouveaux jetons sans redonner le mot de passe. 401 après /auth/logout, "
+                    + "ou si le mot de passe a changé depuis la connexion.")
     public TokenResponse refresh(@Valid @RequestBody RefreshRequest request) {
-        return keycloak.refresh(request.refreshToken());
+        TokenResponse renewed = keycloak.refresh(request.refreshToken());
+        if (passwordChanged(renewed.accessToken())) {
+            throw new InvalidCredentialsException("mot de passe changé, reconnectez-vous");
+        }
+        return renewed;
+    }
+
+    // Le jeton vient de Keycloak à l'instant : on le lit sans revérifier sa signature. Un contrôle impossible ne déconnecte personne.
+    private boolean passwordChanged(String accessToken) {
+        try {
+            JWTClaimsSet claims = JWTParser.parse(accessToken).getJWTClaimsSet();
+            return accounts.closeIfPasswordChanged(claims.getSubject(), claims.getStringClaim("sid"));
+        } catch (ParseException | KeycloakUnavailableException e) {
+            log.warn("date du mot de passe non vérifiée : {}", e.toString());
+            return false;
+        }
     }
 
     @PostMapping("/logout")

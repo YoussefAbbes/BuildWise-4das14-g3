@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +33,7 @@ import org.springframework.web.client.RestClientException;
 public class KeycloakAdminClient {
     private static final Logger log = LoggerFactory.getLogger(KeycloakAdminClient.class);
     private static final ParameterizedTypeReference<Map<String, Object>> JSON = new ParameterizedTypeReference<>() {};
+    private static final ParameterizedTypeReference<List<Map<String, Object>>> LIST = new ParameterizedTypeReference<>() {};
 
     private final RestClient http;
     private final String tokenUri;
@@ -100,6 +102,27 @@ public class KeycloakAdminClient {
         call(() -> admin().put().uri("/users/{id}/reset-password", id)
                 .body(Map.of("type", "password", "value", password, "temporary", false))
                 .retrieve().toBodilessEntity());
+    }
+
+    /** Mot de passe changé depuis l'ouverture de cette session, même dans la console Keycloak : elle est fermée. */
+    public boolean closeIfPasswordChanged(String userId, String sessionId) {
+        return call(() -> {
+            RestClient admin = admin();
+            long changed = latest(admin.get().uri("/users/{id}/credentials", userId).retrieve().body(LIST),
+                    c -> "password".equals(c.get("type")), "createdDate");
+            long opened = latest(admin.get().uri("/users/{id}/sessions", userId).retrieve().body(LIST),
+                    s -> sessionId.equals(s.get("id")), "start");
+            // Keycloak arrondit l'ouverture à la seconde
+            if (opened == 0 || changed / 1000 <= opened / 1000) {
+                return false;
+            }
+            admin.delete().uri("/sessions/{id}", sessionId).retrieve().toBodilessEntity();
+            return true;
+        });
+    }
+
+    private static long latest(List<Map<String, Object>> rows, Predicate<Map<String, Object>> wanted, String date) {
+        return rows.stream().filter(wanted).mapToLong(r -> ((Number) r.get(date)).longValue()).max().orElse(0);
     }
 
     /** Ferme toutes ses sessions : les refresh tokens déjà donnés ne marchent plus. */
